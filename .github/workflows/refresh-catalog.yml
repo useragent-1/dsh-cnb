@@ -1,0 +1,110 @@
+name: Refresh market catalog stats
+
+# 每天把 npm 下载量与 GitHub star 抓一次，写回 market/plugins.json。
+#
+# 为什么需要它：dshmarket 的发现页只读目录 JSON 里的数字，**不会**自己联网
+# 抓 star 或下载量（查过 lib/discovery-compatibility.js 与 client 的渲染代码，
+# 没有任何运行时探测）。所以这份自建目录里的 0 必须由外部定期刷新，否则永远
+# 停在创建那天的值。
+#
+# 为什么不用第三方 action：这个文件只做三件事——两个 GET、一次写文件——
+# 用 `actions/github-script` 里几十行就够，少一个供应链入口。
+
+on:
+  schedule:
+    - cron: '17 3 * * *'   # 每天 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-catalog
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch npm downloads and GitHub stars
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs')
+            const path = 'market/plugins.json'
+            const catalog = JSON.parse(fs.readFileSync(path, 'utf8'))
+
+            // npm 上周下载量。范围接口而不是 point：point 的 last-week 是滚动
+            // 7 天，range 能同时给出窗口的起止日期 —— 目录里的 downloadsStart /
+            // downloadsEnd 就是给发现页显示"（某日至某日）"用的。
+            async function npmDownloads(pkg) {
+              const res = await fetch(`https://api.npmjs.org/downloads/range/last-month/${encodeURIComponent(pkg)}`)
+              if (!res.ok) return null
+              const body = await res.json()
+              if (!Array.isArray(body.downloads) || body.downloads.length === 0) return null
+              const total = body.downloads.reduce((sum, day) => sum + (day.downloads ?? 0), 0)
+              return {
+                total,
+                start: body.downloads[0].day,
+                end: body.downloads[body.downloads.length - 1].day,
+              }
+            }
+
+            // GitHub star。私有仓库或限流时返回 null，此时**保留旧值**而不是写 0 ——
+            // 一次抓取失败不该把真实数字抹掉。
+            async function githubStars(url) {
+              const m = /^https:\/\/github\.com\/([^/]+)\/([^/?#]+)/.exec(url ?? '')
+              if (m === null) return null
+              try {
+                const res = await github.request('GET /repos/{owner}/{repo}', {
+                  owner: m[1],
+                  repo: m[2].replace(/\.git$/, ''),
+                })
+                return typeof res.data.stargazers_count === 'number' ? res.data.stargazers_count : null
+              } catch {
+                return null
+              }
+            }
+
+            const now = new Date().toISOString()
+            const today = now.slice(0, 10)
+            let changed = false
+
+            for (const plugin of catalog.plugins ?? []) {
+              if (typeof plugin.npm === 'string' && plugin.npm.length > 0) {
+                const downloads = await npmDownloads(plugin.npm)
+                if (downloads !== null) {
+                  if (plugin.downloads !== downloads.total) changed = true
+                  plugin.downloads = downloads.total
+                  plugin.downloadsStart = downloads.start
+                  plugin.downloadsEnd = downloads.end
+                  plugin.downloadsCheckedAt = now
+                }
+              }
+
+              const stars = await githubStars(plugin.url)
+              if (stars !== null) {
+                if (plugin.stars !== stars) changed = true
+                plugin.stars = stars
+                plugin.starsCheckedAt = now
+              }
+            }
+
+            catalog.updated = today
+            fs.writeFileSync(path, JSON.stringify(catalog, null, 1) + '\n')
+            core.setOutput('changed', changed ? 'true' : 'false')
+            core.info(`catalog refreshed, changed=${changed}`)
+
+      - name: Commit when the numbers moved
+        run: |
+          if git diff --quiet -- market/plugins.json; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add market/plugins.json
+          git commit -m "chore(catalog): refresh npm downloads and stars"
+          git push
