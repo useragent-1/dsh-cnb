@@ -1,5 +1,5 @@
 {
- "name": "dsh-cnb-catalog",
+ "name": "我的插件目录",
  "url": "https://github.com/useragent-1/dsh-cnb",
  "source": "https://github.com/useragent-1/dsh-cnb",
  "updated": "2026-11-28",
@@ -23,8 +23,8 @@
    },
    "npm": "dsh-cnb",
    "version": "0.22.2",
-   "stars": 1,
-   "starsCheckedAt": "2026-11-28T11:26:26.707Z",
+   "stars": 0,
+   "starsCheckedAt": "2026-11-28T00:00:00.000Z",
    "downloads": 0,
    "downloadsStart": "2026-10-29",
    "downloadsEnd": "2026-11-28",
@@ -40,5 +40,9 @@
    "install": "dsh plugin --profile web add dsh-cnb",
    "added": "2026-11-28"
   }
- ]
+ ],
+ "label": {
+  "zh": "我的插件目录",
+  "en": "My plugin catalog"
+ }
 }
