@@ -22,7 +22,7 @@
     "zh": "把 CNB（cnb.cool）的模型接进 DSH：扫码登录、仓库与云原生开发环境管理，以及一键把云端网关写进 llm-pi-ai——默认开启图片输入，每个模型按实测的上下文与输出上限配置。"
    },
    "npm": "dsh-cnb",
-   "version": "0.22.2",
+   "version": "0.22.3",
    "stars": 0,
    "starsCheckedAt": "2026-11-28T00:00:00.000Z",
    "downloads": 0,
