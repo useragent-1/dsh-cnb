@@ -10,16 +10,16 @@ CNB（[cnb.cool](https://cnb.cool)）接入 DeepSeek​ Harness 的插件：扫�
 
 <table>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/useragent-1/dsh-cnb/main/docs/screenshots/01-account-login.png" alt="账号页：微信扫码登录"><br><sub><b>账号</b> · 微信扫码登录（打开即出码）</sub></td>
-<td width="50%"><img src="https://raw.githubusercontent.com/useragent-1/dsh-cnb/main/docs/screenshots/02-repos.png" alt="仓库页"><br><sub><b>仓库</b> · 新建 / 自动清理 / 列表与批量操作</sub></td>
+<td width="50%"><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/01-account-login.png" alt="账号页：微信扫码登录"><br><sub><b>账号</b> · 微信扫码登录（打开即出码）</sub></td>
+<td width="50%"><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/02-repos.png" alt="仓库页"><br><sub><b>仓库</b> · 新建 / 自动清理 / 列表与批量操作</sub></td>
 </tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/useragent-1/dsh-cnb/main/docs/screenshots/03-environments.png" alt="开发环境页"><br><sub><b>开发环境</b> · 启动、地址、停止 / 删除，已结束记录自动清理</sub></td>
-<td><img src="https://raw.githubusercontent.com/useragent-1/dsh-cnb/main/docs/screenshots/04-usage.png" alt="用量页"><br><sub><b>用量</b> · 各组织配额与当月消耗，核心时 / GPU / Git / 对象存储 / AI Credits</sub></td>
+<td><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/03-environments.png" alt="开发环境页"><br><sub><b>开发环境</b> · 启动、地址、停止 / 删除，已结束记录自动清理</sub></td>
+<td><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/04-usage.png" alt="用量页"><br><sub><b>用量</b> · 各组织配额与当月消耗，核心时 / GPU / Git / 对象存储 / AI Credits</sub></td>
 </tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/useragent-1/dsh-cnb/main/docs/screenshots/05-cloud-gateway.png" alt="模型接入页"><br><sub><b>模型接入</b> · 一键开通云网关并写进 <code>llm-pi-ai</code>，含 11288 / 11128 风控适配</sub></td>
-<td><img src="https://raw.githubusercontent.com/useragent-1/dsh-cnb/main/docs/screenshots/06-keepalive.png" alt="保活页"><br><sub><b>保活</b> · 每个运行中环境还能活多久、几点会被收、心跳通不通</sub></td>
+<td><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/05-cloud-gateway.png" alt="模型接入页"><br><sub><b>模型接入</b> · 一键开通云网关并写进 <code>llm-pi-ai</code>，含 11288 / 11128 风控适配</sub></td>
+<td><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/06-keepalive.png" alt="保活页"><br><sub><b>保活</b> · 每个运行中环境还能活多久、几点会被收、心跳通不通</sub></td>
 </tr>
 </table>
 
