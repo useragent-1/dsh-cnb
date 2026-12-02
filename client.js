@@ -33,7 +33,7 @@ window.__ModuleLoader__.load({
 .dcnb-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;white-space:pre-wrap}
 /* Buttons never read as blank white: the fill is a tinted surface, the border
    carries the tone, and the label keeps contrast in both themes. */
-.dcnb-btn{appearance:none;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.4;padding:6px 12px;border-radius:8px;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.dcnb-btn{appearance:none;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.4;padding:6px 12px;border-radius:8px;cursor:pointer;text-align:center;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .dcnb-btn:hover{background:var(--dsw-alias-interactive-bg-hover-accent);border-color:var(--dsw-alias-border-l3)}
 .dcnb-btn:active{background:var(--dsw-alias-interactive-bg-active)}
 .dcnb-btn[data-tone=primary]{background:var(--dsw-alias-button-info-fill);border-color:transparent;color:#fff;font-weight:500;box-shadow:0 1px 2px #00000014}
@@ -96,6 +96,14 @@ window.__ModuleLoader__.load({
 .dcnb-combo-opt .dcnb-combo-opt-main{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcnb-combo-opt .dcnb-combo-opt-sub{flex:0 0 auto;font-size:10.5px;color:var(--dsw-alias-label-caption)}
 .dcnb-combo-none{padding:10px 8px;text-align:center;font-size:11.5px;color:var(--dsw-alias-label-caption)}
+.dcnb-detail{margin:8px 0 0;padding:8px 10px;border-radius:9px;border:1px dashed var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-0,var(--dsw-alias-bg-base))}
+/* 「再添加一个账号」：面板本来就存得下多个账号，缺的只是一个入口。 */
+.dcnb-seg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
+.dcnb-seg button{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;padding:5px 12px;border-radius:7px;cursor:pointer}
+.dcnb-seg button[data-active=true]{background:var(--dsw-alias-interactive-bg-hover-accent);color:var(--dsw-alias-label-primary);font-weight:600}
+.dcnb-check{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.dcnb-check input{margin:2px 0 0;flex:0 0 auto}
+.dcnb-add-qr{display:flex;flex-direction:column;align-items:center;gap:12px;padding:4px 0;text-align:center}
 `
 
     // ---------------------------------------------------------------- helpers
@@ -427,6 +435,23 @@ window.__ModuleLoader__.load({
      */
     function LoginPanel({ status, busy, attempt, error, onBegin }) {
       const scanning = attempt !== null && attempt !== undefined
+      /**
+       * 打开就出二维码，不等点击。
+       *
+       * 之前这里是一个 180×180 的虚线占位框，「扫码登录」按钮点下去才去要票 ——
+       * 看到的是一块空框，很像加载失败。登录界面本来就只有一个动作，把它藏到
+       * 第二次点击后面没有换来任何确定性，只换来一次「是不是坏了」的怀疑。
+       *
+       * 只自动发起一次：失败了（断网、CNB 拒绝）就停下来显示原因，让人自己重试；
+       * 反复自动重试只会把真正的原因刷掉。
+       */
+      const autoStarted = useRef(false)
+      useEffect(() => {
+        if (autoStarted.current || scanning) return
+        autoStarted.current = true
+        onBegin()
+      }, [onBegin, scanning])
+
       return h(
         'div',
         { className: 'dcnb-login' },
@@ -434,25 +459,31 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'dcnb-login-head' },
           h('div', { className: 'dcnb-login-mark', 'aria-hidden': 'true' }, h(QrMark)),
-          h('h3', null, scanning ? '等待手机确认' : '登录 CNB'),
+          h('h3', null, scanning ? '微信扫码，等待手机确认' : '微信扫码登录 CNB'),
           h(
             'p',
             null,
-            status?.ambientToken
-              ? '检测到环境变量 CNB_TOKEN，但尚未在此插件中登录。扫码后会写入凭证记录并接管。'
-              : '用微信扫描下方二维码。确认后插件会自动创建访问令牌并存入本机凭证库。',
+            scanning
+              ? '打开微信「扫一扫」，扫描下方二维码并在手机上确认。确认后插件会自动创建访问令牌并存入本机凭证库。'
+              : status?.ambientToken
+                ? '检测到环境变量 CNB_TOKEN，但尚未在此插件中登录。扫码后会写入凭证记录并接管。'
+                : '用微信扫描下方二维码。确认后插件会自动创建访问令牌并存入本机凭证库。',
           ),
         ),
         scanning
           ? h(QrCode, { qr: attempt.qr })
-          : h('div', { className: 'dcnb-qr-placeholder', 'aria-hidden': 'true' }, h(QrMark)),
+          : h(
+              'div',
+              { className: 'dcnb-qr-placeholder', 'aria-hidden': 'true' },
+              busy ? h('span', { className: 'dcnb-muted', style: { fontSize: 12 } }, '正在生成二维码…') : h(QrMark),
+            ),
         h(
           'div',
           { className: 'dcnb-login-actions' },
           h(
             'button',
-            { className: 'dcnb-btn dcnb-btn-lg', 'data-tone': 'primary', onClick: onBegin, disabled: busy },
-            busy ? '正在准备二维码…' : scanning ? '重新生成二维码' : '扫码登录',
+            { className: 'dcnb-btn dcnb-btn-lg', 'data-tone': scanning ? undefined : 'primary', onClick: onBegin, disabled: busy },
+            busy ? '正在准备二维码…' : scanning ? '换一张二维码' : '微信扫码登录',
           ),
           scanning
             ? h('span', { className: 'dcnb-muted', style: { fontSize: 11 } }, '二维码约 4 分钟内有效')
@@ -551,6 +582,200 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 添加一个账号：扫码或粘贴令牌，两个入口都在这里。
+     *
+     * 关键的一步是**加完切回原来的账号**。登录流程本身会把新账号设成当前账号
+     * （扫码的人当然是想用它），但「往列表里再加一个」不是这个意思 —— 加完就
+     * 把正在看的仓库、环境全换成别人的，是最容易让人以为数据丢了的瞬间。
+     * 所以这里先记下添加前的当前账号，添加成功后主动切回去，只把新账号留在列表里。
+     */
+    function AddAccountPanel({ status, restoreTo, onDone, onCancel }) {
+      const [mode, setMode] = useState('qr')
+      const [attempt, setAttempt] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const [note, setNote] = useState(null)
+      const [tokenValue, setTokenValue] = useState('')
+      const timer = useRef(null)
+
+      const stop = useCallback(() => {
+        if (timer.current !== null) {
+          clearTimeout(timer.current)
+          timer.current = null
+        }
+      }, [])
+
+      useEffect(() => () => stop(), [stop])
+
+      /**
+       * 收尾：说清「加了谁」以及「现在用的是谁」。
+       *
+       * 添加请求带 `keepActive`，正常情况下当前账号根本没被动过（keptActive 非空）。
+       * 只有一种情况要主动切回：目标是同一个账号被刷新（keptActive 为空、
+       * accountId 却等于原账号）—— 那种情况下写记录本身就等于「切到它」，
+       * 而它本来就是你正在用的那个，不需要动作。
+       */
+      const settle = useCallback(
+        async (who, result) => {
+          const accountId = result?.accountId ?? null
+          const kept = result?.keptActive ?? null
+          if (kept !== null || restoreTo === null || restoreTo === undefined || restoreTo === accountId) {
+            onDone(`已添加账户：${who}，当前账号未变`)
+            return
+          }
+          try {
+            await callApi('accounts.switch', { id: restoreTo })
+            onDone(`已添加账户：${who}，已切回原来的账号`)
+          } catch (error_) {
+            onDone(`已添加账户：${who}，但切回原账号失败：${error_.message}`)
+          }
+        },
+        [onDone, restoreTo],
+      )
+
+      const poll = useCallback(async () => {
+        try {
+          const result = await callApi('login.poll', {})
+          if (result.state === 'confirmed') {
+            stop()
+            setAttempt(null)
+            const who = result.login?.user?.nickname ?? result.login?.user?.username ?? 'CNB 账号'
+            const check = result.verification
+            if (check !== null && check !== undefined && !check.ok) {
+              setNote(
+                `扫码成功（${who}），登录会话已保存，但自动签发的令牌没通过验证。` +
+                  '这个账号仍可加入列表，读取操作会走会话；需要写权限时再粘贴一个手动创建的令牌。',
+              )
+            }
+            await settle(who, result)
+          } else if (result.state === 'expired') {
+            stop()
+            setAttempt(null)
+            setError('二维码已失效，请重新生成')
+          } else if (result.state === 'invalid') {
+            stop()
+            setAttempt(null)
+            setError(result.detail?.hint ?? '这张二维码已失效，请重新生成')
+          } else {
+            timer.current = setTimeout(poll, 2000)
+          }
+        } catch (pollError) {
+          stop()
+          setError(pollError.message)
+        }
+      }, [settle, stop])
+
+      const begin = useCallback(async () => {
+        setError(null)
+        setNote(null)
+        setBusy(true)
+        try {
+          const view = await callApi('login.begin', { addOnly: true })
+          setAttempt(view)
+          stop()
+          timer.current = setTimeout(poll, 1500)
+        } catch (beginError) {
+          setError(beginError.message)
+        } finally {
+          setBusy(false)
+        }
+      }, [poll, stop])
+
+      const importToken = useCallback(async () => {
+        if (tokenValue.trim() === '') return
+        setBusy(true)
+        setError(null)
+        try {
+          const result = await callApi('login.importToken', { token: tokenValue.trim(), keepActive: true })
+          const who = result.login?.user?.nickname ?? result.login?.user?.username ?? 'CNB 账号'
+          setTokenValue('')
+          await settle(who, result)
+        } catch (importError) {
+          setError(importError.message)
+        } finally {
+          setBusy(false)
+        }
+      }, [settle, tokenValue])
+
+      return h(
+        Card,
+        { title: '添加账户' },
+        h(
+          'div',
+          { className: 'dcnb-row', style: { marginBottom: 10, gap: 8 } },
+          h(
+            'div',
+            { className: 'dcnb-seg', role: 'tablist' },
+            h(
+              'button',
+              { type: 'button', role: 'tab', 'data-active': mode === 'qr', 'aria-selected': mode === 'qr', onClick: () => { stop(); setAttempt(null); setMode('qr') } },
+              '扫码登录',
+            ),
+            h(
+              'button',
+              { type: 'button', role: 'tab', 'data-active': mode === 'token', 'aria-selected': mode === 'token', onClick: () => { stop(); setAttempt(null); setMode('token') } },
+              '粘贴令牌',
+            ),
+          ),
+          h('span', { className: 'dcnb-spacer' }),
+          h('button', { className: 'dcnb-btn', onClick: () => { stop(); onCancel() }, disabled: busy }, '取消'),
+        ),
+        error === null ? null : h(Banner, null, error),
+        note === null ? null : h(Banner, { tone: 'ok' }, note),
+        mode === 'qr'
+          ? h(
+              'div',
+              { className: 'dcnb-add-qr' },
+              h(
+                'p',
+                { className: 'dcnb-muted', style: { margin: 0, fontSize: 11.5, lineHeight: 1.7, maxWidth: '36ch' } },
+                attempt === null
+                  ? `用一个还没登录过的账号扫码。它会加入列表，但不会顶掉当前的「${status?.user?.nickname ?? status?.user?.username ?? '账户'}」。`
+                  : '等待手机确认…确认后新账号加入列表，当前账号保持不变。',
+              ),
+              attempt === null
+                ? h('div', { className: 'dcnb-qr-placeholder', 'aria-hidden': 'true' }, h(QrMark))
+                : h(QrCode, { qr: attempt.qr }),
+              h(
+                'button',
+                {
+                  className: 'dcnb-btn dcnb-btn-lg',
+                  'data-tone': 'primary',
+                  onClick: begin,
+                  disabled: busy,
+                },
+                busy ? '正在准备二维码…' : attempt === null ? '生成二维码' : '换一张二维码',
+              ),
+            )
+          : h(
+              'div',
+              { className: 'dcnb-add-qr' },
+              h(
+                'div',
+                { className: 'dcnb-row', style: { width: '100%' } },
+                h('input', {
+                  className: 'dcnb-input',
+                  type: 'password',
+                  placeholder: '粘贴 CNB 访问令牌',
+                  value: tokenValue,
+                  autoComplete: 'off',
+                  onChange: (event) => setTokenValue(event.target.value),
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') importToken()
+                  },
+                }),
+                h('button', { className: 'dcnb-btn', 'data-tone': 'primary', onClick: importToken, disabled: busy || tokenValue.trim() === '' }, '添加'),
+              ),
+              h(
+                'p',
+                { className: 'dcnb-muted', style: { margin: 0, fontSize: 11.5, lineHeight: 1.7, maxWidth: '38ch' } },
+                '在 cnb.cool/profile/token 创建，授权项要带 :r / :rw 级别。令牌存进本机凭证库，添加后自动切回当前账号。',
+              ),
+            ),
+      )
+    }
+
+    /**
      * The saved-account list: who is stored, which one is in use, and the three
      * actions that matter (switch, rename, delete).
      *
@@ -558,10 +783,30 @@ window.__ModuleLoader__.load({
      * scan — the credential is already on disk. Deleting asks first, because it
      * destroys a token that only another scan can restore.
      */
-    function AccountList({ vault, busy, onSwitch, onRename, onRemove }) {
+    function AccountList({ vault, busy, onSwitch, onRename, onRemove, onAdd, onDedupe }) {
       const [renaming, setRenaming] = useState(null)
       const [draft, setDraft] = useState('')
 
+      /**
+       * 同一身份出现多条时给一个清理入口。
+       *
+       * 「同一个 username 两条记录」不是理论问题：粘贴过令牌又扫过码、令牌页改了
+       * 名字重导、旧版本按令牌描述当身份，都会留下影子记录。切换时选到哪条不可
+       * 预测，而其中一条可能是过期令牌 —— 所以让用户能一眼看到并一键收拾掉。
+       */
+      const duplicates = useMemo(() => {
+        const seen = new Map()
+        for (const entry of vault?.accounts ?? []) {
+          const key = entry.username ?? entry.nickname ?? null
+          if (key === null) continue
+          seen.set(key, (seen.get(key) ?? 0) + 1)
+        }
+        let extra = 0
+        for (const count of seen.values()) extra += count - 1
+        return extra
+      }, [vault?.accounts])
+
+      // 早退放在 hooks 之后：条件 hooks 会让 React 在列表从空变非空时崩掉。
       if (vault === null || vault === undefined) return null
       if (vault.count === 0) return null
 
@@ -580,6 +825,25 @@ window.__ModuleLoader__.load({
           h('h2', { style: { margin: 0 } }, '已保存的账户'),
           h('span', { className: 'dcnb-spacer' }),
           h('span', { className: 'dcnb-muted', style: { fontSize: 11 } }, `${vault.count} 个`),
+          duplicates > 0 && typeof onDedupe === 'function'
+            ? h(
+                'button',
+                {
+                  className: 'dcnb-btn',
+                  disabled: busy,
+                  title: '同一身份有多条记录，切换时选到哪条不可预测',
+                  onClick: onDedupe,
+                },
+                `清理重复（${duplicates}）`,
+              )
+            : null,
+          typeof onAdd === 'function'
+            ? h(
+                'button',
+                { className: 'dcnb-btn', 'data-tone': 'primary', disabled: busy, onClick: onAdd },
+                '添加账户',
+              )
+            : null,
         ),
         vault.issue === null || vault.issue === undefined
           ? null
@@ -667,6 +931,7 @@ window.__ModuleLoader__.load({
         ),
       )
     }
+
 
     /**
      * How each probe is presented: what it means to the person, not the endpoint
@@ -965,6 +1230,9 @@ window.__ModuleLoader__.load({
       const [tokenValue, setTokenValue] = useState('')
       const [doctor, setDoctor] = useState(null)
       const [doctorBusy, setDoctorBusy] = useState(false)
+      /** 「添加账户」面板是否展开，以及展开那一刻的当前账号（添加完要切回它）。 */
+      const [adding, setAdding] = useState(false)
+      const restoreTo = useRef(null)
       const timer = useRef(null)
       // 票被服务端判死时的自动换票次数上限。只换一次：连着被判死说明问题不在
       // 「这一张二维码」，继续自动重试只会把真正的原因刷掉。
@@ -1163,6 +1431,46 @@ window.__ModuleLoader__.load({
         }
       }, [onRefresh])
 
+      /**
+       * 展开「添加账户」。
+       *
+       * 展开时记下当前账号：扫码/粘贴会把新账号写成当前账号（登录流程本来如此），
+       * 而「往列表里再加一个」不该把用户正在看的仓库换成别人的。加完由
+       * AddAccountPanel 按这个 id 切回来。
+       */
+      const openAdd = useCallback(() => {
+        restoreTo.current = status?.vault?.activeId ?? null
+        setAdding(true)
+        setError(null)
+        setMessage(null)
+      }, [status])
+
+      /** 一键清掉同身份的多余记录；保留下谁由 host 按「当前 > 健康 > 最近」决定。 */
+      const dedupe = useCallback(async () => {
+        setBusy(true)
+        setError(null)
+        setMessage(null)
+        try {
+          const result = await callApi('accounts.dedupe', {})
+          const count = (result.removed ?? []).length
+          setMessage(count === 0 ? '没有可清理的重复记录' : `已清理 ${count} 条重复记录，剩 ${result.kept} 个账户`)
+          onRefresh()
+        } catch (dedupeError) {
+          setError(dedupeError.message)
+        } finally {
+          setBusy(false)
+        }
+      }, [onRefresh])
+
+      const finishAdd = useCallback(
+        (text) => {
+          setAdding(false)
+          setMessage(text)
+          onRefresh()
+        },
+        [onRefresh],
+      )
+
       const user = status?.user
       const account = status?.account
 
@@ -1193,13 +1501,29 @@ window.__ModuleLoader__.load({
                   h('dd', null, account?.expiredAt ? new Date(account.expiredAt).toLocaleString() : '长期有效'),
                   h('dt', null, '登录 Cookie'),
                   h('dd', null, cookieSummary(status?.cookie)),
+                  /*
+                   * 这一行原来写「令牌失效会自动重签」，把两件事混成一件。
+                   *
+                   * 能自动重签的是**访问令牌**（bearer），靠的是已存的 Cookie 会话；
+                   * Cookie 会话本身不会被续期 —— 它在扫码那一刻由 CNB 定死有效期，
+                   * 到期只能重新扫码。这两句必须分开说，否则「自动续签」会让人以为
+                   * 永远不用再扫码。
+                   */
                   h('dt', null, '自动续签'),
                   h(
                     'dd',
                     null,
                     status?.sessionStored
-                      ? '已保存会话，令牌失效会自动重签，无需再扫码'
-                      : '未保存会话：下次令牌失效需要重新扫码',
+                      ? '令牌：可自动重签（失效或被吊销时用已存会话换一张新令牌，无需扫码）'
+                      : '令牌：不可自动重签（没有可用会话，失效后需重新扫码）',
+                  ),
+                  h('dt', null, '会话续期'),
+                  h(
+                    'dd',
+                    null,
+                    status?.sessionStored
+                      ? 'Cookie：不自动续期。有效期在扫码时由 CNB 定死，到期必须重新扫码'
+                      : 'Cookie：无（未保存会话）',
                   ),
                 ),
                 h(
@@ -1211,6 +1535,100 @@ window.__ModuleLoader__.load({
               )
             : h(LoginPanel, { status, busy, attempt, error, onBegin: begin }),
         ),
+        /**
+         * 会话与令牌的有效期，讲清楚「什么会自动、什么不会」。
+         *
+         * 这一段只回答一个具体问题：Cookie 能不能自动续期。答案是「Cookie 本身
+         * 不能，令牌可以」—— 两者的有效期来源不同，混在一起讲必然误导。
+         */
+        status?.loggedIn
+          ? h(
+              Card,
+              { title: '会话与令牌的有效期' },
+              h(
+                'div',
+                { className: 'dcnb-list' },
+                h(
+                  'div',
+                  { className: 'dcnb-item' },
+                  h(
+                    'div',
+                    { className: 'dcnb-main' },
+                    h(
+                      'div',
+                      { className: 'dcnb-title' },
+                      h('span', { className: 'dcnb-tag', 'data-tone': 'ok' }, '会自动'),
+                      h('span', null, '访问令牌（bearer）'),
+                    ),
+                    h(
+                      'div',
+                      { className: 'dcnb-muted', style: { marginTop: 4, fontSize: 11.5, lineHeight: 1.7 } },
+                      '失效、被吊销、或被 CNB 判定缺权限时，插件用已存的 Cookie 会话自动换一张新令牌，然后把失败的那次调用重试一遍。',
+                      '触发点是「一次调用真的失败」（401、errcode 16、或 10023 缺权限），不是定时器 —— ',
+                      '所以在令牌过期到下一次调用之间，面板上的令牌字段可能显示旧值。',
+                    ),
+                  ),
+                ),
+                h(
+                  'div',
+                  { className: 'dcnb-item' },
+                  h(
+                    'div',
+                    { className: 'dcnb-main' },
+                    h(
+                      'div',
+                      { className: 'dcnb-title' },
+                      h('span', { className: 'dcnb-tag', 'data-tone': 'err' }, '不会'),
+                      h('span', null, '登录 Cookie 会话本身'),
+                    ),
+                    h(
+                      'div',
+                      { className: 'dcnb-muted', style: { marginTop: 4, fontSize: 11.5, lineHeight: 1.7 } },
+                      '它的有效期在扫码确认那一刻由 CNB 用 Set-Cookie 定下（默认 7 天，可用 WECHAT_DEFAULT_LOGIN_DAYS 调整），',
+                      '插件只是把这条 Cookie 原样保存并回放，没有任何接口能让它延长。到期后只能重新扫码。',
+                    ),
+                  ),
+                ),
+                h(
+                  'div',
+                  { className: 'dcnb-item' },
+                  h(
+                    'div',
+                    { className: 'dcnb-main' },
+                    h(
+                      'div',
+                      { className: 'dcnb-title' },
+                      h('span', { className: 'dcnb-tag', 'data-tone': 'warn' }, '按需'),
+                      h('span', null, '切换账号时的自动修复'),
+                    ),
+                    h(
+                      'div',
+                      { className: 'dcnb-muted', style: { marginTop: 4, fontSize: 11.5, lineHeight: 1.7 } },
+                      '切换到某个账户时，如果它的令牌已被判定不健康，会先用它自己的会话重签一次再交给你。',
+                      '重签失败不会假装成功：面板会同时说明「已切换」和「令牌没救回来」。',
+                    ),
+                  ),
+                ),
+              ),
+              h(
+                'ul',
+                { className: 'dcnb-login-notes', style: { marginTop: 12 } },
+                h('li', null, '没有「定时续期」这回事：既没有定时器去提前换令牌，也没有任何机制延长 Cookie'),
+                h('li', null, '重签前会先用 Cookie 探一次 /user：会话已失效就直接说「需要重新扫码」，不会拿死会话去撞接口'),
+                h('li', null, '重签会依次试全权限 → 插件所需权限 → 最小权限三档，只有实际探测通过的令牌才会入库'),
+                h('li', null, '只存了会话、没存令牌的账号（session-only）读操作直接走 Cookie，写操作需要手动贴一个令牌'),
+              ),
+              h(
+                'p',
+                { className: 'dcnb-muted', style: { margin: '10px 0 0', lineHeight: 1.7 } },
+                '结论：',
+                h('b', null, 'Cookie 不会自动续期'),
+                '。会续的是它签出来的令牌 —— 也正因为如此，',
+                '只要 Cookie 还在有效期内，令牌过期对你是无感的；',
+                '而 Cookie 一到期，无论令牌是否还有效，都得重新扫码一次。',
+              ),
+            )
+          : null,
         // The saved accounts sit directly under the active one: switching is the
         // action this whole section exists for, so it must not be buried.
         h(AccountList, {
@@ -1219,7 +1637,17 @@ window.__ModuleLoader__.load({
           onSwitch: switchAccount,
           onRename: renameAccount,
           onRemove: removeAccount,
+          onAdd: openAdd,
+          onDedupe: dedupe,
         }),
+        adding
+          ? h(AddAccountPanel, {
+              status,
+              restoreTo: restoreTo.current,
+              onDone: finishAdd,
+              onCancel: () => setAdding(false),
+            })
+          : null,
         status?.health === 'session-only'
           ? h(
               Banner,
@@ -1292,6 +1720,15 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = useState({ slug: '', name: '', visibility: 'private', description: '' })
       /** 「新建仓库」折叠面板是否展开。默认收起 —— 见顶部操作条的注释。 */
       const [creating, setCreating] = useState(false)
+      /**
+       * 「自动清理」折叠面板是否展开。
+       *
+       * 它原来是页面底部一张常驻大卡：解释文案四段 + 两个输入框 + 两个开关 +
+       * 一张状态表 + 一段 crontab 说明，占掉整屏。但它是**低频配置**，正常使用时
+       * 唯一会碰的是「现在跑一轮」。所以照「新建仓库」的样子收起来：平时只是操作条
+       * 上一个按钮，要用时展开，用完收起。
+       */
+      const [cleaning, setCleaning] = useState(false)
       const [actionError, setActionError] = useState(null)
       const [actionMessage, setActionMessage] = useState(null)
       const [busy, setBusy] = useState(false)
@@ -1475,10 +1912,22 @@ window.__ModuleLoader__.load({
               'data-tone': creating ? undefined : 'primary',
               onClick: () => setCreating((open) => !open),
             },
-            creating ? '收起新建' : '+ 新建仓库',
+            creating ? '收起新建' : '新建仓库',
           ),
-          h('span', { className: 'dcnb-spacer' }),
+          // 与「新建仓库」并排、同一套展开/收起语义：两个都是操作，不是浏览内容。
+          h(
+            'button',
+            {
+              className: 'dcnb-btn',
+              'data-tone': cleaning ? undefined : 'primary',
+              onClick: () => setCleaning((open) => !open),
+            },
+            cleaning ? '收起清理' : '自动清理',
+          ),
+          // 「刷新列表」紧跟在两个操作后面：三个都是对这份列表的动作，不该隔着一个
+          // 弹性空隙分到两端。
           h('button', { className: 'dcnb-btn', onClick: repos.reload }, '刷新列表'),
+          h('span', { className: 'dcnb-spacer' }),
         ),
         actionError === null ? null : h(Banner, null, actionError),
         actionMessage === null ? null : h(Banner, { tone: 'ok' }, actionMessage),
@@ -1560,21 +2009,153 @@ window.__ModuleLoader__.load({
             ),
           ),
         ) : null,
+        // 只有展开时才占版面：和「新建仓库」一致，操作条上的按钮是唯一入口。
+        cleaning === false
+          ? null
+          : h(
+            Card,
+            {
+              title: '接入仓库自动清理',
+              extra: h(
+                'div',
+                { className: 'dcnb-row', style: { gap: 8 } },
+                h('button', { className: 'dcnb-btn', onClick: cleanup.reload }, '刷新'),
+                h('button', { className: 'dcnb-btn', onClick: () => setCleaning(false) }, '收起'),
+              ),
+            },
+            h(
+              'p',
+              { className: 'dcnb-muted', style: { margin: '0 0 10px', lineHeight: 1.7 } },
+              '「一键接入模型到 dsh」每跑一次就建一个新仓库。这一块把不用的那些自动收掉。',
+              h('br'),
+              h('b', null, '只清本插件建的云网关仓库'), '（名字像 ',
+              h('code', { className: 'dcnb-mono' }, 'dsh-gateway-…'),
+              ' 或描述带插件标记）；你自建的仓库永远不会被自动删 —— 要删请到上面手动勾选。',
+              h('br'),
+              h('b', null, '环境还开着的仓库一律不动'), '，关掉之后才进入清理范围。这条没有开关。',
+              h('br'),
+              '默认', h('b', null, '关闭'), '：删除不可逆，装个插件不该替人做这个决定。',
+              settings?.enabled === true && cleanup.data?.timer === null
+                ? h('span', { style: { color: 'var(--dsw-alias-state-warn-primary)' } }, ' 设置里是开启的，但本进程内定时器没跑起来 —— 重启后会自动恢复。')
+                : null,
+            ),
+            /**
+             * 三种状态必须分开显示，不能都用「读取设置…」。
+             *
+             * 之前这里是 `settings === null ? Spinner : ...`：请求**失败**时
+             * `cleanup.data` 也是 null，于是界面永远停在「读取设置…」，把一次
+             * 明确的错误伪装成「还在加载」。用户唯一的线索是它一直不动。
+             *
+             * 实测踩过：宿主返回里带了不可序列化的对象，路由在写响应前断开，
+             * 浏览器得到 Empty reply，面板就卡在这里 —— 排查时完全没有信息。
+             */
+            cleanup.status === 'error'
+              ? h(Banner, null, `读取清理设置失败：${cleanup.error ?? '未知原因'}。点「刷新」重试；若一直失败，检查 dsh 日志里 /dsh-cnb/api/cleanup.status 的报错。`)
+              : settings === null
+                ? h(Spinner, { label: '读取设置…' })
+                : h(
+                  React.Fragment,
+                  null,
+                  h(
+                    'div',
+                    { className: 'dcnb-grid', style: { marginBottom: 10 } },
+                    /*
+                     * 这里原来有一个「清理范围」下拉（网关仓库 / 前缀 / 全部）。
+                     * 去掉了：自动清理只该收回它自己建出来的东西，把范围做成选项
+                     * 等于允许它去删用户的仓库。范围不是配置项，是这条功能的定义。
+                     */
+                    h('label', { className: 'dcnb-muted' }, '多久没活动算不用了（小时）', h('br'),
+                      h('input', {
+                        className: 'dcnb-input',
+                        value: String(settings.maxAgeHours),
+                        disabled: busy,
+                        style: { width: '100%' },
+                        onChange: (event) => {
+                          const hours = Number(event.target.value)
+                          if (Number.isFinite(hours) && hours >= 1) saveCleanup({ ...settings, maxAgeHours: hours })
+                        },
+                      })),
+                    h('label', { className: 'dcnb-muted' }, '检查间隔（分钟）', h('br'),
+                      h('input', {
+                        className: 'dcnb-input',
+                        value: String(settings.intervalMinutes),
+                        disabled: busy,
+                        style: { width: '100%' },
+                        onChange: (event) => {
+                          const minutes = Number(event.target.value)
+                          if (Number.isFinite(minutes) && minutes >= 5) saveCleanup({ ...settings, intervalMinutes: minutes })
+                        },
+                      })),
+                  ),
+                  h(
+                    'div',
+                    { className: 'dcnb-row' },
+                    h('label', { className: 'dcnb-row', style: { gap: 6 } },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: settings.enabled === true,
+                        disabled: busy,
+                        onChange: (event) => saveCleanup({ ...settings, enabled: event.target.checked }),
+                      }),
+                      h('span', { className: 'dcnb-muted' }, '开启自动删除'),
+                    ),
+                    /*
+                     * 「允许删还有环境在跑的」这个开关已移除：环境开着就受保护，
+                     * 不是可配置项。想删那种仓库，先关环境。
+                     */
+                    h('label', { className: 'dcnb-row', style: { gap: 6 } },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: settings.dryRun === true,
+                        disabled: busy,
+                        onChange: (event) => saveCleanup({ ...settings, dryRun: event.target.checked }),
+                      }),
+                      h('span', { className: 'dcnb-muted' }, '只记录不真删'),
+                    ),
+                    h('span', { className: 'dcnb-spacer' }),
+                    h('button', { className: 'dcnb-btn', disabled: busy, onClick: runCycle }, '现在跑一轮'),
+                  ),
+
+                  h(
+                    'dl',
+                    { className: 'dcnb-kv', style: { marginTop: 10 } },
+                    h('dt', null, '设置来源'), h('dd', null, cleanup.data?.source ?? '—'),
+                    h('dt', null, '进程内定时器'),
+                    h('dd', null, cleanup.data?.timer === null || cleanup.data?.timer === undefined
+                      ? '未运行'
+                      : `每 ${cleanup.data.timer.intervalMinutes} 分钟，下次 ${cleanup.data.timer.nextAt}`),
+                    h('dt', null, '上次自动清理'),
+                    h('dd', null, cleanup.data?.lastRun === null || cleanup.data?.lastRun === undefined
+                      ? '—'
+                      : `${cleanup.data.lastRun.at} · 删 ${cleanup.data.lastRun.deleted ?? 0} · 失败 ${cleanup.data.lastRun.failed ?? 0}`),
+                    h('dt', null, '受保护（永不删）'),
+                    h('dd', { className: 'dcnb-mono' }, protectedRepos.length === 0 ? '—' : protectedRepos.join('、')),
+                  ),
+                  h(
+                    'p',
+                    { className: 'dcnb-muted', style: { margin: '10px 0 0', lineHeight: 1.7 } },
+                    '本进程内定时器只在 dsh 跑着的时候有效。要让它在你关掉 dsh 之后也继续，',
+                    '用 ',
+                    h('code', { className: 'dcnb-mono' }, 'cnb_cleanup_setup'),
+                    ' 生成 .cnb.yml 的 crontab 片段 —— 云端只负责按点触发，判据与本机是同一份代码。',
+                  ),
+                ),
+          ),
         h(
           Card,
           {
             title: `我的仓库 (${repos.data?.total ?? items.length})`,
-            extra: h('button', { className: 'dcnb-btn', onClick: repos.reload }, '刷新'),
           },
+          /*
+           * 过滤行：从左边到右边是「全选可见 → 过滤框」。
+           *
+           * 卡片右上角原来的「刷新」去掉了 —— 顶部操作条上已经有一个「刷新列表」，
+           * 同一个动作在一屏里出现两次，只会让人猜它们做的是不是一回事。
+           * 全选按钮放在最左（行首），过滤框吃掉剩余宽度。
+           */
           h(
             'div',
             { className: 'dcnb-row', style: { marginBottom: 10 } },
-            h('input', {
-              className: 'dcnb-input',
-              placeholder: '过滤仓库路径',
-              value: query,
-              onChange: (event) => setQuery(event.target.value),
-            }),
             items.length === 0
               ? null
               : h(
@@ -1582,6 +2163,12 @@ window.__ModuleLoader__.load({
                   { className: 'dcnb-btn', disabled: busy, onClick: toggleAll },
                   allVisibleSelected ? '取消全选' : `全选可见（${items.length}）`,
                 ),
+            h('input', {
+              className: 'dcnb-input',
+              placeholder: '过滤仓库路径',
+              value: query,
+              onChange: (event) => setQuery(event.target.value),
+            }),
           ),
           // 批量操作条：只在有勾选时出现，避免一片常驻的删除按钮。
           selectedVisible.length === 0
@@ -1714,130 +2301,6 @@ window.__ModuleLoader__.load({
               h('button', { className: 'dcnb-btn', style: { marginTop: 8 }, onClick: () => setBulk(null) }, '收起'),
             ),
 
-        h(
-          Card,
-          {
-            title: '接入仓库自动清理',
-            extra: h('button', { className: 'dcnb-btn', onClick: cleanup.reload }, '刷新'),
-          },
-          h(
-            'p',
-            { className: 'dcnb-muted', style: { margin: '0 0 10px', lineHeight: 1.7 } },
-            '「一键接入模型到 dsh」每跑一次就建一个新仓库。这一块把不用的那些自动收掉。',
-            h('br'),
-            h('b', null, '只清本插件建的云网关仓库'), '（名字像 ',
-            h('code', { className: 'dcnb-mono' }, 'dsh-gateway-…'),
-            ' 或描述带插件标记）；你自建的仓库永远不会被自动删 —— 要删请到上面手动勾选。',
-            h('br'),
-            h('b', null, '环境还开着的仓库一律不动'), '，关掉之后才进入清理范围。这条没有开关。',
-            h('br'),
-            '默认', h('b', null, '关闭'), '：删除不可逆，装个插件不该替人做这个决定。',
-            settings?.enabled === true && cleanup.data?.timer === null
-              ? h('span', { style: { color: 'var(--dsw-alias-state-warn-primary)' } }, ' 设置里是开启的，但本进程内定时器没跑起来 —— 重启后会自动恢复。')
-              : null,
-          ),
-          /**
-           * 三种状态必须分开显示，不能都用「读取设置…」。
-           *
-           * 之前这里是 `settings === null ? Spinner : ...`：请求**失败**时
-           * `cleanup.data` 也是 null，于是界面永远停在「读取设置…」，把一次
-           * 明确的错误伪装成「还在加载」。用户唯一的线索是它一直不动。
-           *
-           * 实测踩过：宿主返回里带了不可序列化的对象，路由在写响应前断开，
-           * 浏览器得到 Empty reply，面板就卡在这里 —— 排查时完全没有信息。
-           */
-          cleanup.status === 'error'
-            ? h(Banner, null, `读取清理设置失败：${cleanup.error ?? '未知原因'}。点「刷新」重试；若一直失败，检查 dsh 日志里 /dsh-cnb/api/cleanup.status 的报错。`)
-            : settings === null
-              ? h(Spinner, { label: '读取设置…' })
-              : h(
-                React.Fragment,
-                null,
-                h(
-                  'div',
-                  { className: 'dcnb-grid', style: { marginBottom: 10 } },
-                  /*
-                   * 这里原来有一个「清理范围」下拉（网关仓库 / 前缀 / 全部）。
-                   * 去掉了：自动清理只该收回它自己建出来的东西，把范围做成选项
-                   * 等于允许它去删用户的仓库。范围不是配置项，是这条功能的定义。
-                   */
-                  h('label', { className: 'dcnb-muted' }, '多久没活动算不用了（小时）', h('br'),
-                    h('input', {
-                      className: 'dcnb-input',
-                      value: String(settings.maxAgeHours),
-                      disabled: busy,
-                      style: { width: '100%' },
-                      onChange: (event) => {
-                        const hours = Number(event.target.value)
-                        if (Number.isFinite(hours) && hours >= 1) saveCleanup({ ...settings, maxAgeHours: hours })
-                      },
-                    })),
-                  h('label', { className: 'dcnb-muted' }, '检查间隔（分钟）', h('br'),
-                    h('input', {
-                      className: 'dcnb-input',
-                      value: String(settings.intervalMinutes),
-                      disabled: busy,
-                      style: { width: '100%' },
-                      onChange: (event) => {
-                        const minutes = Number(event.target.value)
-                        if (Number.isFinite(minutes) && minutes >= 5) saveCleanup({ ...settings, intervalMinutes: minutes })
-                      },
-                    })),
-                ),
-                h(
-                  'div',
-                  { className: 'dcnb-row' },
-                  h('label', { className: 'dcnb-row', style: { gap: 6 } },
-                    h('input', {
-                      type: 'checkbox',
-                      checked: settings.enabled === true,
-                      disabled: busy,
-                      onChange: (event) => saveCleanup({ ...settings, enabled: event.target.checked }),
-                    }),
-                    h('span', { className: 'dcnb-muted' }, '开启自动删除'),
-                  ),
-                  /*
-                   * 「允许删还有环境在跑的」这个开关已移除：环境开着就受保护，
-                   * 不是可配置项。想删那种仓库，先关环境。
-                   */
-                  h('label', { className: 'dcnb-row', style: { gap: 6 } },
-                    h('input', {
-                      type: 'checkbox',
-                      checked: settings.dryRun === true,
-                      disabled: busy,
-                      onChange: (event) => saveCleanup({ ...settings, dryRun: event.target.checked }),
-                    }),
-                    h('span', { className: 'dcnb-muted' }, '只记录不真删'),
-                  ),
-                  h('span', { className: 'dcnb-spacer' }),
-                  h('button', { className: 'dcnb-btn', disabled: busy, onClick: runCycle }, '现在跑一轮'),
-                ),
-
-                h(
-                  'dl',
-                  { className: 'dcnb-kv', style: { marginTop: 10 } },
-                  h('dt', null, '设置来源'), h('dd', null, cleanup.data?.source ?? '—'),
-                  h('dt', null, '进程内定时器'),
-                  h('dd', null, cleanup.data?.timer === null || cleanup.data?.timer === undefined
-                    ? '未运行'
-                    : `每 ${cleanup.data.timer.intervalMinutes} 分钟，下次 ${cleanup.data.timer.nextAt}`),
-                  h('dt', null, '上次自动清理'),
-                  h('dd', null, cleanup.data?.lastRun === null || cleanup.data?.lastRun === undefined
-                    ? '—'
-                    : `${cleanup.data.lastRun.at} · 删 ${cleanup.data.lastRun.deleted ?? 0} · 失败 ${cleanup.data.lastRun.failed ?? 0}`),
-                  h('dt', null, '受保护（永不删）'),
-                  h('dd', { className: 'dcnb-mono' }, protectedRepos.length === 0 ? '—' : protectedRepos.join('、')),
-                ),
-                h(
-                  'p',
-                  { className: 'dcnb-muted', style: { margin: '10px 0 0', lineHeight: 1.7 } },
-                  '本进程内定时器只在 dsh 跑着的时候有效。要让它在你关掉 dsh 之后也继续，',
-                  '用 ',
-                  h('code', { className: 'dcnb-mono' }, 'cnb_cleanup_setup'),
-                  ' 生成 .cnb.yml 的 crontab 片段 —— 云端只负责按点触发，判据与本机是同一份代码。',
-                ),
-              ),
-        ),
 
       )
     }
@@ -2815,13 +3278,93 @@ window.__ModuleLoader__.load({
         ),
 
         /**
-         * 这张卡只留标题，正文全部去掉。
+         * 11288 / 11128 的完整说明。
          *
-         * 原来列出三件事（改写指纹句 / 形状归一 / 折叠打散）以及流式说明 ——
-         * 那是实现细节，用户既不需要知道也不需要选，占着一大块版面。适配本身
-         * 一直在生效，标题足以说明「这里处理过风控」。
+         * 这张卡原来只有一个标题 —— 当时认为「适配一直在生效，用户不需要知道」。
+         * 但事实相反：这是本插件里唯一会**改写用户请求体**的机制，值得说清楚它改
+         * 什么、为什么必须改、以及为什么不能靠「重发一次」蒙过去。所以这里按
+         * 「是什么 → 怎么修 → 边界在哪」写全，只把逐条实测数据收进可展开的细节里。
          */
-        h(Card, { title: '11288 / 11128 内容风控适配' }),
+        h(
+          Card,
+          { title: '11288 / 11128 内容风控适配' },
+          h(
+            'p',
+            { className: 'dcnb-muted', style: { margin: '0 0 10px', lineHeight: 1.75 } },
+            'CNB 网关对请求体做内容风控，命中「客户端指纹」时整条请求被拒：',
+            h('br'),
+            h('code', { className: 'dcnb-mono' }, 'HTTP 400 · code 11128 / 11288 · "Illegal API invocation from an unapproved channel"'),
+            h('br'),
+            '两个码是同一类拦截，修复动作完全相同，所以这里合在一起讲。换令牌、换账号、换模型、改请求头都没有用 —— ',
+            '被拒的是请求正文，不是身份。',
+          ),
+          h(
+            'dl',
+            { className: 'dcnb-kv' },
+            h('dt', null, '拦截码'),
+            h('dd', null, '11128、11288（同一类，走同一套修复）'),
+            h('dt', null, '扫描范围'),
+            h('dd', null, '只看 system 与 assistant 角色的文本；user 内容与工具描述不在扫描面内'),
+            h('dt', null, '与什么无关'),
+            h('dd', null, '令牌类型、账号、模型 id、请求头、温度等参数 —— 换哪个都不会变'),
+            h('dt', null, '为什么看起来像偶发'),
+            h('dd', null, '正文越长越容易命中（经验阈值约 1 KB）。短请求能过、同一段话在真实对话里失败，于是表现得时好时坏'),
+            h('dt', null, '确定性'),
+            h('dd', null, '不是偶发。同一份含指纹的请求体连发 12 次，12 次全拦 —— 所以重发同一个 body 永远不会过'),
+          ),
+          h(
+            'div',
+            { style: { marginTop: 12 } },
+            h('div', { className: 'dcnb-muted', style: { fontSize: 11, marginBottom: 6 } }, '修复阶梯：逐级换承载形态，每级都保留原语义'),
+            h(
+              'div',
+              { className: 'dcnb-list' },
+              [
+                ['0', '就地修复', '改写已知指纹句为等价表述；身份词中间插 U+200B（人眼不可见、上游匹配不到）；developer 角色归一为 system；断开的 system 提前到首条；丢掉上游不认的新协议字段（store / stream_options / max_completion_tokens …）并把 stream 置真。最省 token，绝大多数请求停在这一级。'],
+                ['1', '折进首条 user', '第一级仍被拦时，把 system 文本并进首条 user 消息。实测：同一段被拦文本放 user 角色里上游答 200，连发 4 次全过。不增加 token，只换承载角色。'],
+                ['2', '逐词打散', '仍被拦时，给 system 与 assistant 的每个词之间插入 U+200B。这同时覆盖「历史里某段 assistant 文本触发」的情况，是最后一级。'],
+              ].map(([level, name, text]) =>
+                h(
+                  'div',
+                  { key: level, className: 'dcnb-item' },
+                  h(
+                    'div',
+                    { className: 'dcnb-main' },
+                    h(
+                      'div',
+                      { className: 'dcnb-title' },
+                      h('span', { className: 'dcnb-tag', 'data-tone': level === '0' ? 'ok' : level === '1' ? 'warn' : 'err' }, `第 ${level} 级`),
+                      h('span', null, name),
+                    ),
+                    h('div', { className: 'dcnb-muted', style: { marginTop: 4, fontSize: 11.5, lineHeight: 1.7 } }, text),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          h(
+            'ul',
+            { className: 'dcnb-login-notes', style: { marginTop: 12 } },
+            h('li', null, '只有 11128 / 11288 / unapproved channel 才会升级阶梯；其它错误原样带给面板，不会因为换形态把参数问题伪装成风控问题'),
+            h('li', null, '阶梯在响应体之前完成，所以你不会看到半截流；每一级都是一次完整请求'),
+            h('li', null, '网关只接受流式，非流式请求由本地代理聚合之后再交回客户端'),
+            h('li', null, '语义不变：模型读到的仍是同一段指令，改的只是它在请求里的承载方式'),
+          ),
+          h(
+            'details',
+            { style: { marginTop: 10 } },
+            h('summary', { className: 'dcnb-muted', style: { cursor: 'pointer', fontSize: 11.5 } }, '实测依据（逐段二分定位）'),
+            h(
+              'ul',
+              { className: 'dcnb-login-notes', style: { marginTop: 6 } },
+              h('li', null, 'system 里同时出现「@ 路径引用」与「workspace root」两句 + 身份词 → 400 / 11128'),
+              h('li', null, '同一段文本放 user 角色 → 200'),
+              h('li', null, '身份词中间插一个 U+200B → 200'),
+              h('li', null, '带 developer 角色的消息单独就能触发同一拦截 → 11128'),
+              h('li', null, '「Main branch (you will usually use this for PRs)」单独即可复现 → 400 / 11128'),
+            ),
+          ),
+        ),
       )
     }
 
@@ -3131,7 +3674,16 @@ window.__ModuleLoader__.load({
     function Panel() {
       const [tab, setTab] = useState('account')
       const status = useApiState(() => callApi('status'), [])
+      /**
+       * 切换账号后重挂载当前页签的依据。
+       *
+       * 账号切换现在只发生在「账号」页，但重建规则仍然必要：在账号页切完之后
+       * 回到仓库页，那一页的 `useApiState` 还是旧账号拉的数据 —— 不清掉就会看到
+       * 别人的仓库。所以按「当前账号身份」重建页签，而不是依赖各页自己去发现。
+       */
+      const accountKey = status.data?.account?.accountId ?? status.data?.user?.username ?? 'anonymous'
       const current = TABS.find((row) => row[0] === tab) ?? TABS[0]
+
       return h(
         'div',
         { className: 'dcnb-page' },
@@ -3178,12 +3730,18 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'dcnb-body' },
-          tab === 'account' ? h(AccountTab, { status: status.data, onRefresh: status.reload }) : null,
-          tab === 'repos' ? h(ReposTab, { status: status.data }) : null,
-          tab === 'envs' ? h(EnvironmentsTab, { status: status.data }) : null,
-          tab === 'usage' ? h(UsageTab, { status: status.data }) : null,
-          tab === 'cloud' ? h(CloudGatewayTab, { status: status.data }) : null,
-          tab === 'keepalive' ? h(KeepaliveTab, { status: status.data }) : null,
+          h(
+            React.Fragment,
+            { key: `${tab}-${accountKey}` },
+            tab === 'account'
+              ? h(AccountTab, { status: status.data, onRefresh: status.reload })
+              : null,
+            tab === 'repos' ? h(ReposTab, { status: status.data }) : null,
+            tab === 'envs' ? h(EnvironmentsTab, { status: status.data }) : null,
+            tab === 'usage' ? h(UsageTab, { status: status.data }) : null,
+            tab === 'cloud' ? h(CloudGatewayTab, { status: status.data }) : null,
+            tab === 'keepalive' ? h(KeepaliveTab, { status: status.data }) : null,
+          ),
         ),
       )
     }

@@ -57,8 +57,22 @@ const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   assert.match(source, /className: 'dcnb-login-head'/)
   assert.match(source, /className: 'dcnb-login-actions'/)
   assert.match(source, /className: 'dcnb-login-notes'/)
-  // The old duplicate QR card was removed; only the panel renders a code now.
-  assert.equal((source.match(/h\(QrCode,/g) ?? []).length, 1, 'exactly one place renders the QR')
+  /**
+   * 两个渲染点，且都该在：
+   *   · 未登录卡片（LoginPanel）—— 扫码进入；
+   *   · 「添加账户」面板（AddAccountPanel）—— 往列表里再加一个账号。
+   *
+   * 早先这里断言「只允许 1 处」，守的是「签名页不要摆两张重复的二维码卡」。
+   * 那个重复卡确实不该有，但「多账号添加」是另一件事、另一个入口，各渲染一张
+   * 二维码是对的。所以改成断言恰好 2 处，并且分别落在两个组件里 —— 再出现第三处
+   * 仍然会失败，仍然提醒「又摆了一张重复的卡」。
+   */
+  const qrSites = (source.match(/h\(QrCode,/g) ?? []).length
+  assert.equal(qrSites, 2, 'the sign-in card and the add-account panel each render exactly one QR')
+  const loginPanel = source.slice(source.indexOf('function LoginPanel('), source.indexOf('function QrMark('))
+  const addPanel = source.slice(source.indexOf('function AddAccountPanel('), source.indexOf('function AccountList('))
+  assert.match(loginPanel, /h\(QrCode,/, 'the sign-in card draws one')
+  assert.match(addPanel, /h\(QrCode,/, 'and so does the add-account panel')
 }
 
 // --- case 6: the primary action is emphasised ------------------------------

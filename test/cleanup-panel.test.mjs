@@ -142,6 +142,9 @@ assert.ok(typeof factory === 'function', 'client.js must register a factory')
  * Panel 的默认 tab 是「账号」；这个测试只看「仓库」页。
  * tab 的初始值就是一个字符串，形状唯一，按形状辨认即可。
  */
+/** 「新建仓库」与「自动清理」两个折叠状态共用一个初始值，按出现顺序区分。 */
+let falseCount = 0
+
 const TABS = {
   ...React,
   useState(initial) {
@@ -150,10 +153,23 @@ const TABS = {
      * 「接入仓库自动清理」是一个折叠面板，初始值 false；这里注入 true，
      * 才测得到展开后的正文（开关、范围说明、状态行）。
      *
-     * 取舍：折叠态本身也有价值（用户第一眼看到的是一个「配置清理」按钮，
-     * 而不是一整块低频操作），但那是布局问题；这个套件要守的是**展开后内容
-     * 是否正确**，所以直接展开来断言。
+     * 取舍：折叠态本身也有价值（用户第一眼看到的是操作条上一个按钮，而不是
+     * 一整块低频配置），但那是布局问题；这个套件要守的是**展开后内容是否
+     * 正确**，所以直接展开来断言。
+     *
+     * 「新建仓库」同样折叠着，但它的正文由 new-repo-start.test.mjs 覆盖，
+     * 这里不展开，免得两套断言互相牵制。
      */
+    /**
+     * 两个折叠状态（creating / cleaning）的初始值都是 false，形状上分不开，
+     * 只能按出现顺序取：这个套件渲染的是 ReposTab，第一个 false 是「新建仓库」，
+     * 第二个是「自动清理」。只把第二个注入 true —— 展开清理面板，同时让
+     * 「新建仓库」保持收起（它的正文由 new-repo-start.test.mjs 覆盖）。
+     */
+    if (initial === false) {
+      falseCount += 1
+      return [falseCount === 2, () => {}]
+    }
     return React.useState(initial)
   },
 }
