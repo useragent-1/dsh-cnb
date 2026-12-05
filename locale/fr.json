@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "CNB",
-    "description": "Se connecter à CNB par QR code, gérer les dépôts et les environnements de développement cloud-native, consulter l'usage de l'organisation et enregistrer la passerelle IA CNB dans les réglages de modèles."
+    "title": "Console CNB Cloud-Native",
+    "description": "Accès tout-en-un à CNB : connexion par QR, gestion des dépôts et environnements de développement, plus de 1600 modèles d'applications, suivi de l'usage de l'organisation et connexion des modèles d'IA cloud en un clic."
   }
 }

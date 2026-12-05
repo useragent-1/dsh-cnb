@@ -15,15 +15,34 @@ window.__ModuleLoader__.load({
     const PANEL_ID = 'dsh-cnb'
     const NS = 'dsh-cnb'
 
+    /**
+     * CPU 档位的**内置兜底**，下拉框第一帧就用它渲染。
+     *
+     * 为什么不只靠 `market.cpus`：档位是平台常量（amd64 1~64、内存＝核数×2G），
+     * 它不会因为网络或会话状态而变。让 UI 等一个异步接口才肯显示选项，换来的
+     * 是一段"读取中…"的空窗 —— 接口慢就是空白，接口报错就永远空白（Host 端旧
+     * 版本没有这个 op 时正是如此）。常量就该先生效，接口回来的只是校正。
+     *
+     * 这份与 Host 的 `MARKET_CPUS_PRESETS` 保持一致；不一致时以 Host 为准。
+     */
+    const CPU_CHOICES_FALLBACK = [1, 2, 4, 8, 16, 32, 64].map((cpus) => ({
+      cpus,
+      memoryGb: cpus * 2,
+      label: `${cpus} 核 / ${cpus * 2}G`,
+      note: cpus === 1 ? '最小档：够跑一个轻量服务' : cpus === 64 ? '平台上限（amd64 最高 64 核）' : null,
+    }))
+
     const CSS = `
 .dcnb-page{box-sizing:border-box;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:13px}
 .dcnb-head{display:flex;align-items:center;gap:10px;padding:16px 20px 12px}
 .dcnb-head h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.2px}
 .dcnb-head p{margin:2px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary)}
+/* 副标题：当前页签用主色强调，后面接一句定位描述。 */
+.dcnb-tagline{max-width:min(920px,72vw)}
 .dcnb-spacer{flex:1}
 .dcnb-tabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid var(--dsw-alias-border-l1);flex-wrap:wrap}
 .dcnb-tab{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;padding:8px 10px;border-radius:8px 8px 0 0;cursor:pointer;border-bottom:2px solid transparent}
-.dcnb-tab[data-active=true]{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary)}
+.dcnb-tab[data-active=true]{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-label-primary)}
 .dcnb-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 32px;display:flex;flex-direction:column;gap:14px}
 .dcnb-card{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:14px}
 .dcnb-card h2{margin:0 0 10px;font-size:13px;font-weight:600}
@@ -33,15 +52,51 @@ window.__ModuleLoader__.load({
 .dcnb-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;white-space:pre-wrap}
 /* Buttons never read as blank white: the fill is a tinted surface, the border
    carries the tone, and the label keeps contrast in both themes. */
-.dcnb-btn{appearance:none;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.4;padding:6px 12px;border-radius:8px;cursor:pointer;text-align:center;transition:background .15s ease,border-color .15s ease,color .15s ease}
-.dcnb-btn:hover{background:var(--dsw-alias-interactive-bg-hover-accent);border-color:var(--dsw-alias-border-l3)}
+/* 按钮：**全部空心**。
+   常态完全透明 —— 不要边框、不要底色，只有文字浮在页面上。
+   悬停浮出一层很淡的底色，按下更深一点，展开中的按钮保持浅底。
+   这样一排按钮不会变成几块方块压住头部，形状只在用到时出现。 */
+.dcnb-btn{appearance:none;border:0 !important;outline:none;box-shadow:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1.4;padding:7px 14px;border-radius:10px;cursor:pointer;text-align:center;transition:background .15s ease,color .15s ease}
+.dcnb-btn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 .dcnb-btn:active{background:var(--dsw-alias-interactive-bg-active)}
-.dcnb-btn[data-tone=primary]{background:var(--dsw-alias-button-info-fill);border-color:transparent;color:#fff;font-weight:500;box-shadow:0 1px 2px #00000014}
-.dcnb-btn[data-tone=primary]:hover{background:var(--dsw-alias-button-info-hover)}
-.dcnb-btn[data-tone=danger]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);color:var(--dsw-alias-state-error-primary);background:var(--dsw-alias-interactive-bg-hover-danger)}
-.dcnb-btn[data-tone=danger]:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 16%,transparent)}
-.dcnb-btn:disabled{opacity:.45;cursor:default}
-.dcnb-btn:focus-visible{outline:2px solid var(--dsw-alias-button-info-fill);outline-offset:2px}
+/* 主按钮：空心，靠字重区分层级。 */
+.dcnb-btn[data-tone=primary]{border:0 !important;outline:none;box-shadow:none;background:transparent;color:var(--dsw-alias-label-primary);font-weight:500}
+.dcnb-btn[data-tone=primary]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.dcnb-btn[data-tone=primary]:active{background:var(--dsw-alias-interactive-bg-active)}
+.dcnb-btn[data-tone=danger]{border:0;color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 11%,transparent)}
+.dcnb-btn[data-tone=danger]:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 18%,transparent)}
+/* 展开中的按钮：保持一层浅底，让人知道这个面板是从这儿打开的。 */
+.dcnb-btn[data-tone=primary][data-open=true]{border:0 !important;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+/* 兜底：用三重选择器 + !important 压过宿主可能存在的 button 全局样式。
+   （宿主给原生 button 加 border/background 时，单靠类选择器有时不够） */
+/* 兜底：压掉宿主可能给原生 button 加的边框。
+   只压「边框」这一件事，**不碰 background** —— 各 tone 的底色/悬停由后面的
+   规则各自决定（比如 blue 的淡蓝 hover），在这里统一写死会互相打架。 */
+button.dcnb-btn:not([data-tone=blue]){border:none !important;border-width:0 !important;outline:none !important}
+button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none !important;border-width:0 !important}
+/* 蓝色按钮：给「一键开通」这类**终点操作**用。
+   半透明蓝底 + 蓝色描边 + 蓝字 + 一点外发光 —— 在深色背景上会「亮」起来，
+   但底色始终带透明度，能透出页面底色，不是一块死实的实心块。 */
+.dcnb-btn[data-tone=blue]{
+  background:color-mix(in srgb,#2f7cf6 18%,transparent);
+  color:#7cb8ff;
+  font-weight:600;
+  border:1px solid color-mix(in srgb,#2f7cf6 55%,transparent) !important;
+  box-shadow:0 0 0 0 color-mix(in srgb,#2f7cf6 0%,transparent),0 2px 10px -2px color-mix(in srgb,#2f7cf6 35%,transparent);
+  transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+.dcnb-btn[data-tone=blue]:hover{
+  background:color-mix(in srgb,#2f7cf6 30%,transparent);
+  color:#a5cdff;
+  border-color:color-mix(in srgb,#2f7cf6 78%,transparent) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb,#2f7cf6 16%,transparent),0 4px 16px -3px color-mix(in srgb,#2f7cf6 55%,transparent);
+}
+.dcnb-btn[data-tone=blue]:active{
+  background:color-mix(in srgb,#2f7cf6 40%,transparent);
+  box-shadow:0 0 0 2px color-mix(in srgb,#2f7cf6 20%,transparent);
+}
+.dcnb-btn:disabled{opacity:.4;cursor:default}
+.dcnb-btn:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent)}
 .dcnb-input,.dcnb-select{box-sizing:border-box;font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);min-width:0}
 .dcnb-input{flex:1}
 /* The QR sits on white in both themes: a code drawn in the panel's text colour is
@@ -53,10 +108,10 @@ window.__ModuleLoader__.load({
 .dcnb-login-head{display:flex;flex-direction:column;align-items:center;gap:6px}
 .dcnb-login-head h3{margin:0;font-size:15px;font-weight:600}
 .dcnb-login-head p{margin:0;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);max-width:34ch}
-.dcnb-login-mark{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;color:var(--dsw-alias-button-info-fill);background:color-mix(in srgb,var(--dsw-alias-button-info-fill) 12%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-button-info-fill) 28%,transparent)}
+.dcnb-login-mark{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;color:#e8eaed;background:#2b2f36;border:1px solid #3a3f47}
 .dcnb-qr-placeholder{display:grid;place-items:center;width:180px;height:180px;border-radius:14px;border:1px dashed var(--dsw-alias-border-l2);color:var(--dsw-alias-label-caption);background:var(--dsw-alias-interactive-bg-hover)}
 .dcnb-login-actions{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
-.dcnb-btn-lg{padding:9px 26px;font-size:13px;border-radius:10px;min-width:180px}
+.dcnb-btn-lg{border:0 !important;padding:9px 26px;font-size:13px;border-radius:10px;min-width:180px}
 .dcnb-login-notes{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dsw-alias-label-caption)}
 .dcnb-login-notes li::before{content:'·';margin-right:6px;opacity:.6}
 .dcnb-banner{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:8px;font-size:12px;border:1px solid var(--dsw-alias-border-l1)}
@@ -71,7 +126,7 @@ window.__ModuleLoader__.load({
 .dcnb-tag[data-tone=warn]{color:var(--dsw-alias-state-warn-primary);border-color:var(--dsw-alias-state-warn-primary)}
 .dcnb-tag[data-tone=err]{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
 .dcnb-meter{height:6px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:hidden;margin-top:6px}
-.dcnb-meter span{display:block;height:100%;background:var(--dsw-alias-brand-primary)}
+.dcnb-meter span{display:block;height:100%;background:#5c646f}
 .dcnb-meter span[data-sev=warning]{background:var(--dsw-alias-state-warn-primary)}
 .dcnb-meter span[data-sev=critical]{background:var(--dsw-alias-state-error-primary)}
 .dcnb-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px}
@@ -81,7 +136,7 @@ window.__ModuleLoader__.load({
 .dcnb-combo{position:relative;min-width:0;flex:1}
 .dcnb-combo-trigger{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left}
 .dcnb-combo-trigger:hover{border-color:var(--dsw-alias-border-l3)}
-.dcnb-combo[data-open=true] .dcnb-combo-trigger{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent)}
+.dcnb-combo[data-open=true] .dcnb-combo-trigger{border-color:var(--dsw-alias-label-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent)}
 .dcnb-combo-trigger:disabled{opacity:.5;cursor:default}
 .dcnb-combo-value{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcnb-combo-value[data-placeholder=true]{color:var(--dsw-alias-label-caption)}
@@ -104,6 +159,93 @@ window.__ModuleLoader__.load({
 .dcnb-check{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-secondary);cursor:pointer}
 .dcnb-check input{margin:2px 0 0;flex:0 0 auto}
 .dcnb-add-qr{display:flex;flex-direction:column;align-items:center;gap:12px;padding:4px 0;text-align:center}
+.dcnb-market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}
+.dcnb-tpl{appearance:none;text-align:left;font:inherit;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.dcnb-tpl:hover{border-color:var(--dsw-alias-border-l3);background:var(--dsw-alias-interactive-bg-hover)}
+.dcnb-tpl[data-active=true]{border-color:#4a505a}
+.dcnb-tpl-head{display:flex;align-items:center;gap:7px;min-width:0}
+.dcnb-tpl-icon{width:20px;height:20px;border-radius:5px;object-fit:contain;flex:0 0 auto;background:var(--dsw-alias-bg-layer-2)}
+/* 制品库列表行：纯文字，悬停才浮现底色。 */
+/* 地址自愈图标按钮：**无边框、透明**，只有图标+文字，悬停才浮底色。
+   之前是个实心大按钮，在环境卡片里像一块膏药。 */
+/* NPC 表单：两列对齐，段落之间留白。 */
+/* 角色列表：每个模型一行，左名右指标。 */
+.dcnb-npclist{display:flex;flex-direction:column;gap:2px}
+.dcnb-npcitem{
+  appearance:none;border:0;background:transparent;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 12px;border-radius:10px;cursor:pointer;
+  font:inherit;font-size:12px;color:var(--dsw-alias-label-primary);
+  transition:background .15s ease;
+}
+.dcnb-npcitem:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dcnb-npcitem[data-on=true]{background:color-mix(in srgb,#2f7cf6 16%,transparent)}
+.dcnb-npcname{display:flex;align-items:center;gap:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcnb-npcbadge{font-size:9.5px;padding:1px 6px;border-radius:999px;font-family:system-ui,sans-serif;font-weight:600;flex:0 0 auto}
+.dcnb-npcbadge[data-kind=free]{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 20%,transparent);color:var(--dsw-alias-state-success-primary)}
+.dcnb-npcbadge[data-kind=vip]{background:color-mix(in srgb,#e0a33a 20%,transparent);color:#e0a33a}
+.dcnb-npcbadge[data-kind=unmeasured]{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-caption)}
+.dcnb-npcstats{display:flex;align-items:center;gap:10px;flex:0 0 auto;font-size:10.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.dcnb-npcstat[data-kind=tps]{color:var(--dsw-alias-state-success-primary)}
+/* 单次扣费：用警示色，提醒这玩意是要花钱的。 */
+.dcnb-npcstat[data-kind=credit]{color:#e0a33a;font-variant-numeric:tabular-nums}
+.dcnb-npcgrid{display:flex;flex-direction:column;gap:14px;margin-bottom:14px}
+.dcnb-npcrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.dcnb-npcfull{display:block}
+.dcnb-npclabel{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--dsw-alias-label-secondary);min-width:0}
+.dcnb-npcstatic{padding:7px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
+.dcnb-guardbtn{
+  appearance:none;border:0 !important;background:transparent;
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:8px;cursor:pointer;
+  font:inherit;font-size:10.5px;line-height:1.4;
+  color:#4c9aff;transition:background .15s ease,color .15s ease;
+}
+.dcnb-guardbtn:hover:not(:disabled){background:color-mix(in srgb,#4c9aff 14%,transparent);color:#7cb8ff}
+.dcnb-guardbtn:disabled{opacity:.4;cursor:default}
+.dcnb-guardbtn svg{flex:0 0 auto;opacity:.9}
+/* 已开启自愈：绿色 + 勾选图标，与未开启的蓝色区分开。 */
+/**
+ * 未开启态：**虚线描边 + 淡蓝底**。
+ *
+ * 这是「可点击」最重要的视觉暗示 —— 之前它和云网关的状态文字长得几乎一样，
+ * 用户根本不知道那个是开关。虚线框意味着「这里可以放东西进来」，
+ * 和已开启后的实心绿勾形成明确对比。
+ */
+.dcnb-guardbtn[data-on=false]{
+  border:1px dashed color-mix(in srgb,#4c9aff 55%,transparent) !important;
+  background:color-mix(in srgb,#4c9aff 8%,transparent);
+}
+.dcnb-guardbtn[data-on=false]:hover:not(:disabled){
+  border-style:solid !important;
+  border-color:color-mix(in srgb,#4c9aff 80%,transparent) !important;
+  background:color-mix(in srgb,#4c9aff 18%,transparent);
+}
+.dcnb-guardbtn[data-on=true]{color:var(--dsw-alias-state-success-primary)}
+.dcnb-guardbtn[data-on=true]:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);color:var(--dsw-alias-state-success-primary)}
+.dcnb-regrow{display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:10px;transition:background .15s ease}
+.dcnb-regrow:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dcnb-regrow-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-weight:500;color:var(--dsw-alias-label-primary);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcnb-regrow-meta{font-size:11px;color:var(--dsw-alias-label-secondary);flex:0 0 auto}
+.dcnb-regrow-meta:last-child{margin-left:auto}
+.dcnb-tpl-dot{display:grid;place-items:center;width:20px;height:20px;border-radius:5px;flex:0 0 auto;font-size:11px;font-weight:700;color:#c9d1d9;background:#2b2f36}
+.dcnb-tpl-name{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcnb-tpl-desc{font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dcnb-tpl-foot{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.dcnb-tags{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 4px}
+.dcnb-chip{appearance:none;font:inherit;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap}
+.dcnb-chip:hover{border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary)}
+.dcnb-chip[data-active=true]{background:#2b2f36;border-color:#3a3f47;color:#e8eaed;font-weight:600}
+.dcnb-link{color:var(--dsw-alias-label-primary);text-decoration:underline;text-decoration-color:var(--dsw-alias-border-l3);text-underline-offset:2px;font-size:12px;word-break:break-all}
+.dcnb-link:hover{text-decoration:underline}
+.dcnb-code{margin:0;padding:10px;border-radius:8px;overflow:auto;max-height:360px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.55;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);white-space:pre}
+.dcnb-steps{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:9px;border:1px dashed var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
+.dcnb-step{display:flex;align-items:baseline;gap:8px;font-size:11.5px}
+.dcnb-step-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--dsw-alias-label-caption)}
+.dcnb-step[data-state=ok] .dcnb-step-dot{background:var(--dsw-alias-state-success-primary)}
+.dcnb-step[data-state=failed] .dcnb-step-dot{background:var(--dsw-alias-state-error-primary)}
+.dcnb-step-name{font-weight:600;min-width:72px}
+.dcnb-step-detail{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px}
 `
 
     // ---------------------------------------------------------------- helpers
@@ -1640,6 +1782,15 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [links, setLinks] = useState(null)
       /**
+       * 制品仓库列表。null 表示「还没查过」，与「查过但为空」要分开 ——
+       * 前者该显示引导语，后者该显示「这个组织还没有制品仓库」。
+       */
+      const [catalog, setCatalog] = useState(null)
+      /** 「新建制品库」面板是否展开。与「新建仓库」互斥，见操作条上的按钮。 */
+      const [creatingRegistry, setCreatingRegistry] = useState(false)
+      /** 制品库创建表单：名字 / 类型 / 可见性。 */
+      const [regDraft, setRegDraft] = useState({ name: '', kind: 'maven', visibility: 'private' })
+      /**
        * 批量删除的勾选集合。
        *
        * 用对象而不是 Set：React 的 `useState` 只有引用变了才重渲染，而 Set 的
@@ -1815,24 +1966,55 @@ window.__ModuleLoader__.load({
             'button',
             {
               className: 'dcnb-btn',
-              'data-tone': creating ? undefined : 'primary',
-              onClick: () => setCreating((open) => !open),
+              'data-tone': 'primary',
+              'data-open': creating ? 'true' : undefined,
+              style: { border: 'none', outline: 'none', boxShadow: 'none' },
+              onClick: () => {
+                setCreating((open) => !open)
+                // 两个「建东西」的面板互斥：同时铺开两张表单只会让人犹豫填哪张。
+                setCreatingRegistry(false)
+              },
             },
             creating ? '收起新建' : '新建仓库',
+          ),
+          /**
+           * 「新建制品库」与「新建仓库」**并排且各自独立**。
+           *
+           * 两者是不同层级的东西：仓库属于代码，制品库属于组织级的语言包存储
+           * （maven / npm / pypi … 9 种）。早先把它塞在「新建仓库」的展开面板
+           * 最下面，用户得先展开一个不相干的面板才能找到它。
+           *
+           * 交互与「新建仓库」完全一致：点一下展开、再点收起，同一时刻只可能
+           * 有一个面板展开（点其中一个会收起另一个）—— 两个都是「建东西」，
+           * 同时铺开两张表单只会让人犹豫填哪张。
+           */
+          h(
+            'button',
+            {
+              className: 'dcnb-btn',
+              'data-tone': 'primary',
+              'data-open': creatingRegistry ? 'true' : undefined,
+              style: { border: 'none', outline: 'none', boxShadow: 'none' },
+              onClick: () => {
+                setCreatingRegistry((open) => !open)
+                setCreating(false)
+              },
+            },
+            creatingRegistry ? '收起制品库' : '新建制品库',
           ),
           // 与「新建仓库」并排、同一套展开/收起语义：两个都是操作，不是浏览内容。
           h(
             'button',
             {
               className: 'dcnb-btn',
-              'data-tone': cleaning ? undefined : 'primary',
+              'data-tone': 'primary',
+              'data-open': cleaning ? 'true' : undefined,
+              style: { border: 'none', outline: 'none', boxShadow: 'none' },
               onClick: () => setCleaning((open) => !open),
             },
             cleaning ? '收起清理' : '自动清理',
           ),
-          // 「刷新列表」紧跟在两个操作后面：三个都是对这份列表的动作，不该隔着一个
-          // 弹性空隙分到两端。
-          h('button', { className: 'dcnb-btn', onClick: repos.reload }, '刷新列表'),
+          /** 「刷新」放在列表上方的过滤行（搜索框右侧），与作用对象放在一起。 */
           h('span', { className: 'dcnb-spacer' }),
         ),
         actionError === null ? null : h(Banner, null, actionError),
@@ -1915,6 +2097,144 @@ window.__ModuleLoader__.load({
             ),
           ),
         ) : null,
+        /**
+         * 新建制品库：独立面板，与「新建仓库」同一套展开/收起语义。
+         *
+         * 制品库是组织级资源（maven / npm / pypi … 9 种），和代码仓库不在一层，
+         * 所以表单也分开 —— 同时只会展开一个。
+         *
+         * 创建走 Web 会话（Cookie + csrftoken）打 `POST /{slug}/-/registries`：
+         * OpenAPI 里没有这个端点，用 token 打同一路径只会 404。
+         */
+        creatingRegistry === false
+          ? null
+          : h(
+            Card,
+            { title: '新建制品库' },
+            h(
+              'div',
+              { className: 'dcnb-row', style: { gap: 8, marginBottom: 8 } },
+              h(ComboBox, {
+                value: draft.slug,
+                onChange: (next) => setDraft({ ...draft, slug: next }),
+                placeholder: '选择组织',
+                options: (groups.data?.groups ?? []).map((group) => ({
+                  value: group.slug,
+                  label: group.slug,
+                  hint: group.name !== undefined && group.name !== group.slug ? group.name : undefined,
+                })),
+                emptyLabel: '没有可用的组织',
+              }),
+              h('input', {
+                className: 'dcnb-input',
+                placeholder: '制品库名（如 my-maven）',
+                value: regDraft.name,
+                onChange: (event) => setRegDraft({ ...regDraft, name: event.target.value }),
+                style: { flex: '1 1 auto', minWidth: 0 },
+              }),
+            ),
+            /**
+             * 9 种类型，取自 CNB 前端的 ArtifactoryType 枚举（`commons.js` 里
+             * `rVk` 的 9 个键）。docker / helm 不在这里：它们在 CNB 里属于
+             * 仓库自带的镜像空间，不是可单独创建的制品库。
+             */
+            h(
+              'div',
+              { className: 'dcnb-row', style: { gap: 8, marginBottom: 8 } },
+              h(
+                'select',
+                {
+                  className: 'dcnb-select',
+                  value: regDraft.kind,
+                  onChange: (event) => setRegDraft({ ...regDraft, kind: event.target.value }),
+                },
+                h('option', { value: 'maven' }, 'maven（Java）'),
+                h('option', { value: 'npm' }, 'npm（Node）'),
+                h('option', { value: 'pypi' }, 'pypi（Python）'),
+                h('option', { value: 'nuget' }, 'nuget（.NET）'),
+                h('option', { value: 'ohpm' }, 'ohpm（鸿蒙）'),
+                h('option', { value: 'composer' }, 'composer（PHP）'),
+                h('option', { value: 'cargo' }, 'cargo（Rust）'),
+                h('option', { value: 'conan' }, 'conan（C/C++）'),
+                h('option', { value: 'generic' }, 'generic（通用）'),
+              ),
+              h(
+                'select',
+                {
+                  className: 'dcnb-select',
+                  value: regDraft.visibility,
+                  onChange: (event) => setRegDraft({ ...regDraft, visibility: event.target.value }),
+                },
+                h('option', { value: 'private' }, '私有'),
+                h('option', { value: 'public' }, '公开'),
+              ),
+            ),
+            h(
+              'div',
+              { className: 'dcnb-row', style: { gap: 8 } },
+              h(
+                'button',
+                {
+                  className: 'dcnb-btn',
+                  'data-tone': 'primary',
+                  disabled: busy || draft.slug.trim() === '' || regDraft.name.trim() === '',
+                  onClick: () =>
+                    act('创建制品库', async () => {
+                      const made = await callApi('registries.create', {
+                        slug: draft.slug.trim(),
+                        name: regDraft.name.trim(),
+                        kind: regDraft.kind,
+                        visibility: regDraft.visibility,
+                      })
+                      setRegDraft({ ...regDraft, name: '' })
+                      const fresh = await callApi('registries.list', { slug: draft.slug.trim() }).catch(() => null)
+                      if (fresh !== null) setCatalog(fresh)
+                      return `已创建 ${made.name}（${regDraft.kind}）`
+                    }),
+                },
+                '创建',
+              ),
+              h(
+                'button',
+                {
+                  className: 'dcnb-btn',
+                  disabled: busy || draft.slug.trim() === '',
+                  onClick: () =>
+                    act('读取制品库', async () => {
+                      const found = await callApi('registries.list', { slug: draft.slug.trim() })
+                      setCatalog(found)
+                      return `制品库 ${found.total} 个`
+                    }),
+                },
+                '刷新',
+              ),
+            ),
+            catalog === null
+              ? h('div', { className: 'dcnb-muted', style: { fontSize: 11.5, marginTop: 8 } },
+                  '点「刷新」查看该组织已有的制品库')
+              : h(
+                  'div',
+                  { className: 'dcnb-list', style: { marginTop: 8 } },
+                  (catalog.items ?? []).length === 0
+                    ? h('div', { className: 'dcnb-muted', style: { fontSize: 11.5 } }, '这个组织还没有制品库')
+                    : catalog.items.map((entry) =>
+                        /**
+                         * 制品库列表行：**纯文字**，不用 `dcnb-tag` 那种胶囊底。
+                         *
+                         * 胶囊在无��框/轻量的列表里太抢眼，看起来像给每条贴了张标签。
+                         * 这里拆成三列纯文字，靠字重与颜色深浅分层：库名等宽稍重，
+                         * 类型与可见性用次要色。悬停时浮一层淡底色（与仓库列表一致）。
+                         */
+                        h(
+                          'div',
+                          { key: entry.id ?? entry.name, className: 'dcnb-regrow' },
+                          h('span', { className: 'dcnb-regrow-name' }, entry.name),
+                          h('span', { className: 'dcnb-regrow-meta' }, entry.kind ?? 'registry'),
+                          h('span', { className: 'dcnb-regrow-meta' }, entry.visibility_level ?? ''),
+                        ),
+                      ),
+                ),
+          ),
         // 只有展开时才占版面：和「新建仓库」一致，操作条上的按钮是唯一入口。
         cleaning === false
           ? null
@@ -2052,29 +2372,31 @@ window.__ModuleLoader__.load({
           {
             title: `我的仓库 (${repos.data?.total ?? items.length})`,
           },
-          /*
-           * 过滤行：从左边到右边是「全选可见 → 过滤框」。
+          /**
+           * 过滤行：**搜索框在左，动作按钮在右**。
            *
-           * 卡片右上角原来的「刷新」去掉了 —— 顶部操作条上已经有一个「刷新列表」，
-           * 同一个动作在一屏里出现两次，只会让人猜它们做的是不是一回事。
-           * 全选按钮放在最左（行首），过滤框吃掉剩余宽度。
+           * 用户看这份列表的路径是「先找，再对找到的结果动手」—— 搜索框在左符合
+           * 这个顺序；刷新与全选是对结果的批量动作，放右边。两者之间靠搜索框自己
+           * 吃掉剩余宽度，不会和输入框边框黏在一起。
            */
           h(
             'div',
-            { className: 'dcnb-row', style: { marginBottom: 10 } },
-            items.length === 0
-              ? null
-              : h(
-                  'button',
-                  { className: 'dcnb-btn', disabled: busy, onClick: toggleAll },
-                  allVisibleSelected ? '取消全选' : `全选可见（${items.length}）`,
-                ),
+            { className: 'dcnb-row', style: { marginBottom: 10, gap: 8 } },
             h('input', {
               className: 'dcnb-input',
               placeholder: '过滤仓库路径',
               value: query,
               onChange: (event) => setQuery(event.target.value),
+              style: { flex: '1 1 auto', minWidth: 0 },
             }),
+            h('button', { className: 'dcnb-btn', onClick: repos.reload }, '刷新'),
+            items.length === 0
+              ? null
+              : h(
+                  'button',
+                  { className: 'dcnb-btn', disabled: busy, onClick: toggleAll },
+                  allVisibleSelected ? '取消全选' : '全选',
+                ),
           ),
           // 批量操作条：只在有勾选时出现，避免一片常驻的删除按钮。
           selectedVisible.length === 0
@@ -2438,7 +2760,6 @@ window.__ModuleLoader__.load({
             '启动',
           ),
           h('span', { className: 'dcnb-spacer' }),
-          h('button', { className: 'dcnb-btn', onClick: workspaces.reload }, '刷新列表'),
         ),
         actionError === null ? null : h(Banner, null, actionError),
         links === null
@@ -2466,7 +2787,6 @@ window.__ModuleLoader__.load({
           Card,
           {
             title: `我的开发环境 (${workspaces.data?.total ?? 0})`,
-            extra: h('button', { className: 'dcnb-btn', onClick: workspaces.reload }, '刷新'),
           },
           /*
            * 环境记录清理放在这一页，和列表在一起 —— 因为要清的正是这个列表。
@@ -2478,7 +2798,8 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dcnb-muted' }, `共 ${workspaces.data?.total ?? items.length} 条，可勾选 ${selectableItems.length} 条`),
             h('span', { className: 'dcnb-spacer' }),
             h('button', { className: 'dcnb-btn', disabled: busy || items.length === 0, onClick: toggleAll },
-              allSelected ? `取消全选` : `全选（${selectableItems.length}）`),
+              allSelected ? `取消全选` : `全选`),
+            h('button', { className: 'dcnb-btn', onClick: workspaces.reload }, '刷新'),
             h('button', { className: 'dcnb-btn', disabled: busy, onClick: () => cleanOld(true) }, '预览旧记录'),
             h(
               'button',
@@ -2859,11 +3180,363 @@ window.__ModuleLoader__.load({
      * 所以代理必须跑在云环境里，经端口预览域名对外 —— 这一页就是把那条链路自动化，
      * 并把 11288 / 11128 的内容风控适配内置到代理里。
      */
+    /**
+     * 品牌图标：各厂商的**真实 logo**（矢量路径，内联）。
+     *
+     * 路径取自 simple-icons（DeepSeek / MiniMax / 小米 / 腾讯混元）与
+     * 阶跃官网的 step_favicon.svg —— 都是厂商自己的标志，不是画的。
+     * 内联而不是引外链：外链受网络与防盗链影响，断了就是一片破图。
+     *
+     * 智谱（GLM）的官网只提供位图，拿不到干净的矢量路径，所以它退回
+     * 「品牌色 + 字母」的占位，其余五个都是真 logo。
+     */
+    const BRAND_LOGOS = {
+      deepseek: { vb: 24, d: "M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45", color: "#5786FE" },
+      minimax: { vb: 24, d: "M11.43 3.92a.86.86 0 1 0-1.718 0v14.236a1.999 1.999 0 0 1-3.997 0V9.022a.86.86 0 1 0-1.718 0v3.87a1.999 1.999 0 0 1-3.997 0V11.49a.57.57 0 0 1 1.139 0v1.404a.86.86 0 0 0 1.719 0V9.022a1.999 1.999 0 0 1 3.997 0v9.134a.86.86 0 0 0 1.719 0V3.92a1.998 1.998 0 1 1 3.996 0v11.788a.57.57 0 1 1-1.139 0zm10.572 3.105a2 2 0 0 0-1.999 1.997v7.63a.86.86 0 0 1-1.718 0V3.923a1.999 1.999 0 0 0-3.997 0v16.16a.86.86 0 0 1-1.719 0V18.08a.57.57 0 1 0-1.138 0v2a1.998 1.998 0 0 0 3.996 0V3.92a.86.86 0 0 1 1.719 0v12.73a1.999 1.999 0 0 0 3.996 0V9.023a.86.86 0 1 1 1.72 0v6.686a.57.57 0 0 0 1.138 0V9.022a2 2 0 0 0-1.998-1.997", color: "#E73562" },
+      xiaomi: { vb: 24, d: "M12 0C8.016 0 4.756.255 2.493 2.516.23 4.776 0 8.033 0 12.012c0 3.98.23 7.235 2.494 9.497C4.757 23.77 8.017 24 12 24c3.983 0 7.243-.23 9.506-2.491C23.77 19.247 24 15.99 24 12.012c0-3.984-.233-7.243-2.502-9.504C19.234.252 15.978 0 12 0zM4.906 7.405h5.624c1.47 0 3.007.068 3.764.827.746.746.827 2.233.83 3.676v4.54a.15.15 0 0 1-.152.147h-1.947a.15.15 0 0 1-.152-.148V11.83c-.002-.806-.048-1.634-.464-2.051-.358-.36-1.026-.441-1.72-.458H7.158a.15.15 0 0 0-.151.147v6.98a.15.15 0 0 1-.152.148H4.906a.15.15 0 0 1-.15-.148V7.554a.15.15 0 0 1 .15-.149zm12.131 0h1.949a.15.15 0 0 1 .15.15v8.892a.15.15 0 0 1-.15.148h-1.949a.15.15 0 0 1-.151-.148V7.554a.15.15 0 0 1 .151-.149zM8.92 10.948h2.046c.083 0 .15.066.15.147v5.352a.15.15 0 0 1-.15.148H8.92a.15.15 0 0 1-.152-.148v-5.352a.15.15 0 0 1 .152-.147Z", color: "#FF6900" },
+      tencenthy: { vb: 24, d: "M12 0a1 1 0 0 1 0 24 1 1 0 0 1 0-24m1.65 1.12c.533.097 1.023.233 1.41.404 6.086 2.686 7.398 9.217 1.603 14.341a3.782 3.782 0 0 1-6.126-1.75 3.66 3.66 0 0 1-.095-1.622c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634A11 11 0 1 0 13.65 1.12M2.748 6.21A11 11 0 0 0 8.9 22.55c-5.377-4.022-6.06-8.4-2.43-13.87a2.234 2.234 0 1 0-3.722-2.47m10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238a4.18 4.18 0 0 0-1.212 2.292A5.3 5.3 0 0 1 12 12.258a5.672 5.672 0 0 0 1.404-11.169 11 11 0 0 0-.5-.052", color: "#0052D9" },
+      stepfun: { vb: 20, d: "M10,0C4.48,0,0,4.48,0,10s4.48,10,10,10,10-4.48,10-10S15.52,0,10,0ZM7.3,16.34h-3.65v-3.65h3.65v3.65ZM11.82,16.34h-3.65v-3.65h3.65v3.65ZM11.82,11.83h-3.65v-3.66h3.65v3.66ZM11.82,7.31h-3.65v-3.65h3.65v3.65ZM16.34,7.31h-3.65v-3.66h3.65v3.66Z", color: "#FFFFFF" },
+      zhipu: { vb: 24, d: "M11.991 23.503a.24.24 0 00-.244.248.24.24 0 00.244.249.24.24 0 00.245-.249.24.24 0 00-.22-.247l-.025-.001zM9.671 5.365a1.697 1.697 0 011.099 2.132l-.071.172-.016.04-.018.054c-.07.16-.104.32-.104.498-.035.71.47 1.279 1.186 1.314h.366c1.309.053 2.338 1.173 2.286 2.523-.052 1.332-1.152 2.38-2.478 2.327h-.174c-.715.018-1.274.64-1.239 1.368 0 .124.018.23.053.337.209.373.54.658.96.8.75.23 1.517-.125 1.9-.782l.018-.035c.402-.64 1.17-.96 1.92-.711.854.284 1.378 1.226 1.099 2.167a1.661 1.661 0 01-2.077 1.102 1.711 1.711 0 01-.907-.711l-.017-.035c-.2-.323-.463-.58-.851-.711l-.056-.018a1.646 1.646 0 00-1.954.746 1.66 1.66 0 01-1.065.764 1.677 1.677 0 01-1.989-1.279c-.209-.906.332-1.83 1.257-2.043a1.51 1.51 0 01.296-.035h.018c.68-.071 1.151-.622 1.116-1.333a1.307 1.307 0 00-.227-.693 2.515 2.515 0 01-.366-1.403 2.39 2.39 0 01.366-1.208c.14-.195.21-.444.227-.693.018-.71-.506-1.261-1.186-1.332l-.07-.018a1.43 1.43 0 01-.299-.07l-.05-.019a1.7 1.7 0 01-1.047-2.114 1.68 1.68 0 012.094-1.101zm-5.575 10.11c.26-.264.639-.367.994-.27.355.096.633.379.728.74.095.362-.007.748-.267 1.013-.402.41-1.053.41-1.455 0a1.062 1.062 0 010-1.482zm14.845-.294c.359-.09.738.024.992.297.254.274.344.665.237 1.025-.107.36-.396.634-.756.718-.551.128-1.1-.22-1.23-.781a1.05 1.05 0 01.757-1.26zm-.064-4.39c.314.32.49.753.49 1.206 0 .452-.176.886-.49 1.206-.315.32-.74.5-1.185.5-.444 0-.87-.18-1.184-.5a1.727 1.727 0 010-2.412 1.654 1.654 0 012.369 0zm-11.243.163c.364.484.447 1.128.218 1.691a1.665 1.665 0 01-2.188.923c-.855-.36-1.26-1.358-.907-2.228a1.68 1.68 0 011.33-1.038c.593-.08 1.183.169 1.547.652zm11.545-4.221c.368 0 .708.2.892.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.892.524c-.568 0-1.03-.47-1.03-1.048 0-.579.462-1.048 1.03-1.048zm-14.358 0c.368 0 .707.2.891.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.891.524c-.569 0-1.03-.47-1.03-1.048 0-.579.461-1.048 1.03-1.048zm10.031-1.475c.925 0 1.675.764 1.675 1.706s-.75 1.705-1.675 1.705-1.674-.763-1.674-1.705c0-.942.75-1.706 1.674-1.706zm-2.626-.684c.362-.082.653-.356.761-.718a1.062 1.062 0 00-.238-1.028 1.017 1.017 0 00-.996-.294c-.547.14-.881.7-.752 1.257.13.558.675.907 1.225.783zm0 16.876c.359-.087.644-.36.75-.72a1.062 1.062 0 00-.237-1.019 1.018 1.018 0 00-.985-.301 1.037 1.037 0 00-.762.717c-.108.361-.017.754.239 1.028.245.263.606.377.953.305l.043-.01zM17.19 3.5a.631.631 0 00.628-.64c0-.355-.279-.64-.628-.64a.631.631 0 00-.628.64c0 .355.28.64.628.64zm-10.38 0a.631.631 0 00.628-.64c0-.355-.28-.64-.628-.64a.631.631 0 00-.628.64c0 .355.279.64.628.64zm-5.182 7.852a.631.631 0 00-.628.64c0 .354.28.639.628.639a.63.63 0 00.627-.606l.001-.034a.62.62 0 00-.628-.64zm5.182 9.13a.631.631 0 00-.628.64c0 .355.279.64.628.64a.631.631 0 00.628-.64c0-.355-.28-.64-.628-.64zm10.38.018a.631.631 0 00-.628.64c0 .355.28.64.628.64a.631.631 0 00.628-.64c0-.355-.279-.64-.628-.64zm5.182-9.148a.631.631 0 00-.628.64c0 .354.279.639.628.639a.631.631 0 00.628-.64c0-.355-.28-.64-.628-.64zm-.384-4.992a.24.24 0 00.244-.249.24.24 0 00-.244-.249.24.24 0 00-.244.249c0 .142.122.249.244.249zM11.991.497a.24.24 0 00.245-.248A.24.24 0 0011.99 0a.24.24 0 00-.244.249c0 .133.108.236.223.247l.021.001zM2.011 6.36a.24.24 0 00.245-.249.24.24 0 00-.244-.249.24.24 0 00-.244.249.24.24 0 00.244.249zm0 11.263a.24.24 0 00-.243.248.24.24 0 00.244.249.24.24 0 00.244-.249.252.252 0 00-.244-.248zm19.995-.018a.24.24 0 00-.245.248.24.24 0 00.245.25.24.24 0 00.244-.25.252.252 0 00-.244-.248z", color: '#3859FF' },
+    }
+
+    /** 没有矢量 logo 的品牌：用品牌色方块 + 字母兜底。 */
+    const BRAND_FALLBACK = {
+    }
+
+    function BrandIcon({ brand, size = 16 } = {}) {
+      const logo = BRAND_LOGOS[brand]
+      const fallback = BRAND_FALLBACK[brand]
+      if (logo !== undefined) {
+        return h(
+          'svg',
+          {
+            width: size, height: size, viewBox: `0 0 ${logo.vb} ${logo.vb}`,
+            fill: logo.color, 'aria-hidden': true,
+            style: { flex: '0 0 auto', display: 'block' },
+          },
+          h('path', { d: logo.d }),
+        )
+      }
+      if (fallback === undefined) return null
+      return h(
+        'span',
+        {
+          'aria-hidden': true,
+          style: {
+            width: size, height: size, borderRadius: 5, flex: '0 0 auto',
+            display: 'grid', placeItems: 'center',
+            background: "color-mix(in srgb," + fallback.color + " 22%,transparent)",
+            color: fallback.color,
+            fontSize: size * 0.6, fontWeight: 700, lineHeight: 1,
+          },
+        },
+        fallback.label,
+      )
+    }
+
+    /**
+    /**
+     * 项目地址守护。
+     *
+     * ## 它解决什么
+     *
+     * 环境重建（自动续期 / 手动重启 / 平台回收）后，端口预览前缀会变，
+     * 旧地址立刻 302。这里负责把「配置里的地址」与「环境的真实地址」对齐。
+     *
+     * ## 两类仓库，自动化程度不同
+     *
+     *   📦 模型导入仓库  地址变了 → 自动改写 dsh 的 provider 配置（全自动）
+     *   🔧 其他仓库      地址变了 → 记录并展示，供复制（不同项目用途不同，
+     *                    插件不可能知道地址该写进哪里，所以只给最新值）
+     *
+     * 「其他仓库」自动从环境列表发现，不用手工登记。
+     */
+    function SyncStatusCard() {
+      const [state, setState] = useState(null)
+      const [spaces, setSpaces] = useState(null)
+      const [busy, setBusy] = useState(null)
+      const [note, setNote] = useState(null)
+      const [copied, setCopied] = useState(null)
+      /** 可勾选的仓库清单（含 locked 标记）。 */
+      const [watch, setWatch] = useState(null)
+      /** 用户勾选的仓库（受控状态，保存后以后端返回为准）。 */
+      const [selectedRepos, setSelectedRepos] = useState([])
+      const [saved, setSaved] = useState(false)
+
+      const loadState = useCallback(async () => {
+        try {
+          setState(await callApi('cloud.syncStatus', {}))
+        } catch (error) {
+          setState({ error: error.message })
+        }
+      }, [])
+
+      const loadSpaces = useCallback(async () => {
+        try {
+          const list = await callApi('workspaces.list', { page: 1, pageSize: 50 })
+          setSpaces(list.items ?? [])
+        } catch {
+          setSpaces([])
+        }
+      }, [])
+
+      const loadWatch = useCallback(async () => {
+        try {
+          const data = await callApi('cloud.watchList', {})
+          setWatch(data)
+          /**
+           * 首次使用（没存过选择）时默认勾上网关 + 所有当前候选，
+           * 这样用户一进来就有东西可看，而不是空列表。
+           */
+          setSelectedRepos(data.selected === null
+            ? (data.candidates ?? []).map((entry) => entry.repo)
+            : data.selected)
+        } catch {
+          setWatch({ candidates: [], selected: [] })
+        }
+      }, [])
+
+      /** 保存勾选（整体覆盖）。 */
+      const saveWatch = useCallback(async (list) => {
+        setBusy('watch')
+        try {
+          const result = await callApi('cloud.watchSet', { list })
+          setSelectedRepos(result.list ?? list)
+          setSaved(true)
+          setTimeout(() => setSaved(false), 1500)
+        } catch (error) {
+          setNote(`保存失败：${error.message}`)
+        } finally {
+          setBusy(null)
+        }
+      }, [])
+
+      useEffect(() => {
+        void loadState()
+        void loadSpaces()
+        void loadWatch()
+        // 巡检是 15 分钟一跳，10 秒轮询足够看出变化，又不会把接口打满。
+        const timer = setInterval(() => { void loadState(); void loadSpaces(); void loadWatch() }, 10_000)
+        return () => clearInterval(timer)
+      }, [loadState, loadSpaces, loadWatch])
+
+      /** 手动同步一个仓库；repo 为空表示同步当前配置的云网关。 */
+      const syncOne = useCallback(async (repo) => {
+        setBusy(repo ?? '__default__')
+        setNote(null)
+        try {
+          const outcome = await callApi('cloud.syncNow', repo === null ? {} : { repo })
+          if (outcome.changed === true) {
+            setNote(`已更新：${outcome.current ?? '（空）'} → ${outcome.actual}`)
+          } else if (typeof outcome.url === 'string') {
+            setNote(`${outcome.repo} 当前地址：${outcome.url}`)
+          } else {
+            setNote(`${repo ?? '云网关'}：${outcome.reason ?? '地址一致'}`)
+          }
+          await loadState()
+          await loadSpaces()
+        } catch (error) {
+          setNote(`同步失败：${error.message}`)
+        } finally {
+          setBusy(null)
+        }
+      }, [loadState, loadSpaces])
+
+      const copy = useCallback(async (text, key) => {
+        try {
+          await navigator.clipboard.writeText(text)
+          setCopied(key)
+          setTimeout(() => setCopied(null), 1500)
+        } catch {
+          setNote('复制失败，请手动选择文本')
+        }
+      }, [])
+
+      /**
+       * 环境 → 地址。前缀就是环境的 business_id，
+       * 端口取环境里跑的那个（网关固定 8794，其余用 3080 兜底）。
+       */
+      const addressOf = (entry) => {
+        const prefix = entry?.business_id
+        if (typeof prefix !== 'string' || prefix === '') return null
+        const port = /gateway/.test(String(entry?.slug ?? '')) ? 8794 : 3080
+        return `https://${prefix}-${port}.cnb.run`
+      }
+
+      const gatewayRepo = state?.repo ?? null
+      const running = (spaces ?? []).filter((entry) => String(entry?.status ?? '') === 'running')
+      const gatewayRow = gatewayRepo === null ? null : running.find((entry) => entry.slug === gatewayRepo) ?? null
+
+      const statusTag = state === null || state.error !== undefined
+        ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn', style: { fontSize: 10.5 } }, '读取中…')
+        : h(
+            'span',
+            { className: 'dcnb-tag', 'data-tone': state.enabled === true ? 'ok' : 'warn', style: { fontSize: 10.5 } },
+            state.enabled === true ? `自动 · 每 ${Math.round((state.intervalMs ?? 900000) / 60000)} 分钟` : '未运行',
+          )
+
+      return h(
+        Card,
+        {
+          title: h(
+            'div',
+            { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+            h('span', null, '项目地址自愈'),
+            statusTag,
+          ),
+        },
+        state !== null && state.error !== undefined
+          ? h(Banner, { tone: 'error' }, `读取同步状态失败：${state.error}`)
+          : h(
+              'p',
+              { className: 'dcnb-muted', style: { margin: '0 0 10px', lineHeight: 1.7, fontSize: 11.5 } },
+              '环境重建后端口预览前缀会变。巡检每轮先比对环境实例，没重建就跳过（不读日志、不耗核时），重建了才采集新地址 —— ',
+              '模型导入仓库会自动改写 dsh 配置；其他仓库只给最新地址，供你复制。',
+            ),
+
+        /* ---------------- 📦 模型导入仓库 ---------------- */
+        h(
+          'div',
+          { style: { marginBottom: 14 } },
+          h('div', { className: 'dcnb-row', style: { marginBottom: 6 } },
+            h('span', { style: { fontSize: 11.5, fontWeight: 600 } }, '📦 模型导入仓库'),
+            h('span', { className: 'dcnb-muted', style: { fontSize: 11 } }, '地址变了自动改写 dsh 配置'),
+          ),
+          gatewayRow === null && state?.repo === null
+            ? h('div', { className: 'dcnb-muted', style: { fontSize: 11.5, padding: '6px 0' } }, '还没有配置云网关')
+            : h(
+                'div',
+                { className: 'dcnb-regrow' },
+                h('span', { className: 'dcnb-regrow-name' }, gatewayRepo ?? '（未知仓库）'),
+                /**
+                 * 地址取值优先级：
+                 *   1. 从环境列表的 business_id 算出（最新、最可靠）
+                 *   2. syncState.current（后端刚比对过的配置值）
+                 *   3. 都拿不到才显示横线
+                 *
+                 * 之前只取第一个，环境列表还没加载完时整列是空的 ——
+                 * 而「看不到地址」正是这个卡片要避免的事。
+                 */
+                h('span', { className: 'dcnb-regrow-meta' }, addressOf(gatewayRow) ?? state?.current ?? state?.url ?? '—'),
+                h(
+                  'button',
+                  { className: 'dcnb-btn', disabled: busy !== null, onClick: () => void syncOne(null), style: { fontSize: 11, padding: '3px 10px' } },
+                  busy === '__default__' ? '同步中…' : '立即同步',
+                ),
+              ),
+        ),
+
+        /* ---------------- 🔧 其他仓库（可选择） ---------------- */
+        h(
+          'div',
+          { style: { marginBottom: 10 } },
+          h('div', { className: 'dcnb-row', style: { marginBottom: 6 } },
+            h('span', { style: { fontSize: 11.5, fontWeight: 600 } }, '🔧 其他仓库'),
+            h('span', { className: 'dcnb-muted', style: { fontSize: 11 } },
+              watch === null ? '加载中…' : `已选 ${selectedRepos.length} / ${watch.candidates.length}`),
+            h('span', { className: 'dcnb-spacer' }),
+            watch === null
+              ? null
+              : h(
+                  'button',
+                  {
+                    className: 'dcnb-btn',
+                    disabled: busy !== null,
+                    onClick: () => void saveWatch(selectedRepos.length === watch.candidates.filter((c) => c.locked !== true).length
+                      ? []
+                      : watch.candidates.map((c) => c.repo)),
+                    style: { fontSize: 11, padding: '3px 10px' },
+                  },
+                  saved === true ? '已保存' : '全选 / 全不选',
+                ),
+          ),
+          /**
+           * 勾选式清单。
+           *
+           * 用户在这里决定「哪些仓库要纳入地址守护」：勾上就守，取消就不守。
+           * 网关仓库锁定不可取消 —— 它是本插件自己的，地址必须跟上，
+           * 取消它等于让插件自己失联。
+           *
+           * 选择会持久化到凭证库：环境停了之后那些仓库会从 workspace/list 消失，
+           * 但勾选状态要留着，下次它起来还接着守。
+           */
+          watch === null
+            ? h('div', { className: 'dcnb-muted', style: { fontSize: 11.5, padding: '6px 0' } }, '读取中…')
+            : watch.candidates.length === 0
+              ? h('div', { className: 'dcnb-muted', style: { fontSize: 11.5, padding: '6px 0' } }, '没有可守护的仓库')
+              : h(
+                  'div',
+                  { className: 'dcnb-list' },
+                  watch.candidates.map((entry) => {
+                    const on = selectedRepos.includes(entry.repo)
+                    const space = (spaces ?? []).find((item) => item.slug === entry.repo)
+                    const url = addressOf(space)
+                    return h(
+                      'div',
+                      {
+                        key: entry.repo,
+                        className: 'dcnb-regrow',
+                        style: { cursor: entry.locked === true ? 'default' : 'pointer', opacity: entry.locked === true ? 0.65 : 1 },
+                        onClick: () => {
+                          if (entry.locked === true || busy !== null) return
+                          void saveWatch(on
+                            ? selectedRepos.filter((repo) => repo !== entry.repo)
+                            : [...selectedRepos, entry.repo])
+                        },
+                      },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: on || entry.locked === true,
+                        disabled: entry.locked === true || busy !== null,
+                        onChange: () => {},
+                        style: { flex: '0 0 auto', cursor: entry.locked === true ? 'default' : 'pointer' },
+                      }),
+                      h('span', { className: 'dcnb-regrow-name' }, entry.repo),
+                      entry.locked === true
+                        ? h('span', { className: 'dcnb-tag', style: { fontSize: 9.5 } }, '必守')
+                        : null,
+                      h('span', { className: 'dcnb-regrow-meta' }, url ?? (entry.status === 'running' ? '—' : entry.status ?? '已停止')),
+                      url === null
+                        ? null
+                        : h(
+                            'button',
+                            {
+                              className: 'dcnb-btn',
+                              onClick: (event) => { event.stopPropagation(); void copy(url, entry.repo) },
+                              style: { fontSize: 11, padding: '3px 10px' },
+                            },
+                            copied === entry.repo ? '已复制' : '复制',
+                          ),
+                    )
+                  }),
+                ),
+        ),
+        /* ---------------- 巡检统计 ---------------- */
+        state !== null && state.error === undefined
+          ? h(
+              'div',
+              { className: 'dcnb-row', style: { gap: 14, fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginTop: 6 } },
+              h('span', null, `累计检查 ${state.checks ?? 0}`),
+              h('span', null, `更新 ${state.changes ?? 0}`),
+              h('span', null, `跳过 ${state.skipped ?? 0}（未重建）`),
+              state?.lastRun?.at === undefined || state?.lastRun?.at === null
+                ? null
+                : h('span', null, `上次 ${new Date(state.lastRun.at).toLocaleTimeString()}`),
+            )
+          : null,
+
+        note === null ? null : h(Banner, { tone: 'ok' }, note),
+      )
+    }
+
+
     function CloudGatewayTab({ status }) {
       const [org, setOrg] = useState('')
       const [name, setName] = useState('')
       const [selectedModels, setSelectedModels] = useState(['deepseek-v4.1-flash', 'deepseek-v4-flash'])
       const [port, setPort] = useState('8794')
+      // 核数默认 2（2 核 4G）：这个环境只跑一个转发进程，别按平台默认档开。
+      const [cpus, setCpus] = useState('2')
       const [route, setRoute] = useState('cnb-gateway')
       const [makeDefault, setMakeDefault] = useState(true)
       const [busy, setBusy] = useState(false)
@@ -2896,6 +3569,7 @@ window.__ModuleLoader__.load({
             ...(name.trim() === '' ? {} : { name: name.trim() }),
             models: selectedModels,
             port: Number(port) || 8794,
+            cpus: Number(cpus) || 2,
             route: route.trim() || 'cnb-gateway',
             makeDefault,
           }
@@ -2990,6 +3664,8 @@ window.__ModuleLoader__.load({
               h('input', { className: 'dcnb-input', value: name, onChange: (event) => setName(event.target.value), placeholder: 'dsh-gateway-…', style: { width: '100%' } })),
             h('label', { className: 'dcnb-muted' }, '接入端口', h('br'),
               h('input', { className: 'dcnb-input', value: port, onChange: (event) => setPort(event.target.value), style: { width: '100%' } })),
+            h('label', { className: 'dcnb-muted' }, '核数（内存 = 核数 × 2G）', h('br'),
+              h('input', { className: 'dcnb-input', value: cpus, onChange: (event) => setCpus(event.target.value), placeholder: '2', title: '默认 2 核 4G；留空或 2 即可，别开大 —— 核数直接乘进开发核时', style: { width: '100%' } })),
           ),
           /**
            * 标签行 + 全选/清空。
@@ -3067,7 +3743,16 @@ window.__ModuleLoader__.load({
                       : current.filter((id) => id !== item.id)))
                   },
                 }),
-                h('span', { style: { flex: 1, minWidth: 0 } }, item.label ?? item.id),
+                /** 品牌图标：放在复选框后面、模型名前面，一眼看出是哪家的模型。 */
+                h(BrandIcon, { brand: item.brand, size: 16 }),
+                /**
+                 * 模型名：**纯文本，不做任何染色**。
+                 *
+                 * 早先把「限时免费」标成红色，用户明确要求改回与其他模型一致的
+                 * 白色 —— 一行红字在模型列表里反而更刺眼，也容易被误读成告警。
+                 * 信息本身（「限时免费 0x」）已经在 label 里写清楚了，颜色不是必需的。
+                 */
+                h('span', { style: { flex: 1, minWidth: 0 } }, String(item.label ?? item.id)),
                 /**
                  * 只标价，不标「免费」。
                  *
@@ -3087,7 +3772,14 @@ window.__ModuleLoader__.load({
                  */
                 item.rate === null || item.rate === undefined
                   ? h('span', { className: 'dcnb-muted', style: { fontSize: 10 } }, '—')
-                  : h('span', {
+                  : /**
+                     * 倍率：**纯文本，不做染色**（与模型名一致）。
+                     *
+                     * 用户明确要求把原先的红色改回白色 —— 一行里既有红名又有红倍率
+                     * 会让整个列表看起来像一堆告警。零倍率这件事已经由名称里的
+                     * 「限时免费 0x」表达清楚，颜色不再承担信息。
+                     */
+                    h('span', {
                       className: 'dcnb-muted',
                       style: { fontSize: 10, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' },
                     }, item.rate),
@@ -3108,8 +3800,16 @@ window.__ModuleLoader__.load({
             ),
             h('span', { className: 'dcnb-spacer' }),
             h('button', { className: 'dcnb-btn', disabled: busy, onClick: preview, title: '只生成不写盘，先看会往仓库里放什么' }, '预览脚手架'),
-            h('button', { className: 'dcnb-btn', 'data-tone': 'primary', disabled: busy, onClick: provision },
-              busy ? '正在开通…' : '一键开通'),
+            h(
+              'button',
+              {
+                className: 'dcnb-btn',
+                'data-tone': 'blue',
+                disabled: busy,
+                onClick: provision,
+              },
+              busy ? '正在开通…' : '一键开通',
+            ),
           ),
         ),
 
@@ -3289,6 +3989,312 @@ window.__ModuleLoader__.load({
     }
 
     /**
+    /**
+     * NPC 标签页：把「哪个 NPC」和「哪个仓库的哪个 Issue」拼在一起派活。
+     *
+     * 为什么需要这个页面：CNB 的 NPC 触发入口是在 Issue/PR 里 `@` 它，
+     * 但那个交互对「批量派活」很不方便 —— 每派一次都要新建一条评论，
+     * Issue 时间线会被刷满。`npc/start` 接口能在**不回帖**的前提下触发，
+     * 所以这里做成两个下拉 + 一次点击。
+     */
+    function NpcTab({ status }) {
+      const [npcs, setNpcs] = useState(null)
+      /**
+       * 角色的实测指标（tps / 价格倍率）。
+       *
+       * **来自后端**：内置快照里的数据，接口层拿不到实时值（npc-observability
+       * 需要 Reporter 权限，npc-statistics 在网页上也 404）。所以后端把它作为
+       * `roleStats` 一并返回，这里存下来给角色下拉与指标条用。
+       */
+      const [roleStats, setRoleStats] = useState(null)
+      /** 实时搜索关键词；空 = 显示内置热门清单。 */
+      const [npcQuery, setNpcQuery] = useState('')
+
+      const searchNpcs = useCallback(async () => {
+        try {
+          const data = await callApi('npc.search', npcQuery.trim() === '' ? {} : { key: npcQuery.trim() })
+          setNpcs(data.items ?? [])
+          setRoleStats(data.roleStats ?? null)
+        } catch {
+          setNpcs([])
+        }
+      }, [npcQuery])
+      const [repos, setRepos] = useState(null)
+      const [repo, setRepo] = useState('')
+      const [issues, setIssues] = useState(null)
+      const [issue, setIssue] = useState('')
+      /** 选中的 NPC 仓库；空＝未选。 */
+      const [npcSlug, setNpcSlug] = useState('')
+      /** 选中的角色（同一 NPC 可能有多个模型）。 */
+      const [npcRole, setNpcRole] = useState('')
+      const [prompt, setPrompt] = useState('')
+      const [busy, setBusy] = useState(false)
+      const [result, setResult] = useState(null)
+      const [error, setError] = useState(null)
+
+      /** 拉 NPC 角色清单与仓库清单。 */
+      useEffect(() => {
+        let alive = true
+        void callApi('npc.search', {})
+          .then((data) => {
+            if (!alive) return
+            setNpcs(data.items ?? [])
+            setRoleStats(data.roleStats ?? null)
+          })
+          .catch(() => { if (alive) setNpcs([]) })
+        void callApi('repos.list', {})
+          .then((data) => { if (alive) setRepos(data.items ?? []) })
+          .catch(() => { if (alive) setRepos([]) })
+        return () => { alive = false }
+      }, [])
+
+      /** 选了仓库就拉它的 Issue，只取未关闭的。 */
+      useEffect(() => {
+        if (repo === '') { setIssues(null); setIssue(''); return undefined }
+        let alive = true
+        setIssues(null)
+        void callApi('repos.issues', { repo, state: 'open', pageSize: 30 })
+          .then((data) => { if (alive) setIssues(data.items ?? []) })
+          .catch(() => { if (alive) setIssues([]) })
+        return () => { alive = false }
+      }, [repo])
+
+      const dispatch = useCallback(async () => {
+        setBusy(true); setError(null); setResult(null)
+        try {
+          const chosen = (issues ?? []).find((item) => String(item.number ?? item.id) === String(issue))
+          /**
+           * 触发文本必须是 `@group/repo(角色名)` 这种带仓库的写法 ——
+           * 裸 `@名字` 对很多 NPC 不成立，而带路径的写法对所有角色都有效。
+           */
+          const mention = npcRole === '' ? `@${npcSlug}` : `@${npcSlug}(${npcRole})`
+          const started = await callApi('npc.dispatch', {
+            repo, npc: mention,
+            ...(issue === '' ? {} : { issue, issueTitle: chosen?.title }),
+            ...(prompt.trim() === '' ? {} : { prompt: prompt.trim() }),
+          })
+          setResult(started)
+        } catch (dispatchError) {
+          setError(dispatchError.message)
+        } finally {
+          setBusy(false)
+        }
+      }, [repo, npcSlug, npcRole, issue, prompt, issues])
+
+      if (!status?.loggedIn) return h(Banner, { tone: 'error' }, '请先在「账号」页扫码登录 CNB')
+
+      return h(
+        React.Fragment,
+        null,
+        error === null ? null : h(Banner, null, error),
+
+        h(
+          Card,
+          { title: '派 NPC 干活' },
+          h(
+            'p',
+            { className: 'dcnb-muted', style: { margin: '0 0 12px', lineHeight: 1.7, fontSize: 11.5 } },
+            '选一个 NPC，再选仓库和 Issue，它会在后台跑 —— ',
+            h('strong', null, '不会在 Issue 里回帖'),
+            '，只在流水线里干活。完成后按下面写的「要求」交付。',
+          ),
+
+          /**
+           * 表单分三段，**每段一行两块**，而不是六块挤进自适应网格。
+           *
+           * 原来的 grid 是 `minmax(150px,1fr)` 自动铺列 —— 六个字段宽窄不一，
+           * 在宽屏上会排成 5 列 + 1 个孤零零的换行项，看着很乱。
+           * 现在按语义分组，每行固定两列：
+           *
+           *   第一段  NPC：仓库 + 角色（选谁）
+           *   第二段  目标：仓库 + Issue（对谁做）
+           *   第三段  搜索：放在最后，它是「找不到时才用」的兜底
+           *
+           * 每段之间用间距分隔，不再是散落的六块。
+           */
+          /**
+           * 角色列表：**每个模型一行**，直接铺开，不做两级下拉。
+           *
+           * 早先是「选 NPC → 再选角色」的两级下拉，问题是要点两次才能看到一个
+           * 角色长什么样，而且下拉收起后看不到速度/倍率。截图那种列表才是对的：
+           * 一屏看全 12 个模型，每行带 tps / 倍率 / 免费标记 / 运行次数。
+           */
+          /**
+           * NPC 选择器。
+           *
+           * 之前把表单改成列表布局时，这一块被误删了 —— 结果页面只剩角色列表，
+           * 而列表要依赖「已选的 NPC」才有内容，于是整页空白。
+           */
+          h('div', { className: 'dcnb-npcrow', style: { marginBottom: 12 } },
+            h('label', { className: 'dcnb-npclabel' }, 'NPC',
+              h(ComboBox, {
+                value: npcSlug,
+                onChange: (next) => {
+                  setNpcSlug(next)
+                  /* 换 NPC 时把角色重置成它的第一个，避免保留上一个的选中项。 */
+                  const found = (npcs ?? []).find((entry) => String(entry.slug ?? entry.name) === next)
+                  setNpcRole(found?.roles?.[0] ?? '')
+                },
+                placeholder: npcs === null ? '读取中…' : (npcs.length === 0 ? '没有可用的 NPC' : '选择 NPC'),
+                options: (npcs ?? []).map((entry) => {
+                  const slug = String(entry.slug ?? entry.name ?? '')
+                  return {
+                    value: slug,
+                    label: slug,
+                    hint: [
+                      entry.built > 0 ? `${entry.built} 次运行` : null,
+                      Array.isArray(entry.roles) && entry.roles.length > 0 ? `${entry.roles.length} 个角色` : null,
+                    ].filter(Boolean).join(' · ') || undefined,
+                  }
+                }),
+                emptyLabel: '没有可用的 NPC',
+              })),
+            h('label', { className: 'dcnb-npclabel' }, '当前选择',
+              h('span', { className: 'dcnb-npcstatic' },
+                npcSlug === '' ? '未选' : (npcRole === '' ? npcSlug : `${npcSlug} / ${npcRole}`))),
+          ),
+
+          h('div', { style: { marginBottom: 12 } },
+            (() => {
+              /** 选中 NPC 的角色 + 指标。 */
+              const found = (npcs ?? []).find((entry) => String(entry.slug ?? entry.name) === npcSlug)
+              const roles = found?.roles ?? []
+              if (npcSlug === '') {
+                return h('div', { className: 'dcnb-muted', style: { fontSize: 11.5, padding: '8px 0' } }, '先在上面选一个 NPC')
+              }
+              if (roles.length === 0) {
+                return h('div', { className: 'dcnb-muted', style: { fontSize: 11.5, padding: '8px 0' } }, '这个 NPC 没有列出角色')
+              }
+              return h(
+                'div',
+                { className: 'dcnb-npclist' },
+                roles.map((role) => {
+                  const stat = roleStats?.[role] ?? found?.roleStats?.[role] ?? {}
+                  const on = role === npcRole
+                  return h(
+                    'button',
+                    {
+                      key: role,
+                      type: 'button',
+                      className: 'dcnb-npcitem',
+                      'data-on': on ? 'true' : 'false',
+                      onClick: () => setNpcRole(role),
+                    },
+                    /* 左：角色名 + 免费/VIP 标记 */
+                    h('span', { className: 'dcnb-npcname' },
+                      role,
+                      /**
+                       * 不再标「免费」—— 实测每个模型都会扣 credit，
+                       * 短请求测得 0 是精度截断。真实值放在右侧指标里。
+                       * 这里只留「未测」，提醒哪些模型还没量过成本。
+                       */
+                      stat.credit === undefined || stat.credit === null
+                        ? h('span', { className: 'dcnb-npcbadge', 'data-kind': 'unmeasured' }, '未测')
+                        : null,
+                      stat.vip === true ? h('span', { className: 'dcnb-npcbadge', 'data-kind': 'vip' }, 'VIP') : null,
+                    ),
+                    /* 右：指标 */
+                    h('span', { className: 'dcnb-npcstats' },
+                      stat.tps === null || stat.tps === undefined ? null : h('span', { className: 'dcnb-npcstat', 'data-kind': 'tps' }, `${stat.tps} tps`),
+
+                      /**
+                       * 单次调用的实测扣费。比「免费/收费」这种二值标记更有用 ——
+                       * 用户能直接看出「跑一次有多贵」，再决定派不派活。
+                       */
+                      stat.credit === undefined || stat.credit === null
+                        ? null
+                        : h('span', { className: 'dcnb-npcstat', 'data-kind': 'credit' }, `${stat.credit} credit/次`),
+                      stat.runs === undefined ? null : h('span', { className: 'dcnb-npcstat' }, `${stat.runs}`),
+                    ),
+                  )
+                }),
+              )
+            })(),
+          ),
+
+          /* ── 第二段：对谁做 ── */
+          h('div', { className: 'dcnb-npcrow', style: { marginBottom: 12 } },
+            h('label', { className: 'dcnb-npclabel' }, '仓库',
+              h(ComboBox, {
+                value: repo,
+                onChange: setRepo,
+                placeholder: repos === null ? '读取中…' : '选择仓库',
+                options: (repos ?? []).map((entry) => ({ value: entry.path ?? entry.slug, label: entry.path ?? entry.slug })),
+                emptyLabel: '没有可用的仓库',
+              })),
+            h('label', { className: 'dcnb-npclabel' }, 'Issue',
+              h(ComboBox, {
+                value: issue,
+                onChange: setIssue,
+                placeholder: repo === '' ? '先选仓库' : (issues === null ? '读取中…' : (issues.length === 0 ? '没有未关闭的 Issue' : '可选')),
+                options: (issues ?? []).map((entry) => ({
+                  value: String(entry.number ?? entry.id),
+                  label: `#${entry.number ?? entry.id} ${entry.title ?? ''}`.slice(0, 48),
+                })),
+                emptyLabel: '没有未关闭的 Issue',
+              })),
+          ),
+
+          /* ── 第三段：兜底搜索 ── */
+          h('div', { style: { marginBottom: 12 } },
+            h('label', { className: 'dcnb-npclabel' }, '找不到？搜其他 NPC',
+              h('input', {
+                className: 'dcnb-input',
+                placeholder: '输入关键词后回车（留空＝回到热门清单）',
+                value: npcQuery,
+                onChange: (event) => setNpcQuery(event.target.value),
+                onKeyDown: (event) => { if (event.key === 'Enter') void searchNpcs() },
+              })),
+          ),
+
+          h('label', { className: 'dcnb-npclabel', style: { marginBottom: 10 } }, '额外要求',
+            h('input', {
+              className: 'dcnb-input',
+              placeholder: '可选：例如「只改文档」「修完加测试」',
+              value: prompt,
+              onChange: (event) => setPrompt(event.target.value),
+            })),
+
+          h(
+            'div',
+            { className: 'dcnb-row' },
+            h(
+              'button',
+              {
+                className: 'dcnb-btn',
+                'data-tone': 'blue',
+                // 至少要选 NPC + 仓库，且要有「Issue」或「要求」之一，否则 NPC 不知道干啥。
+                disabled: busy || npcSlug === '' || repo === '' || (issue === '' && prompt.trim() === ''),
+                onClick: () => void dispatch(),
+              },
+              busy ? '派发中…' : '派发任务',
+            ),
+            h('span', { className: 'dcnb-spacer' }),
+            h('span', { className: 'dcnb-muted', style: { fontSize: 11 } },
+              '需要「Issue」或「要求」至少填一个，否则 NPC 不知道要做什么'),
+          ),
+        ),
+
+        result === null
+          ? null
+          : h(
+              Card,
+              { title: '已派发' },
+              h('div', { className: 'dcnb-kv' },
+                h('dt', null, 'NPC'), h('dd', { className: 'dcnb-mono' }, result.npc),
+                h('dt', null, '仓库'), h('dd', { className: 'dcnb-mono' }, result.repo),
+                h('dt', null, 'Issue'), h('dd', { className: 'dcnb-mono' }, result.issue === null ? '（无，按描述执行）' : `#${result.issue}`),
+                h('dt', null, '构建号'), h('dd', { className: 'dcnb-mono' }, result.sn ?? '—'),
+              ),
+              result.buildUrl === null
+                ? null
+                : h('p', { style: { margin: '8px 0 0' } },
+                    h('a', { className: 'dcnb-link', href: result.buildUrl, target: '_blank', rel: 'noreferrer' }, '打开流水线日志 ↗')),
+            ),
+      )
+    }
+
+    /**
      * 保活：所有运行中的云环境，各自还能活多久、什么时候会被收、怎么验证心跳真的通。
      *
      * 这一页刻意不做「一键保活」按钮：平台按「进入环境的连接」判定活跃，容器内
@@ -3305,8 +4311,30 @@ window.__ModuleLoader__.load({
       const [note, setNote] = useState(null)
       const [snippet, setSnippet] = useState(null)
       const [endpoint, setEndpoint] = useState(null)
-      const [pings, setPings] = useState({})
+      /** 每个仓库的地址守护结果（手动触发后写入，用于在行内回显）。 */
+      const [guards, setGuards] = useState({})
+      /**
+       * 用户勾选要守护的仓库清单（持久化在凭证库）。
+       *
+       * null = 还没加载；空数组 = 用户明确全不选（网关仍强制守）。
+       */
+      const [watched, setWatched] = useState(null)
+      /**
+       * 开发额度：**进来就自动读**，不再需要点按钮。
+       *
+       * 原来它有独立的「额度自动调配」按钮，点一下才加载 —— 但那个按钮
+       * 只报告不执行，等于多一步点击换一份本来就该显示的信息。
+       * 现在随页面加载，跟环境状态一起出现。
+       */
       const [quota, setQuota] = useState(null)
+
+      useEffect(() => {
+        let alive = true
+        void callApi('keepalive.autopilot', {})
+          .then((result) => { if (alive && result?.plan !== null) setQuota(result) })
+          .catch(() => null)
+        return () => { alive = false }
+      }, [])
 
       const load = useCallback(async (probe) => {
         setBusy(true)
@@ -3333,73 +4361,73 @@ window.__ModuleLoader__.load({
         setNote('已对每个运行中环境真打一次端口预览域名。')
       }, [load])
 
-      const pingOne = useCallback(async (repo, sn) => {
-        setPings((prev) => ({ ...prev, [sn]: { busy: true } }))
+      /**
+       * 地址守护：把该环境的**当前真实地址**采集回来。
+       *
+       * 与「立即同步」的区别在于粒度 —— 这里按单个环境触发，
+       * 用户看到某一行地址可疑时可以直接补一次，不必等 15 分钟的巡检。
+       */
+      /** 读守护清单。 */
+      useEffect(() => {
+        let alive = true
+        void callApi('cloud.watchList', {})
+          .then((data) => {
+            if (!alive) return
+            setWatched(data.selected === null
+              ? (data.candidates ?? []).map((entry) => entry.repo)
+              : data.selected)
+          })
+          .catch(() => { if (alive) setWatched([]) })
+        return () => { alive = false }
+      }, [])
+
+      /**
+       * 切换某个仓库的守护开关。
+       *
+       * 勾上 = 纳入后台巡检；取消 = 移出。切换后立刻存盘，
+       * 所以下次进来（甚至进程重启后）选择还在。
+       */
+      const toggleWatch = useCallback(async (repo, sn) => {
+        if (watched === null) return
+        const on = watched.includes(repo)
+        const next = on ? watched.filter((item) => item !== repo) : [...watched, repo]
+        setWatched(next)
+        setGuards((prev) => ({ ...prev, [sn]: { busy: true } }))
         try {
-          const result = await callApi('keepalive.ping', { repo, sn })
-          setPings((prev) => ({ ...prev, [sn]: result }))
-        } catch (pingError) {
-          setPings((prev) => ({ ...prev, [sn]: { ok: false, note: pingError.message } }))
+          await callApi('cloud.watchSet', { list: next })
+          /**
+           * **不要在这里调 `cloud.syncNow`。**
+           *
+           * 那个接口会去读环境启动日志找 `DSH_GW_URL` 标记，最长等 60 秒 ——
+           * 但它只对**云网关**有效：普通项目的日志里永远不会有那个标记，
+           * 于是每一���都要卡满超时。用户体感就是「点了没反应」。
+           *
+           * 其他仓库的地址本来就能从 `workspace/list` 的 `business_id` 直接拼出来，
+           * 不需要读日志。所以只更新本地标记，地址由 15 分钟的巡检统一刷新。
+           */
+          setGuards((prev) => ({
+            ...prev,
+            [sn]: { ok: true, note: on ? '已取消自愈' : '已纳入自愈（地址由巡检刷新）' },
+          }))
+        } catch (error) {
+          setGuards((prev) => ({ ...prev, [sn]: { ok: false, note: error.message } }))
+          setWatched(watched)
+        }
+      }, [watched])
+
+      const guardOne = useCallback(async (repo, sn) => {
+        setGuards((prev) => ({ ...prev, [sn]: { busy: true } }))
+        try {
+          const result = await callApi('cloud.syncNow', { repo, sn })
+          setGuards((prev) => ({ ...prev, [sn]: result }))
+        } catch (guardError) {
+          setGuards((prev) => ({ ...prev, [sn]: { ok: false, note: guardError.message } }))
         }
       }, [])
 
       // 一体化：生成守护配置 + 给出每个环境的处置计划。
       // 额度自动调配：读本月开发额度，按档位决定要不要收环境。
       // 默认 apply=false（只报告）—— 停环境有副作用，但面板上可以显式执行。
-      const autopilot = useCallback(async () => {
-        setBusy(true)
-        setError(null)
-        setNote(null)
-        try {
-          const result = await callApi('keepalive.autopilot', {})
-          if (result.plan === null) {
-            setError(result.note)
-          } else {
-            setQuota(result)
-            setNote(result.note)
-          }
-        } catch (quotaError) {
-          setError(quotaError.message)
-        } finally {
-          setBusy(false)
-        }
-      }, [])
-
-      // 地址自愈：provider 指向的域名若已失效（环境被重启过），自动重新采集并改写。
-      const heal = useCallback(async () => {
-        setBusy(true)
-        setError(null)
-        setNote(null)
-        try {
-          const result = await callApi('keepalive.selfHeal', {})
-          setNote(result.healed
-            ? `地址已自愈：${result.previous ?? '(无)'} → ${result.baseURL}`
-            : result.note)
-        } catch (healError) {
-          setError(healError.message)
-        } finally {
-          setBusy(false)
-        }
-      }, [])
-
-      const automate = useCallback(async () => {
-        setBusy(true)
-        setError(null)
-        setSnippet(null)
-        try {
-          const result = await callApi('keepalive.automate', {})
-          setSnippet({ ...result, note: result.note ?? `守护配置已就绪（${result.cron}）。` })
-          const urgent = (result.plan ?? []).filter((row) => row.urgent === true)
-          setNote(urgent.length === 0
-            ? '守护配置已生成；当前没有需要立刻处理的环境。'
-            : `守护配置已生成。有 ${urgent.length} 个环境需要关注：` + urgent.map((row) => `${row.repo} → ${row.action}`).join('，'))
-        } catch (automateError) {
-          setError(automateError.message)
-        } finally {
-          setBusy(false)
-        }
-      }, [])
-
       const generate = useCallback(async () => {
         setBusy(true)
         setError(null)
@@ -3417,12 +4445,22 @@ window.__ModuleLoader__.load({
       if (!status?.loggedIn) return h(Banner, { tone: 'error' }, '请先在「账号」页扫码登录 CNB')
 
       const rows = data?.rows ?? []
-      const verdictTag = (verdict) => {
-        if (verdict === 'overnight-risk') return { tone: 'err', label: '凌晨窗口内·随时被收' }
-        if (verdict === 'overnight-soon') return { tone: 'warn', label: '今晚 4 点会被收' }
-        if (verdict === 'expiring') return { tone: 'warn', label: '即将到期' }
+      /**
+       * 状态标签。
+       *
+       * **只有已开启自愈的仓库才承诺「之后会自动重建」** —— 没开自愈的，
+       * 环境被收就是真没了，写「自动重建」是撒谎，而且会让人误以为
+       * 什么都不用管。
+       *
+       * @param {string} verdict @param {boolean} guarded 是否已纳入地址自愈
+       */
+      const verdictTag = (verdict, guarded) => {
+        const tail = guarded === true ? ' · 之后自动重建' : ''
+        if (verdict === 'overnight-risk') return { tone: 'err', label: `凌晨窗口内 · 随时被收${tail}` }
+        if (verdict === 'overnight-soon') return { tone: 'warn', label: `今晚 4 点回收${tail}` }
+        if (verdict === 'expiring') return { tone: 'warn', label: `即将到期${tail}` }
         if (verdict === 'running') return { tone: 'ok', label: '运行中' }
-        return { tone: undefined, label: '已停止' }
+        return { tone: undefined, label: guarded === true ? '已停止 · 自动拉起' : '已停止' }
       }
 
       return h(
@@ -3437,29 +4475,66 @@ window.__ModuleLoader__.load({
             title: '云环境保活',
             extra: h('span', { className: 'dcnb-muted' }, data === null ? '' : `${data.running}/${data.total} 运行中`),
           },
+          /**
+           * 规则说明要**准确**，不能吓唬人。
+           *
+           * 早先这里写的是「10 分钟无操作即回收」，听起来像「不开着页面就会死」——
+           * 实测不成立：一个只跑着进程、没人操作的环境连续活了 11 小时。
+           *
+           * 平台的原意是「**打开过页面、然后关掉**，超过 10 分钟无操作才回收」。
+           * 换句话说只要还有活跃连接（浏览器开着、环境里有请求进出），就不触发。
+           * 心跳是「关掉页面之后还想让它活着」时的保险，不是必需品。
+           */
           h(
             'p',
-            { className: 'dcnb-muted', style: { margin: '0 0 10px', lineHeight: 1.7 } },
-            '平台规则：连续 ',
-            h('strong', null, '10 分钟'),
-            ' 无操作即回收；最长存活 ',
+            { className: 'dcnb-muted', style: { margin: '0 0 10px', lineHeight: 1.75 } },
+            h('strong', null, '两条硬上限'),
+            '（任何手段都绕不过）：最长存活 ',
             h('strong', null, '18 小时'),
-            '；另有一条「环境不过夜」—— 使用超过 8 小时且处于凌晨 4–6 点会强制回收。',
+            '；使用超 ',
+            h('strong', null, '8 小时'),
+            ' 且落在凌晨 ',
+            h('strong', null, '4–6 点'),
+            ' 会被强制回收。这两条按使用时长判定，到期时间就列在下面。',
             h('br'),
-            '保活只能守住第一条。后两条按',
-            h('strong', null, '使用时长'),
-            '判定，任何心跳都挡不住，所以这里把到期时间直接算给你看。',
+            h('strong', null, '10 分钟空闲回收'),
+            ' 是另一回事：指的是「打开过 IDE 页面又关掉、之后没有任何连接」。',
+            '只要页面开着、或者环境里持续有请求进出，就不会触发 —— ',
+            '所以心跳只在「你关掉浏览器后还想让它继续跑」时才需要。',
+            h('br'),
+            /**
+             * 明确告诉用户下面那一列可以点。
+             *
+             * 云网关那行是**自动自愈、不可点**；其他仓库是**开关，点了才守**。
+             * 两者外观相似但行为相反，不写清楚用户会试错。
+             */
+            h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 4, flexWrap: 'wrap' } },
+              h('span', { style: { color: '#e0a33a' } }, '🛡 云网关 = 自动自愈，不用管'),
+              h('span', { style: { opacity: 0.4 } }, '·'),
+              h('span', { style: { color: '#4c9aff' } }, '其他仓库点「点此开启自愈」即可纳入'),
+            ),
           ),
           h(
             'div',
-            { className: 'dcnb-row' },
+            { className: 'dcnb-row', style: { flexWrap: 'wrap' } },
+            /**
+             * 按钮顺序按「用得多 → 用得少」排：
+             *   刷新 / 生成心跳配置   日常动作，挨在一起
+             *   真打一次验证          偶尔排查时才用
+             *
+             * 巡检节奏的提示放在最右边，它是说明不是操作，
+             * 夹在按钮之间会把操作区切成两半。
+             */
             h('button', { className: 'dcnb-btn', disabled: busy, onClick: () => void load(false) }, busy ? '刷新中…' : '刷新'),
+            h('button', { className: 'dcnb-btn', disabled: busy, onClick: generate }, '生成外部心跳配置'),
             h('button', { className: 'dcnb-btn', disabled: busy, onClick: probe }, '真打一次验证'),
             h('span', { className: 'dcnb-spacer' }),
-            h('button', { className: 'dcnb-btn', disabled: busy, onClick: generate }, '生成外部心跳配置'),
-            h('button', { className: 'dcnb-btn', 'data-tone': 'primary', disabled: busy, onClick: automate }, busy ? '处理中…' : '一键自动化守护'),
-            h('button', { className: 'dcnb-btn', disabled: busy, onClick: heal }, '地址自愈'),
-            h('button', { className: 'dcnb-btn', disabled: busy, onClick: autopilot }, '额度自动调配'),
+            h(
+              'span',
+              { className: 'dcnb-muted', style: { fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 } },
+              h('span', { style: { width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-state-success-primary)', flex: '0 0 auto' } }),
+              '地址自愈巡检：每 15 分钟一轮',
+            ),
           ),
           data === null
             ? h(Spinner, { label: '读取环境状态…' })
@@ -3469,8 +4544,18 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'dcnb-list', style: { marginTop: 12 } },
                   rows.map((row) => {
-                    const tag = verdictTag(row.verdict)
-                    const ping = pings[row.sn]
+                    const isGuarded = row.gateway === true || (watched ?? []).includes(row.repo)
+                    const tag = verdictTag(row.verdict, isGuarded)
+                    const guard = guards[row.sn]
+                    /**
+                     * 巡检刷到的这个仓库当前地址。
+                     *
+                     * 数据来自 `data`（这个组件的环境状态），不是 `state` ——
+                     * 早先误用了后者，而本组件根本没有那个变量，渲染时直接
+                     * ReferenceError 把整页打黑。
+                     */
+                    const watchedEntry = (data?.watched ?? []).find((item) => item.repo === row.repo)
+                    const watchedUrl = typeof watchedEntry?.url === 'string' ? watchedEntry.url : null
                     return h(
                       'div',
                       { key: row.sn, className: 'dcnb-item' },
@@ -3483,6 +4568,61 @@ window.__ModuleLoader__.load({
                           h('span', null, row.repo ?? '—'),
                           h('span', { className: 'dcnb-tag', 'data-tone': tag.tone }, tag.label),
                           row.gateway ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn' }, '云网关承载') : null,
+                          /**
+                           * 云网关那一行：**自动守护，不需要手动配置**。
+                           *
+                           * 后台巡检每 15 分钟对齐一次地址，这里只显示一个常亮的
+                           * 盾牌图标 + 状态文字，不可点击（点了也没意义）。
+                           */
+                          row.gateway === true
+                            ? h(
+                                'span',
+                                {
+                                  title: '云网关地址由后台巡检自动自愈（每 15 分钟一轮，零核时消耗）',
+                                  style: { display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10.5, color: '#e0a33a' },
+                                },
+                                h('svg', { width: 11, height: 11, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true },
+                                  h('path', { d: 'M12 2l7 4v6c0 5-3 8-7 10-4-2-7-5-7-10V6l7-4z', stroke: 'currentColor', strokeWidth: 2, strokeLinejoin: 'round' }),
+                                  h('path', { d: 'M9 12l2 2 4-4', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }),
+                                ),
+                                '地址自愈中',
+                              )
+                            : h(
+                                'button',
+                                {
+                                  className: 'dcnb-guardbtn',
+                                  'data-on': (watched ?? []).includes(row.repo) ? 'true' : 'false',
+                                  title: (watched ?? []).includes(row.repo)
+                                    ? '已纳入自愈，点击取消'
+                                    : '纳入自愈：地址变了会自动记录，并采集当前真实地址',
+                                  disabled: row.status !== 'running' || (guard !== undefined && guard.busy === true),
+                                  onClick: () => void toggleWatch(row.repo, row.sn),
+                                },
+                                /**
+                                 * 图标本身承担「可点/已开」的区分：
+                                 *   ☐ 空方框    未开启，**点了就开**（方框暗示「可勾选」）
+                                 *   ☑ 带勾盾牌  已开启，再点取消
+                                 * 只在圆点上做区分的话，用户看不出这是个开关。
+                                 */
+                                h('svg', { width: 11, height: 11, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true },
+                                  (watched ?? []).includes(row.repo)
+                                    ? [
+                                        h('path', { key: 'a', d: 'M12 2l7 4v6c0 5-3 8-7 10-4-2-7-5-7-10V6l7-4z', stroke: 'currentColor', strokeWidth: 2, strokeLinejoin: 'round' }),
+                                        h('path', { key: 'b', d: 'M9 12l2 2 4-4', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }),
+                                      ]
+                                    : h('rect', { x: 4, y: 4, width: 16, height: 16, rx: 4, stroke: 'currentColor', strokeWidth: 2, strokeDasharray: '3 2' }),
+                                ),
+                                guard !== undefined && guard.busy === true
+                                  ? '处理中…'
+                                  : (watched ?? []).includes(row.repo) ? '地址自愈中' : '点此开启自愈',
+                              ),
+                          /**
+                           * 「自愈中」时把巡检刷到的地址显示在标签后面 ——
+                           * 用户勾了之后最想知道的就是「它现在是什么地址」。
+                           */
+                          (watched ?? []).includes(row.repo) && watchedUrl !== null
+                            ? h('span', { className: 'dcnb-mono', style: { fontSize: 10, color: 'var(--dsw-alias-label-secondary)', marginLeft: 4, wordBreak: 'break-all' } }, watchedUrl)
+                            : null,
                         ),
                         h(
                           'div',
@@ -3490,36 +4630,25 @@ window.__ModuleLoader__.load({
                           h('dt', null, '已运行'), h('dd', null, `${row.ageHours} h`),
                           h('dt', null, '距 18h 上限'), h('dd', null, row.status === 'running' ? `${row.remainingHours} h` : '—'),
                           h('dt', null, '预计到期'), h('dd', { className: 'dcnb-mono' }, row.expiresAt === null ? '—' : new Date(row.expiresAt).toLocaleString('zh-CN')),
-                          h('dt', null, '凌晨回收'), h('dd', null, `${row.overnight.at === null ? '—' : new Date(row.overnight.at).toLocaleString('zh-CN')} · ${row.overnight.reason}`),
+                          h('dt', null, '凌晨回收'), h('dd', null,
+                            row.overnight?.at == null
+                              ? '—'
+                              : `${new Date(row.overnight.at).toLocaleString('zh-CN')} · ${row.overnight?.reason ?? ''}${isGuarded ? ' → 被收后自动重建，地址由自愈跟上' : ''}`),
                           h('dt', null, '心跳地址'), h('dd', { className: 'dcnb-mono' }, row.previewUrl ?? '（拿不到端口预览域名）'),
                           h('dt', null, '心跳探测'), h('dd', null,
-                            row.heartbeat.reachable === null
+                            row.heartbeat?.reachable == null
                               ? h('span', { className: 'dcnb-muted' }, '未测（点「真打一次验证」）')
                               : row.heartbeat.reachable
-                                ? h('span', { style: { color: 'var(--dsw-alias-state-success-primary)' } }, `已到达 · HTTP ${row.heartbeat.status}`)
+                                ? h('span', { style: { color: 'var(--dsw-alias-state-success-primary)' } }, `已到达 · HTTP ${row.heartbeat.status ?? ''}`)
                                 : h('span', { style: { color: 'var(--dsw-alias-state-error-primary)' } }, '连不上'),
                           ),
                         ),
                         h('div', { className: 'dcnb-muted', style: { marginTop: 6, fontSize: 11, lineHeight: 1.6 } }, row.advice),
-                        ping === undefined
-                          ? null
-                          : h('div', { className: 'dcnb-mono', style: { marginTop: 6, fontSize: 11 } },
-                              ping.busy === true ? '正在发请求…' : `${ping.ok ? '已到达' : '失败'} · ${ping.status ?? ''} ${ping.note ?? ''}`),
                       ),
-                      h(
-                        'div',
-                        { className: 'dcnb-row', style: { flexDirection: 'column', gap: 6 } },
-                        h('button', {
-                          className: 'dcnb-btn',
-                          disabled: row.status !== 'running' || (ping !== undefined && ping.busy === true),
-                          onClick: () => void pingOne(row.repo, row.sn),
-                        }, '打一次'),
-                      ),
-                    )
+)
                   }),
                 ),
         ),
-
         quota === null
           ? null
           : h(
@@ -3528,9 +4657,22 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dcnb-kv' },
                 h('dt', null, '总额度'), h('dd', null, `${(quota.quota.devTotal / 3600).toFixed(0)} 核·时`),
                 h('dt', null, '已用'), h('dd', null, `${(quota.quota.devUsed / 3600).toFixed(0)} 核·时`),
-                h('dt', null, '日均'), h('dd', null, `${(quota.quota.usedInLastDay / 3600).toFixed(1)} 核·时/天`),
+                h('dt', null, '剩余'), h('dd', null, `${quota.plan.remainingHours.toFixed(0)} 核·时`),
+                h('dt', null, '日均消耗'), h('dd', null, `${(quota.plan.dailyHours ?? 48).toFixed(0)} 核·时/天（仅网关）`),
                 h('dt', null, '可撑'), h('dd', null, quota.plan.daysLeft === null ? '?' : `${quota.plan.daysLeft.toFixed(1)} 天`),
-                h('dt', null, '并发上限'), h('dd', null, `${quota.plan.maxEnvironments} 台`),
+                h('dt', null, '单台占用'), h('dd', null, `${quota.plan.cpus ?? 2} 核 × 24h = ${quota.plan.perEnvHours ?? 48} 核·时/天`),
+                h('dt', null, '建议并发'), h('dd', null, `${quota.plan.maxEnvironments} 台（按至少养 7 天算）`),
+              ),
+              /**
+               * 补一句说明这组数字的出处。
+               *
+               * 「日均」现在**只按网关算**（2 核 × 24h = 48 核·时/天。
+               * 之前用账号总额，里面混着手动开的开发机，会把天数压得很难看。
+               */
+              h(
+                'p',
+                { className: 'dcnb-muted', style: { margin: '8px 0 0', fontSize: 11, lineHeight: 1.7 } },
+                '「日均」只按云网关算（2 核 × 24h = 48 核·时/天）——账号里手动开的开发机不计入，否则会把天数压得很难看。想看账号总消耗请到「用量」页。',
               ),
               h('div', { className: 'dcnb-muted', style: { marginTop: 8, fontSize: 11, lineHeight: 1.7 } }, quota.plan.advice),
             ),
@@ -3547,11 +4689,23 @@ window.__ModuleLoader__.load({
                 }, '复制'),
               },
               h('p', { className: 'dcnb-muted', style: { margin: '0 0 8px', lineHeight: 1.7 } },
-                '把它并入仓库的 ',
+                /**
+                 * 先回答「我需不需要它」，再给配置。
+                 *
+                 * 原来一上来就说怎么配，用户不知道这东西对自己有没有用 ——
+                 * 尤其是「环境明明一直活着，为什么还要心跳」这个疑问。
+                 */
+                h('strong', null, '什么时候才需要它：'),
+                '你关掉浏览器 / IDE 页面之后，还想让环境继续跑。',
+                h('br'),
+                '如果你一直开着页面用、或者环境里持续有请求进出，平台不会回收，',
+                '那就不配也行 —— 它只是「人不在时」的保险。',
+                h('br'),
+                '用法：把它并入仓库的 ',
                 h('code', { className: 'dcnb-mono' }, '.cnb.yml'),
                 '。这段跑在',
                 h('strong', null, '独立 Runner'),
-                '上，请求经 CNB 网关进入环境，才是平台认的心跳（容器内自己 curl 不算）。',
+                '上，请求经 CNB 网关进入环境，才算平台认的心跳（容器内自己 curl localhost 不算）。',
                 h('br'),
                 '它会覆盖 .cnb.yml 里已有的 crontab 段，合并前先确认不要冲突。',
               ),
@@ -3568,11 +4722,715 @@ window.__ModuleLoader__.load({
     }
 
 
+    /**
+     * 模板市场：从 Zeabur 的 1000+ 模板里挑一个，落到自己的 CNB 云仓库里跑起来。
+     *
+     * 这一页与「模型接入」是同一套编排的两副面孔：那边把 AI 网关跑进云环境，
+     * 这边把用户的应用跑进云环境。共享的是「建仓库 → 内联构建写 `.cnb.yml` →
+     * 云原生启动 → 读日志拿地址」这条链路，共用的是同一份登录态与同一个
+     * CNB 客户端 —— 所以不需要用户再登录一次、也不会有第二个令牌。
+     */
+    function MarketTab({ status }) {
+      const [query, setQuery] = useState('')
+      const [tag, setTag] = useState('all')
+      const [page, setPage] = useState(1)
+      const [listState, setListState] = useState({ status: 'loading', data: null, error: null })
+      const [selected, setSelected] = useState(null)
+      /**
+       * 图标加载失败的 code 集合。
+       *
+       * 上游图标链接实测约 95% 可用，剩下的会 404/403。失败一次就换成首字母
+       * 圆点，并记住这个 code —— 否则每次重渲染都会重新请求那张坏图。
+       */
+      const [failedIcons, setFailedIcons] = useState(() => new Set())
+      const [detail, setDetail] = useState(null)
+      const [detailError, setDetailError] = useState(null)
+      const [envInputs, setEnvInputs] = useState({})
+      const [org, setOrg] = useState('')
+      const [repoName, setRepoName] = useState('')
+      const [cpus, setCpus] = useState('4')
+      /**
+       * 可选档位来自 Host（`market.cpus`），不在这里写死。
+       *
+       * 核数的合法范围是平台硬约束：amd64 1~64、arm64 1~16、GPU 固定 16，
+       * 越界不是"少给了资源"而是流水线直接 Prepare error（No runner for
+       * cpus: 65），填 0 还会被平台悄悄按 8 核计费。所以范围归 Host 管，
+       * 面板只渲染下拉框 —— 两边各写一份迟早会漂。
+       */
+      const [cpuChoices, setCpuChoices] = useState(CPU_CHOICES_FALLBACK)
+      const [keepalive, setKeepalive] = useState('18h')
+      const [previewOpen, setPreviewOpen] = useState(false)
+      const [preview, setPreview] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const [note, setNote] = useState(null)
+      const [result, setResult] = useState(null)
+      const [book, setBook] = useState(null)
+      const [refreshing, setRefreshing] = useState(null)
+
+      const loadList = useCallback(async (input) => {
+        setListState((previous) => ({ status: 'loading', data: previous.data, error: null }))
+        try {
+          const data = await callApi('market.list', input)
+          setListState({ status: 'ready', data, error: null })
+        } catch (listError) {
+          setListState({ status: 'error', data: null, error: listError.message })
+        }
+      }, [])
+
+      const loadBook = useCallback(async () => {
+        try {
+          setBook(await callApi('market.deployments'))
+        } catch {
+          setBook(null)
+        }
+      }, [])
+
+      useEffect(() => {
+        // 输入停下来再查：每敲一个字都打一次接口没有意义，也没有必要让搜索框卡顿。
+        const timer = window.setTimeout(() => { void loadList({ q: query, tag, page, pageSize: 36 }) }, query === '' ? 0 : 260)
+        return () => window.clearTimeout(timer)
+      }, [loadList, query, tag, page])
+
+      useEffect(() => { void loadBook() }, [loadBook])
+
+      /**
+       * 校正档位：成功则用 Host 给的清单覆盖内置兜底，失败则**保持兜底不变**。
+       *
+       * 之前这里 catch 里写的是 `setCpuChoices(null)`，而那正是"一直都在读取中"
+       * 的直接原因：Host 端旧版本没有注册这个 op，接口回 `未知操作：market.cpus`，
+       * 于是 null 被永久写回，UI 一直显示"核数范围由 CNB 平台决定，读取中…"。
+       * 接口失败不该比没有接口更糟 —— 常量兜底继续生效就够用了。
+       */
+      useEffect(() => {
+        let alive = true
+        callApi('market.cpus', {})
+          .then((payload) => {
+            const next = Array.isArray(payload?.choices) ? payload.choices : null
+            if (alive && next !== null && next.length > 0) setCpuChoices(next)
+          })
+          .catch(() => { /* 保留 CPU_CHOICES_FALLBACK，不把 UI 打成读取中 */ })
+        return () => { alive = false }
+      }, [])
+
+      /**
+       * 档位的最终来源：详情自带的 > Host 校正过的 > 内置兜底。
+       *
+       * `cpuChoices` 的初值就是数组（不是 null），所以这里要兼容「数组」与
+       * 「接口返回的整包对象」两种形状 —— 早先只取 `?.choices` 时，初值那份
+       * 兜底会被算成 undefined，等于白给。
+       */
+      const choices = Array.isArray(detail?.cpus?.choices) && detail.cpus.choices.length > 0
+        ? detail.cpus.choices
+        : Array.isArray(cpuChoices)
+          ? cpuChoices
+          : (cpuChoices?.choices ?? CPU_CHOICES_FALLBACK)
+
+      // 选中一个模板：清掉上一个的输入与结果，然后拉详情。
+      const select = useCallback(async (row) => {
+        setSelected(row)
+        setDetail(null)
+        setDetailError(null)
+        setResult(null)
+        setError(null)
+        setNote(null)
+        setPreview(null)
+        setPreviewOpen(false)
+        setEnvInputs({})
+        setRepoName('')
+        try {
+          setDetail(await callApi('market.detail', { code: row.code }))
+        } catch (detailFailure) {
+          setDetailError(detailFailure.message)
+        }
+      }, [])
+
+      const refreshCatalog = useCallback(async () => {
+        setBusy(true)
+        setError(null)
+        setNote(null)
+        try {
+          const data = await callApi('market.list', { q: query, tag, page: 1, pageSize: 36, refresh: true })
+          setListState({ status: 'ready', data, error: null })
+          setPage(1)
+          const fresh = data.refreshed
+          if (fresh?.ok) setNote(`目录已更新：${fresh.count} 个可部署模板（共 ${fresh.total} 条）。`)
+          else setError(`回源失败：${fresh?.reason ?? '未知原因'}。仍在使用插件自带的目录快照。`)
+        } catch (refreshError) {
+          setError(refreshError.message)
+        } finally {
+          setBusy(false)
+        }
+      }, [loadList, page, query, tag])
+
+      const showPlan = useCallback(async () => {
+        if (selected === null) return
+        setBusy(true)
+        setError(null)
+        try {
+          const planned = await callApi('market.plan', {
+            code: selected.code,
+            cpus: Number(cpus) || 4,
+            keepalive: keepalive.trim() || '18h',
+            env: envInputs,
+          })
+          setPreview(planned)
+          setPreviewOpen(true)
+        } catch (planError) {
+          setError(planError.message)
+        } finally {
+          setBusy(false)
+        }
+      }, [cpus, envInputs, keepalive, selected])
+
+      const deploy = useCallback(async () => {
+        if (selected === null) return
+        setBusy(true)
+        setError(null)
+        setNote(null)
+        setResult(null)
+        try {
+          const outcome = await callApi('market.deploy', {
+            code: selected.code,
+            ...(org.trim() === '' ? {} : { org: org.trim() }),
+            ...(repoName.trim() === '' ? {} : { name: repoName.trim() }),
+            cpus: Number(cpus) || 4,
+            keepalive: keepalive.trim() || '18h',
+            env: envInputs,
+          })
+          setResult(outcome)
+          if (outcome.ready) setNote(`已部署：${outcome.urls?.[0] ?? outcome.repo}`)
+          else setError('环境已经起来了，但还没读到就绪标记。展开步骤看卡在哪一步，或用下面的「刷新地址」重试。')
+          await loadBook()
+        } catch (deployError) {
+          setError(deployError.message)
+          await loadBook()
+        } finally {
+          setBusy(false)
+        }
+      }, [cpus, envInputs, keepalive, loadBook, org, repoName, selected])
+
+      const refreshOne = useCallback(async (row) => {
+        setRefreshing(row.repo)
+        try {
+          const found = await callApi('market.refresh', { repo: row.repo, ...(row.sn === undefined || row.sn === null ? {} : { sn: row.sn }), waitMs: 20000 })
+          if (found.ok) setNote(`${row.repo}：${found.urls[0] ?? '已采集'}`)
+          else setError(`${row.repo}：${found.reason}`)
+          await loadBook()
+        } catch (refreshError) {
+          setError(refreshError.message)
+        } finally {
+          setRefreshing(null)
+        }
+      }, [loadBook])
+
+      if (!status?.loggedIn) return h(Banner, { tone: 'error' }, '请先在「账号」页扫码登录 CNB')
+
+      const rows = listState.data?.items ?? []
+      const tags = listState.data?.tags ?? []
+      const total = listState.data?.total ?? 0
+      const pages = listState.data?.pages ?? 1
+
+      return h(
+        React.Fragment,
+        null,
+        error === null ? null : h(Banner, null, error),
+        note === null ? null : h(Banner, { tone: 'ok' }, note),
+
+        h(
+          Card,
+          {
+            title: '模板市场',
+            extra: h(
+              'span',
+              { className: 'dcnb-muted', style: { fontSize: 11.5 } },
+              `${total} 个可部署 · 目录 ${listState.data?.catalogTotal ?? '—'} 条`,
+            ),
+          },
+          h(
+            'div',
+            { className: 'dcnb-row', style: { marginBottom: 10 } },
+            h('input', {
+              className: 'dcnb-input',
+              placeholder: '搜模板名、标签或描述：n8n / wordpress / ai / 数据库…',
+              value: query,
+              onChange: (event) => { setQuery(event.target.value); setPage(1) },
+            }),
+            h('button', { className: 'dcnb-btn', disabled: busy, onClick: () => void refreshCatalog() }, '刷新目录'),
+          ),
+          h(
+            'div',
+            { className: 'dcnb-tags' },
+            h(
+              'button',
+              { key: 'all', className: 'dcnb-chip', 'data-active': tag === 'all', onClick: () => { setTag('all'); setPage(1) } },
+              '全部',
+            ),
+            tags.slice(0, 28).map((entry) =>
+              h(
+                'button',
+                {
+                  key: entry.tag,
+                  className: 'dcnb-chip',
+                  'data-active': tag === entry.tag.toLowerCase(),
+                  onClick: () => { setTag(entry.tag.toLowerCase()); setPage(1) },
+                },
+                `${entry.tag} ${entry.count}`,
+              ),
+            ),
+          ),
+          listState.status === 'error'
+            ? h(Banner, null, listState.error)
+            : rows.length === 0 && listState.status === 'ready'
+              ? h('div', { className: 'dcnb-empty' }, '没有匹配的模板')
+              : h(
+                  'div',
+                  { className: 'dcnb-market-grid' },
+                  rows.map((row) =>
+                    h(
+                      'button',
+                      {
+                        key: row.code,
+                        className: 'dcnb-tpl',
+                        'data-active': selected?.code === row.code,
+                        onClick: () => void select(row),
+                      },
+                      h(
+                        'div',
+                        { className: 'dcnb-tpl-head' },
+                        /**
+                         * 图标：URL 为空或加载失败时退回「首字母圆点」。
+                         *
+                         * 上游给的图标链接并不都可靠 —— 实测抽样 40 个有 2 个是
+                         * 404/403（GitHub raw 上被删的文件、第三方站点的防盗链）。
+                         * 直接渲染 `<img>` 会留下一个破图方块，比没有图标更难看。
+                         * 所以接一个 onError，失败就换成首字母。
+                         */
+                        row.icon === '' || failedIcons.has(row.code)
+                          ? h('span', { className: 'dcnb-tpl-dot' }, row.name.slice(0, 1).toUpperCase())
+                          : h('img', {
+                              className: 'dcnb-tpl-icon',
+                              src: row.icon,
+                              alt: '',
+                              loading: 'lazy',
+                              referrerPolicy: 'no-referrer',
+                              onError: () => setFailedIcons((prev) => new Set(prev).add(row.code)),
+                            }),
+                        h('span', { className: 'dcnb-tpl-name' }, row.name),
+                      ),
+                      h('div', { className: 'dcnb-tpl-desc' }, row.description || '（没有描述）'),
+                      h(
+                        'div',
+                        { className: 'dcnb-tpl-foot' },
+                        h('span', { className: 'dcnb-tag' }, `${row.services} 个服务`),
+                        row.ports.slice(0, 2).map((port) => h('span', { key: port.port, className: 'dcnb-tag' }, `:${port.port}`)),
+                        /**
+                         * 上游配置不完整：模板声明了应用，但镜像栏是数据库/基础运行时，
+                         * 或干脆为空。容器能起，但起的不是那个软件 —— 用户点之前就该知道。
+                         */
+                        row.suspect
+                          ? h('span', {
+                              className: 'dcnb-tag',
+                              'data-tone': 'warn',
+                              title: '上游模板把数据库或基础运行时填进了应用镜像栏，部署后起的不是应用本身',
+                            }, '⚠ 配置不完整')
+                          : null,
+                        h('span', { className: 'dcnb-spacer' }),
+                        h('span', { className: 'dcnb-muted', style: { fontSize: 10.5 } }, `${row.deployments} 次部署`),
+                      ),
+                    ),
+                  ),
+                ),
+          pages > 1
+            ? h(
+                'div',
+                { className: 'dcnb-row', style: { marginTop: 10, justifyContent: 'center' } },
+                h('button', { className: 'dcnb-btn', disabled: page <= 1, onClick: () => setPage((value) => Math.max(1, value - 1)) }, '上一页'),
+                h('span', { className: 'dcnb-muted' }, `${page} / ${pages}`),
+                h('button', { className: 'dcnb-btn', disabled: page >= pages, onClick: () => setPage((value) => value + 1) }, '下一页'),
+              )
+            : null,
+        ),
+
+        selected === null
+          ? null
+          : h(
+              Card,
+              {
+                title: h(
+                  'span',
+                  { style: { fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 } },
+                  // 详情里也显示图标：列表点击进来后一眼确认是同一个项目。
+                  detail !== null && detail.icon !== '' && !failedIcons.has(selected.code)
+                    ? h('img', {
+                        className: 'dcnb-tpl-icon',
+                        src: detail.icon,
+                        alt: '',
+                        referrerPolicy: 'no-referrer',
+                        onError: () => setFailedIcons((prev) => new Set(prev).add(selected.code)),
+                      })
+                    : null,
+                  `部署「${selected.name}」`,
+                ),
+                /**
+                 * 「模板来源」只在 Zeabur 条目上有意义。
+                 *
+                 * 目录现在混了 Zeabur / Runtipi / Dokploy / Coolify / Portainer 五个源，
+                 * 原来无条件拼 `zeabur.com/zh-CN/templates/<code>` —— 点开对非 Zeabur
+                 * 条目就是一个 404 页面。这里按 code 前缀判断来源，没有可靠外链就不渲染。
+                 */
+                extra: detail === null
+                  ? null
+                  : (() => {
+                      const code = String(selected.code)
+                      if (/^(RT|DK|CO|LS|TN)-/.test(code)) return null
+                      return h('a', { className: 'dcnb-link', href: `https://zeabur.com/zh-CN/templates/${selected.code}`, target: '_blank', rel: 'noreferrer' }, '模板来源 ↗')
+                    })(),
+              },
+              detailError === null ? null : h(Banner, null, detailError),
+              /**
+               * 上游配置不完整的说明。
+               *
+               * 这是用户决定「要不要部署」的地方，必须说清楚会发生什么 ——
+               * 只说「配置不完整」太含糊，他需要知道：容器会起来，但起的是数据库。
+               * 同时给出路：要么自己改 .cnb.yml 里的镜像，要么换一个模板。
+               */
+              detail !== null && detail.suspect === true
+                ? h(Banner, { tone: 'warn' },
+                    '这个模板的上游配置不完整：应用那一栏的镜像被填成了数据库或基础运行时，',
+                    '部署后会起一个数据库容器（能看到 5432 这类端口），而不是这个应用本身。',
+                    h('br'),
+                    '仍然可以部署 —— 起来之后在仓库根的 .cnb.yml 里把镜像换成正确的再重启环境即可；',
+                    '或者先看看同名的其他版本（例如不带「Template」后缀的那个）。')
+                : null,
+              detail === null
+                ? h('div', { className: 'dcnb-muted' }, '读取模板详情…')
+                : h(
+                    React.Fragment,
+                    null,
+                    h('p', { className: 'dcnb-muted', style: { margin: '0 0 10px', lineHeight: 1.6 } }, detail.description),
+                    h(
+                      'div',
+                      { className: 'dcnb-list', style: { marginBottom: 12 } },
+                      detail.services.map((service) =>
+                        h(
+                          'div',
+                          { key: service.name, className: 'dcnb-item' },
+                          h(
+                            'div',
+                            { className: 'dcnb-main' },
+                            h(
+                              'div',
+                              { className: 'dcnb-title' },
+                              service.name,
+                              detail.plan?.primary === service.name ? h('span', { className: 'dcnb-tag', 'data-tone': 'ok' }, '对外') : null,
+                              service.ports.map((port) => h('span', { key: port.port, className: 'dcnb-tag' }, `${port.port}/${port.t}`)),
+                            ),
+                            h('div', { className: 'dcnb-mono dcnb-muted' }, service.image),
+                          ),
+                        ),
+                      ),
+                    ),
+                    h('div', { className: 'dcnb-grid', style: { marginBottom: 10 } },
+                      h('label', { className: 'dcnb-muted' }, '组织（留空＝账号第一个）', h('br'),
+                        h('input', { className: 'dcnb-input', value: org, onChange: (event) => setOrg(event.target.value), placeholder: 'your-org', style: { width: '100%' } })),
+                      h('label', { className: 'dcnb-muted' }, '仓库名（留空＝按模板名自动）', h('br'),
+                        h('input', { className: 'dcnb-input', value: repoName, onChange: (event) => setRepoName(event.target.value), placeholder: 'tpl-…', style: { width: '100%' } })),
+                      h('label', { className: 'dcnb-muted' }, 'CPU 核数（内存＝2×）', h('br'),
+                        h(ComboBox, {
+                          value: String(cpus),
+                          onChange: (next) => setCpus(next),
+                          placeholder: '4 核 / 8G',
+                          options: choices.map((choice) => ({
+                            value: String(choice.cpus),
+                            label: choice.label,
+                            hint: choice.note ?? `内存 ${choice.memoryGb}G`,
+                          })),
+                        }),
+                        h('span', { className: 'dcnb-muted', style: { fontSize: 11, display: 'block', marginTop: 4 } },
+                          detail.kind === 'cnb-repo'
+                            ? `克隆时会把这个核数写进仓库的 .cnb.yml（覆盖作者原来的设置）。CNB amd64 支持 ${choices[0].cpus}~${choices[choices.length - 1].cpus} 核`
+                            : `CNB amd64 支持 ${choices[0].cpus}~${choices[choices.length - 1].cpus} 核（内存＝核数×2G）；档位是常用预设，1~64 之间任意整数也可以`)),
+                      h('label', { className: 'dcnb-muted' }, '环境保活', h('br'),
+                        h('input', { className: 'dcnb-input', value: keepalive, onChange: (event) => setKeepalive(event.target.value), placeholder: '18h', style: { width: '100%' } })),
+                    ),
+                    (detail.variables ?? []).length === 0
+                      ? null
+                      : h(
+                          'div',
+                          { style: { marginBottom: 10 } },
+                          h('div', { className: 'dcnb-muted', style: { marginBottom: 6 } },
+                            '模板变量（密码类请你自己填；留空＝不注入这个变量，你到站点上设置；域名类留空＝自动用预览域名）'),
+                          h(
+                            'div',
+                            { className: 'dcnb-grid' },
+                            detail.variables.map((variable) => {
+                              /**
+                               * 密码类用 password 输入框：一是不该在屏幕上明晃晃
+                               * 展示，二是浏览器会提示生成强密码 —— 那是用户自己的
+                               * 密码管理器在起作用，比插件替他编一个合适得多。
+                               */
+                              const isSecret = /PASSWORD|PASS|SECRET|TOKEN|_KEY$|API_KEY/i.test(variable.k)
+                              return h(
+                                'label',
+                                { key: variable.k, className: 'dcnb-muted' },
+                                `${variable.q ?? variable.k}（${variable.k}）`,
+                                isSecret ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn' }, '由你填') : null,
+                                h('br'),
+                                h('input', {
+                                  className: 'dcnb-input',
+                                  type: isSecret ? 'password' : 'text',
+                                  autoComplete: isSecret ? 'new-password' : 'off',
+                                  value: envInputs[variable.k] ?? '',
+                                  placeholder: variable.y === 'DOMAIN'
+                                    ? '留空＝自动使用端口预览域名'
+                                    : isSecret
+                                      ? '自己设一个密码；留空就在站点上首次启动时设'
+                                      : '可留空',
+                                  onChange: (event) => setEnvInputs((previous) => ({ ...previous, [variable.k]: event.target.value })),
+                                  style: { width: '100%' },
+                                }),
+                              )
+                            }),
+                          ),
+                        ),
+                    /**
+                     * 按钮组：镜像条目与 CNB 源码仓库是两条完全不同的路。
+                     *
+                     * · 镜像条目：建仓库 → 写 .cnb.yml → docker run，一键完成；
+                     * · CNB 源码仓库：它是**别人的仓库**，正确用法是 fork 到自己
+                     *   组织再开 WebIDE。所以这里给「去 CNB 看 / Fork」而不是「部署」——
+                     *   点部署只会得到「没有可用镜像」，那是最糟的体验。
+                     */
+                    h(
+                      'div',
+                      { className: 'dcnb-row', style: { marginTop: 4 } },
+                      /**
+                       * CNB 源码仓库与镜像模板共用同一个「部署」按钮。
+                       *
+                       * 用户要的是「一键」，不该因为来源不同而多学一套操作。
+                       * 底层确实不同（镜像走 docker run，CNB 仓库走 git 克隆），
+                       * 但那是我该处理的事 —— 对他而言就是点一下、等几秒、拿到仓库。
+                       */
+                      /**
+                       * GPU 类不能一键启动。
+                       *
+                       * 这些仓库的 .cnb.yml 指定了 `cnb:arch:amd64:gpu`，没有 GPU
+                       * 额度时环境根本起不来；就算有，GPU 核时也比普通核时贵得多。
+                       * 所以按钮改成明确的提示，而不是让人点了等一个失败。
+                       *
+                       * 克隆本身仍然允许 —— 仓库拿到手是有价值的（能读代码、能改配置），
+                       * 只是不自动启动。
+                       */
+                      h(
+                        'button',
+                        {
+                          className: 'dcnb-btn',
+                          'data-tone': 'primary',
+                          disabled: busy || (detail.kind === 'template' && detail.deployable !== true),
+                          onClick: () => void deploy(),
+                        },
+                        busy
+                          ? '部署中…'
+                          : detail.runMode === 'gpu'
+                            ? '仅克隆（需 GPU，不启动）'
+                            : '一键部署',
+                      ),
+                      detail.kind === 'template'
+                        ? h('button', { className: 'dcnb-btn', disabled: busy, onClick: () => void showPlan() }, '预览 .cnb.yml')
+                        : null,
+                      h('span', { className: 'dcnb-spacer' }),
+                      h(
+                        'span',
+                        { className: 'dcnb-muted', style: { fontSize: 11 } },
+                        detail.kind === 'cnb-repo'
+                          ? '克隆到你自己的组织，几秒到几十秒，不占开发核时'
+                          : '建仓库 → 写配置 → 起云环境 → 采集预览地址，约 1–4 分钟',
+                      ),
+                    ),
+                    previewOpen && preview !== null
+                      ? h(
+                          'div',
+                          { style: { marginTop: 10 } },
+                          h('div', { className: 'dcnb-muted', style: { marginBottom: 6 } }, `将写入仓库的 .cnb.yml（主服务 ${preview.plan?.primary}，端口 ${preview.plan?.previewPorts.join(', ')}）`),
+                          h('pre', { className: 'dcnb-code' }, preview.yml),
+                        )
+                      : null,
+                    result === null
+                      ? null
+                      : h(
+                          'div',
+                          { style: { marginTop: 12 } },
+                          h(Steps, { steps: result.steps ?? [] }),
+                          /**
+                           * 登录信息：**只回显用户自己填过的**。
+                           *
+                           * 插件不生成密码，所以这里通常是空的。那种情况下显示
+                           * `needsUserPassword` 那一栏 —— 明确告诉用户「这些密码
+                           * 请在站点上自己设」，而不是让他对着登录页猜。
+                           */
+                          (result.credentials ?? []).length > 0
+                            ? h(
+                                'div',
+                                { style: { marginTop: 10, padding: 10, borderRadius: 8, border: '1px solid var(--dsw-alias-border-l1)' } },
+                                h('div', { className: 'dcnb-muted', style: { marginBottom: 6, fontWeight: 600 } }, '你填写的登录信息'),
+                                h(
+                                  'div',
+                                  { className: 'dcnb-kv' },
+                                  result.credentials.map((row) =>
+                                    h(React.Fragment, { key: row.key },
+                                      h('dt', null, row.label),
+                                      h('dd', { className: 'dcnb-mono', style: { display: 'flex', alignItems: 'center', gap: 8 } },
+                                        h('span', null, row.value),
+                                        h(CopyButton, { text: row.value }),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : null,
+                          (result.needsUserPassword ?? []).length === 0
+                            ? null
+                            : h(
+                                'div',
+                                { style: { marginTop: 10, padding: 10, borderRadius: 8, border: '1px solid var(--dsw-alias-border-l1)' } },
+                                h('div', { className: 'dcnb-muted', style: { marginBottom: 6, fontWeight: 600 } }, '还需要你设置密码'),
+                                h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } },
+                                  '这些变量留空了，插件没有替你生成：',
+                                  h('br'),
+                                  h('span', { className: 'dcnb-mono' }, result.needsUserPassword.join(', ')),
+                                  h('br'),
+                                  '打开站点后按它自己的首启动流程创建管理员，或者回到这里把密码填上再部署一次。'),
+                              ),
+                          result.ready
+                            ? h(
+                                'div',
+                                { style: { marginTop: 10 } },
+                                h('div', { className: 'dcnb-muted', style: { marginBottom: 6 } }, '预览地址'),
+                                (result.urls ?? []).length === 0
+                                  ? h('div', { className: 'dcnb-muted' }, '没有采集到地址；环境重建后前缀会变，用下面的「刷新地址」再取一次。')
+                                  : h(
+                                      'div',
+                                      { className: 'dcnb-list' },
+                                      result.urls.map((url) =>
+                                        h(
+                                          'div',
+                                          { key: url, className: 'dcnb-row', style: { justifyContent: 'space-between' } },
+                                          h('a', { className: 'dcnb-link dcnb-mono', href: url, target: '_blank', rel: 'noreferrer' }, url),
+                                          h(CopyButton, { text: url }),
+                                        ),
+                                      ),
+                                    ),
+                                h('div', { className: 'dcnb-row', style: { marginTop: 8 } },
+                                  h('a', { className: 'dcnb-btn', href: result.webide ?? result.repoUrl, target: '_blank', rel: 'noreferrer' }, '打开 WebIDE'),
+                                  h('a', { className: 'dcnb-btn', href: result.repoUrl, target: '_blank', rel: 'noreferrer' }, '仓库'),
+                                  h('a', { className: 'dcnb-btn', href: result.buildLogUrl, target: '_blank', rel: 'noreferrer' }, '构建日志'),
+                                ),
+                              )
+                            : null,
+                        ),
+                  ),
+            ),
+
+        h(
+          Card,
+          {
+            title: '已部署',
+            extra: h('button', { className: 'dcnb-btn', onClick: () => void loadBook() }, '刷新'),
+          },
+          book === null
+            ? h('div', { className: 'dcnb-muted' }, '读取部署记录…')
+            : (book.items ?? []).length === 0
+              ? h('div', { className: 'dcnb-empty' }, '还没有从模板市场部署过东西')
+              : h(
+                  'div',
+                  { className: 'dcnb-list' },
+                  book.items.map((row) =>
+                    h(
+                      'div',
+                      { key: row.repo, className: 'dcnb-item' },
+                      h(
+                        'div',
+                        { className: 'dcnb-main' },
+                        h(
+                          'div',
+                          { className: 'dcnb-title' },
+                          row.template,
+                          h('span', { className: 'dcnb-tag' }, row.repo),
+                          row.environment === null
+                            ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn' }, '环境未运行')
+                            : h('span', { className: 'dcnb-tag', 'data-tone': 'ok' }, row.environment.status),
+                        ),
+                        (row.urls ?? []).length === 0
+                          ? h('div', { className: 'dcnb-muted', style: { fontSize: 11.5 } }, '还没有采集到预览地址')
+                          : h(
+                              'div',
+                              { className: 'dcnb-list', style: { marginTop: 6 } },
+                              row.urls.map((url) => h('a', { key: url, className: 'dcnb-link dcnb-mono', href: url, target: '_blank', rel: 'noreferrer' }, url)),
+                            ),
+                        h('div', { className: 'dcnb-muted', style: { fontSize: 11, marginTop: 4 } }, `记录于 ${new Date(row.at).toLocaleString()}`),
+                      ),
+                      h(
+                        'div',
+                        { className: 'dcnb-row' },
+                        h('button', { className: 'dcnb-btn', disabled: refreshing === row.repo, onClick: () => void refreshOne(row) }, refreshing === row.repo ? '采集中…' : '刷新地址'),
+                        h('a', { className: 'dcnb-btn', href: `${status.plugin?.webOrigin ?? 'https://cnb.cool'}/${row.repo}`, target: '_blank', rel: 'noreferrer' }, '仓库'),
+                      ),
+                    ),
+                  ),
+                ),
+          book?.file === undefined || book?.file === null
+            ? null
+            : h('div', { className: 'dcnb-muted', style: { fontSize: 10.5, marginTop: 8 } }, `记录文件：${book.file}`),
+        ),
+      )
+    }
+
+    /** 一键复制：面板里到处要用，复制失败（非安全上下文）时也不报错，只是没反应。 */
+    function CopyButton({ text }) {
+      const [done, setDone] = useState(false)
+      return h(
+        'button',
+        {
+          className: 'dcnb-btn',
+          onClick: () => {
+            const write = navigator.clipboard?.writeText(text)
+            if (write === undefined) return
+            write.then(() => {
+              setDone(true)
+              window.setTimeout(() => setDone(false), 1600)
+            }).catch(() => {})
+          },
+        },
+        done ? '已复制' : '复制',
+      )
+    }
+
+    /** 部署步骤：与「模型接入」同一个呈现方式，成功/失败一眼可见。 */
+    function Steps({ steps }) {
+      if (steps.length === 0) return null
+      return h(
+        'div',
+        { className: 'dcnb-steps' },
+        steps.map((step) =>
+          h(
+            'div',
+            { key: `${step.id}-${step.at}`, className: 'dcnb-step', 'data-state': step.state },
+            h('span', { className: 'dcnb-step-dot' }),
+            h('span', { className: 'dcnb-step-name' }, step.id),
+            h('span', { className: 'dcnb-muted dcnb-step-detail' }, typeof step.detail === 'string' ? step.detail : JSON.stringify(step.detail).slice(0, 160)),
+          ),
+        ),
+      )
+    }
+
     const TABS = [
       ['account', '账号'],
       ['repos', '仓库'],
       ['envs', '开发环境'],
+      ['market', '模板市场'],
       ['usage', '用量'],
+      ['npc', 'NPC'],
       ['cloud', '模型接入'],
       ['keepalive', '保活'],
     ]
@@ -3602,7 +5460,18 @@ window.__ModuleLoader__.load({
             'div',
             null,
             h('h1', null, 'CNB'),
-            h('p', null, `${current[1]} · 扫码登录、仓库、云原生开发、组织用量与模型接入`),
+            /**
+             * 副标题：一句定位描述。
+             *
+             * 原来是一串功能罗列（「扫码登录、仓库、云原生开发、模板市场…」），
+             * 读起来像说明书目录。中间试过在前面挂当前页签名（「账号 · …」），
+             * 但那个点加得很突兀 —— 页签高亮已经在导航栏上表达了「你在哪」，
+             * 标题这里不需要再重复一次。所以只留宣传语。
+             */
+            h('p', { className: 'dcnb-tagline' },
+              'CNB 云原生开发平台一站式控制台 —— 扫码接入账号，管理代码仓库与开发环境，',
+              '逛一逛 1600+ 模板市场，随时掌握组织用量，把云端 AI 模型一键写进本机配置。',
+            ),
           ),
           h('span', { className: 'dcnb-spacer' }),
           status.status === 'error'
@@ -3644,21 +5513,36 @@ window.__ModuleLoader__.load({
               : null,
             tab === 'repos' ? h(ReposTab, { status: status.data }) : null,
             tab === 'envs' ? h(EnvironmentsTab, { status: status.data }) : null,
+            tab === 'market' ? h(MarketTab, { status: status.data }) : null,
             tab === 'usage' ? h(UsageTab, { status: status.data }) : null,
             tab === 'cloud' ? h(CloudGatewayTab, { status: status.data }) : null,
+            tab === 'npc' ? h(NpcTab, { status: status.data }) : null,
             tab === 'keepalive' ? h(KeepaliveTab, { status: status.data }) : null,
           ),
         ),
       )
     }
 
+    /**
+     * 侧边栏图标：CNB 官方 logo。
+     *
+     * 原来是自绘的「方框 + A/M 笔画」，用户看到的是「方框 + AI」那种样子。
+     * 这里换成 cnb.cool 的 favicon.svg 图形（就是那个像橘子的圆形标），
+     * 但用 `currentColor` 而不是写死颜色 —— 侧边栏的文字色会随主题变化
+     * 写死白色的话浅色主题下会看不见。
+     *
+     * 坐标沿用官方 viewBox 的 0 0 320 320，所以这里把 viewBox 改成 320。
+     */
+
     function Glyph({ size = 16 } = {}) {
       return h(
         'svg',
-        { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true },
-        h('rect', { x: 2.5, y: 4.5, width: 19, height: 15, rx: 3.5, stroke: 'currentColor', strokeWidth: 1.5 }),
-        h('path', { d: 'M7.2 15.2l2.5-6.4 2.5 6.4M8.3 13h2.8', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }),
-        h('path', { d: 'M15.2 8.8v6.4M13.4 15.2h3.6', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }),
+        { width: size, height: size, viewBox: '0 0 320 320', fill: 'none', 'aria-hidden': true },
+        h('path', { d: 'M228.906 40.2412C229.882 37.5108 228.906 34.3903 226.759 32.44C219.342 26.004 200.799 12.3519 173.082 10.4016C141.852 8.06121 122.528 16.4475 112.769 22.6885C108.474 25.4189 108.279 31.4649 112.183 34.3903L191.625 96.2149C198.652 101.676 208.997 98.5553 211.729 90.169L228.711 40.2412H228.906Z', fill: 'currentColor' }),
+        h('path', { d: 'M32.9381 223.564C29.6199 225.71 28.2536 229.805 29.2295 233.511C32.1573 244.432 41.3312 266.861 66.9009 287.534C92.4706 308.012 122.725 310.353 135.607 309.963C139.511 309.963 142.829 307.427 144 303.722L194.945 142.627C198.653 130.925 185.576 121.173 175.426 127.999L32.9381 223.564Z', fill: 'currentColor' }),
+        h('path', { d: 'M70.2169 53.4955C67.6794 52.5203 64.9468 52.7153 62.6045 53.8855C53.2355 58.9563 29.032 74.7538 16.54 107.324C6.78054 132.288 10.0987 159.982 12.8314 173.439C13.6121 177.925 18.2967 180.46 22.5908 178.705L175.424 119.026C186.354 114.735 186.354 99.3276 175.424 95.0369L70.2169 53.4955Z', fill: 'currentColor' }),
+        h('path', { d: 'M297.03 168.968C301.519 171.893 307.57 169.358 308.351 164.092C310.303 150.05 312.06 125.866 304.057 107.338C293.321 82.9591 274.974 67.7468 266.19 61.7008C263.458 59.7505 259.749 59.9456 257.212 62.2859L218.564 96.4162C212.318 102.072 212.904 112.019 219.931 116.699L297.03 168.968Z', fill: 'currentColor' }),
+        h('path', { d: 'M189.089 299.428C188.699 303.914 192.603 307.814 197.092 307.229C211.731 305.669 241.79 299.818 264.237 278.365C286.098 257.496 293.32 232.728 295.272 222.781C295.858 220.051 295.272 217.32 293.515 215.175L225.98 131.897C218.758 122.925 204.119 127.411 203.143 138.918L189.089 299.233V299.428Z', fill: 'currentColor' }),
       )
     }
 

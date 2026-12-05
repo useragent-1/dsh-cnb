@@ -14,7 +14,7 @@ CNB（[cnb.cool](https://cnb.cool)）接入 DeepSeek​ Harness 的插件：扫�
 <td width="50%"><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/02-repos.png" alt="仓库页"><br><sub><b>仓库</b> · 新建 / 自动清理 / 列表与批量操作</sub></td>
 </tr>
 <tr>
-<td><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/03-environments.png" alt="开发环境页"><br><sub><b>开发环境</b> · 启动、地址、停止 / 删除，已结束记录自动清理</sub></td>
+<td><b>模板市场</b> · 1661 个可部署模板（抓自 Zeabur）→ 一键落到 CNB 云仓库并跑起来</td>
 <td><img src="https://cdn.jsdelivr.net/gh/useragent-1/dsh-cnb@main/docs/screenshots/04-usage.png" alt="用量页"><br><sub><b>用量</b> · 各组织配额与当月消耗，核心时 / GPU / Git / 对象存储 / AI Credits</sub></td>
 </tr>
 <tr>
@@ -34,6 +34,7 @@ CNB（[cnb.cool](https://cnb.cool)）接入 DeepSeek​ Harness 的插件：扫�
 | 组织用量 | 用量 | `cnb_usage` | 额度 + 当月用量，构建/开发核时、GPU、Git、对象存储、AI Credits |
 | 网关模型 | 网关模型 | `cnb_gateway_probe` `cnb_gateway_configure` | 探测仓库的 CNB AI 网关，并写入 `llm-pi-ai` 路由 |
 | 云网关 | 云网关 | `cnb_cloud_gateway` `cnb_cloud_gateway_harvest` `cnb_cloud_gateway_verify` `cnb_cloud_gateway_wire` | **全自动**：建仓库 → 写零依赖代理 → 云原生启动 → 采集公开地址 → 校验 → 写 provider。含 11288 / 11128 风控适配 |
+| 模板市场 | 模板市场 | `cnb_market` `cnb_market_deploy` `cnb_market_deployments` | 从 Zeabur 的 1825 条模板里挑一个，落到自己的 CNB 云仓库跑起来：建仓库 → 写 `.cnb.yml` → 云原生启动 → 采集端口预览地址 |
 | 仓库清理 | 仓库 | `cnb_repos_delete` `cnb_cleanup_status` `cnb_cleanup_settings` `cnb_cleanup_cycle` `cnb_cleanup_environments` `cnb_cleanup_setup` | 批量删除（勾选 / 按条件，必须 `confirm: true`）；云网关建的仓库没人用了自动删掉（默认关闭）；已结束的开发环境记录自动清理（默认开启） |
 
 ## 安装

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "CNB",
-    "description": "Sign in to CNB by QR code, manage repositories and cloud-native workspaces, read organization usage, and wire the CNB AI gateway into the model settings."
+    "title": "CNB Cloud-Native Console",
+    "description": "All-in-one access to CNB: scan to sign in, manage repositories and dev environments, browse 1600+ app templates, track organization usage, and wire cloud AI models into your local config in one click."
   }
 }
