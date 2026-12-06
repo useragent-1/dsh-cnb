@@ -1,7 +1,7 @@
 {
   "name": "dsh-cnb",
-  "version": "0.26.0",
-  "description": "All-in-one console for CNB (cnb.cool) inside DeepSeek Harness: QR sign-in with a multi-account vault, repository and cloud-native dev environment management, a browsable 1600+ app template market, organization usage at a glance, and one-click wiring of cloud-hosted AI models into your local config.",
+  "version": "0.26.1",
+  "description": "CNB console inside DSH: QR sign-in, repo and cloud-environment management, 1600+ template market with one-click deploy, org usage, NPC dispatch, AI gateway wiring and keepalive.",
   "type": "module",
   "main": "lib/index.js",
   "license": "MIT",
@@ -11,13 +11,13 @@
     "deepseek-harness",
     "cnb",
     "cnb.cool",
-    "workspace",
+    "cloud-ide",
+    "template-market",
+    "one-click-deploy",
+    "dev-environment",
     "llm-gateway",
-    "cloud-gateway",
-    "auto-provision",
-    "openai-compatible",
-    "multimodal",
-    "vision"
+    "keepalive",
+    "openai-compatible"
   ],
   "exports": {
     ".": "./lib/index.js",
@@ -35,7 +35,8 @@
     "icon.svg",
     "README.md",
     "LICENSE",
-    "LICENSE-cnb2api"
+    "LICENSE-cnb2api",
+    "docs"
   ],
   "dsh": {
     "bundle": {
