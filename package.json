@@ -1,6 +1,6 @@
 {
   "name": "dsh-cnb",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "All-in-one console for CNB (cnb.cool) inside DeepSeek Harness: QR sign-in with a multi-account vault, repository and cloud-native dev environment management, a browsable 1600+ app template market, organization usage at a glance, and one-click wiring of cloud-hosted AI models into your local config.",
   "type": "module",
   "main": "lib/index.js",
