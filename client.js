@@ -282,6 +282,38 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       return payload.result
     }
 
+    /**
+     * 提交一个**后台任务**并等它完成。
+     *
+     * 起因：面板报「接口返回非 JSON：Socket timeout, timeout: 60000ms」。
+     * 部署与刷新地址原来同步阻塞在 HTTP 请求里（默认等 240 / 30 秒），
+     * 客户端的 60 秒超时必然先到 —— 拿到的是一个被掐断的 socket，
+     * 解析成 JSON 自然失败，于是报出那句看不懂的话。
+     *
+     * 现在服务端立刻回 `{ accepted, job }`，这里轮询 `market.job`：
+     *   · 每 2 秒问一次，15 分钟没结果就放弃（比无限等好）；
+     *   · 中途把已跑的秒数回传给调用方，界面可以显示进度；
+     *   · 任务失败时抛出服务端给的**真实原因**，而不是一句超时。
+     *
+     * @param {string} op 触发操作的 op 名
+     * @param {object} input 参数
+     * @param {(elapsedMs: number) => void} [onTick] 进度回调
+     */
+    async function callApiJob(op, input, onTick) {
+      const started = await callApi(op, input)
+      if (started?.job === undefined) return started
+      const id = started.job
+      const deadline = Date.now() + 15 * 60 * 1000
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => window.setTimeout(resolve, 2000))
+        const view = await callApi(`market.job?id=${encodeURIComponent(id)}`)
+        if (typeof onTick === 'function') onTick(view.elapsedMs ?? 0)
+        if (view.state === 'done') return view.result
+        if (view.state === 'failed') throw new Error(view.error ?? '任务失败')
+      }
+      throw new Error(`任务 ${id} 超过 15 分钟还没完成；它仍在后台运行，稍后点「刷新地址」查看结果`)
+    }
+
     function formatBytes(value) {
       if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
       const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
@@ -4890,7 +4922,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         setNote(null)
         setResult(null)
         try {
-          const outcome = await callApi('market.deploy', {
+          /** 部署是长任务（40 秒~几分钟），走后台 + 轮询，避免 60 秒超时。 */
+          const outcome = await callApiJob('market.deploy', {
             code: selected.code,
             ...(org.trim() === '' ? {} : { org: org.trim() }),
             ...(repoName.trim() === '' ? {} : { name: repoName.trim() }),
@@ -4913,7 +4946,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const refreshOne = useCallback(async (row) => {
         setRefreshing(row.repo)
         try {
-          const found = await callApi('market.refresh', { repo: row.repo, ...(row.sn === undefined || row.sn === null ? {} : { sn: row.sn }), waitMs: 20000 })
+          const found = await callApiJob('market.refresh', { repo: row.repo, ...(row.sn === undefined || row.sn === null ? {} : { sn: row.sn }), waitMs: 20000 })
           if (found.ok) setNote(`${row.repo}：${found.urls[0] ?? '已采集'}`)
           else setError(`${row.repo}：${found.reason}`)
           await loadBook()
@@ -5171,11 +5204,37 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                                * 密码管理器在起作用，比插件替他编一个合适得多。
                                */
                               const isSecret = /PASSWORD|PASS|SECRET|TOKEN|_KEY$|API_KEY/i.test(variable.k)
+                              /**
+                               * 账号类单独标出来。
+                               *
+                               * 实测 MoonTVPlus：面板原来对 `USERNAME` 不给任何提示，
+                               * 用户只看到「站长密码」一个带「由你填」标签的框，很自然
+                               * 以为账号是自动的 —— 而它不填就不创建管理员。
+                               * 账号和密码是一对，必须一起提示。
+                               */
+                              /**
+                               * 账号 vs 显示名：**两者维度不同，不能一律说「必填」。**
+                               *
+                               * 实测 MoonTVPlus：它的 `USERNAME` 只是写进 token 的显示名，
+                               * 登录页只有一个「输入访问密码」框，输密码即进 —— 标成
+                               * 「必填账号」会让用户以为要填登录名，找不到框反而更困惑。
+                               *
+                               * 而 Grafana 的 `GF_SECURITY_ADMIN_USER` 是真登录账号（和密码一起
+                               * 提交给 /login），Nextcloud 的 `NEXTCLOUD_ADMIN_USER` 同理。
+                               *
+                               * 判据：只有「带 ADMIN_ / LOGIN / _USER 这种明确指向登录身份」的才算
+                               * 真账号；裸 `USERNAME` 归为显示名 —— 它太常被当成昵称用。
+                               */
+                              const isLoginAccount = /ADMIN_USER|_USER$|^USER$|_LOGIN$|LOGIN_USER/i.test(variable.k)
+                              const isDisplayName = !isLoginAccount && /^USERNAME$|^NAME$|^DISPLAY_NAME$/i.test(variable.k)
                               return h(
                                 'label',
                                 { key: variable.k, className: 'dcnb-muted' },
                                 `${variable.q ?? variable.k}（${variable.k}）`,
-                                isSecret ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn' }, '由你填') : null,
+                                isSecret ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn' }, '由你填')
+                                  : isLoginAccount ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn' }, '登录账号 · 必填')
+                                    : isDisplayName ? h('span', { className: 'dcnb-tag' }, '显示名 · 非登录账号')
+                                      : null,
                                 h('br'),
                                 h('input', {
                                   className: 'dcnb-input',
@@ -5186,7 +5245,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                                     ? '留空＝自动使用端口预览域名'
                                     : isSecret
                                       ? '自己设一个密码；留空就在站点上首次启动时设'
-                                      : '可留空',
+                                      : isLoginAccount
+                                        ? '登录后台用的账号，必填（例如 admin）'
+                                        : isDisplayName
+                                          ? '后台显示的昵称；登录只用密码，不需要它'
+                                          : '可留空',
                                   onChange: (event) => setEnvInputs((previous) => ({ ...previous, [variable.k]: event.target.value })),
                                   style: { width: '100%' },
                                 }),
@@ -5294,16 +5357,82 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                             : h(
                                 'div',
                                 { style: { marginTop: 10, padding: 10, borderRadius: 8, border: '1px solid var(--dsw-alias-border-l1)' } },
-                                h('div', { className: 'dcnb-muted', style: { marginBottom: 6, fontWeight: 600 } }, '还需要你设置密码'),
+                                h('div', { className: 'dcnb-muted', style: { marginBottom: 6, fontWeight: 600 } }, '还需要你填写账号 / 密码 / 密钥'),
                                 h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } },
                                   '这些变量留空了，插件没有替你生成：',
                                   h('br'),
                                   h('span', { className: 'dcnb-mono' }, result.needsUserPassword.join(', ')),
                                   h('br'),
-                                  '打开站点后按它自己的首启动流程创建管理员，或者回到这里把密码填上再部署一次。'),
+                                  '带 USERNAME / ADMIN_USER 这类账号变量时，账号和密码要一起填 —— 只填密码不会创建管理员。或者打开站点按它自己的首启动流程创建。'),
                               ),
-                          result.ready
+                          /*
+                           * 安装向导型应用：它不读环境变量，要在网页上填数据库。
+                           *
+                           * 实测 Sub2API：向导默认 host=localhost，报
+                           * `dial tcp [::1]:5432: connect: connection refused`。
+                           * 用户不知道数据库容器的名字，也就无从填对。
+                           * 这里把该填的每个值列出来，照着抄即可。
+                           */
+                          result.plan?.wizard != null
                             ? h(
+                                'div',
+                                { style: { marginTop: 10, padding: 10, borderRadius: 8, border: '1px solid var(--dsw-alias-border-l1)' } },
+                                h('div', { className: 'dcnb-muted', style: { marginBottom: 6, fontWeight: 600 } }, '安装向导：请填这些值'),
+                                h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7, marginBottom: 8 } }, result.plan.wizard.note),
+                                h('div', { className: 'dcnb-kv' },
+                                  Object.entries(result.plan.wizard.database ?? {}).map(([key, value]) =>
+                                    h(React.Fragment, { key: `db-${key}` },
+                                      h('dt', null, `数据库 ${key}`),
+                                      h('dd', { className: 'dcnb-mono' }, String(value)),
+                                    ),
+                                  ),
+                                  Object.entries(result.plan.wizard.redis ?? {}).map(([key, value]) =>
+                                    h(React.Fragment, { key: `redis-${key}` },
+                                      h('dt', null, `Redis ${key}`),
+                                      h('dd', { className: 'dcnb-mono' }, String(value)),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : null,
+                          /*
+                           * 插件已经替你装好了：直接给账号和密码。
+                           *
+                           * 适用于「安装向导型」应用（当前是 Sub2API）：它启动后要求你在网页上
+                           * 手填数据库 host/port/user/password 才能用。那些值插件全都知道，
+                           * 所以 stage 里直接调它的 /setup/install 跑完安装，
+                           * 这里只把结果（账号 + 密码）摆出来，复制就能登录。
+                           */
+                          result.installed != null
+                            ? h(
+                                'div',
+                                { style: { marginTop: 10, padding: 10, borderRadius: 8, border: '1px solid var(--dsw-alias-border-l1)' } },
+                                h('div', { className: 'dcnb-muted', style: { marginBottom: 6, fontWeight: 600 } }, '已自动完成安装，用下面的账号登录'),
+                                h('div', { className: 'dcnb-kv' },
+                                  h('dt', null, '账号'),
+                                  h('dd', { className: 'dcnb-mono', style: { display: 'flex', alignItems: 'center', gap: 8 } },
+                                    h('span', null, result.installed.account),
+                                    h(CopyButton, { text: result.installed.account }),
+                                  ),
+                                  h('dt', null, '密码'),
+                                  h('dd', { className: 'dcnb-mono', style: { display: 'flex', alignItems: 'center', gap: 8 } },
+                                    h('span', null, result.installed.password ?? '(安装时未设置)'),
+                                    result.installed.password == null
+                                      ? null
+                                      : h(CopyButton, { text: result.installed.password }),
+                                  ),
+                                ),
+                              )
+                            : null,
+                          result.setup === 'needs-manual'
+                            ? h(
+                                'div',
+                                { style: { marginTop: 10, padding: 10, borderRadius: 8, border: '1px solid var(--dsw-alias-border-l1)' } },
+                                h('div', { className: 'dcnb-muted', style: { fontWeight: 600, marginBottom: 6 } }, '自动安装没成功，需要你手动完成'),
+                                h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } }, '打开站点会进安装向导。数据库 Host 一定要填容器名（例如 PostgreSQL），不要填 localhost。'),
+                              )
+                            : null,
+                          result.ready                            ? h(
                                 'div',
                                 { style: { marginTop: 10 } },
                                 h('div', { className: 'dcnb-muted', style: { marginBottom: 6 } }, '预览地址'),
