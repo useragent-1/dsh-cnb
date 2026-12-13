@@ -1,19 +1,4 @@
-/**
- * 云网关：错误归类、请求体修复、SSE 聚合都必须可离线断言。
- *
- * 这些结论都有实网依据（2026-11，api.cnb.cool 逐段二分）：
- *
- *   · `developer` 角色单独就能触发 HTTP 400 / code 11128
- *     "Illegal API invocation from an unapproved channel"；
- *   · system 里同时出现「@ 路径引用」与「workspace root」两句同样会触发；
- *   · 同一段文本放进 user 角色 → 200；
- *   · 身份词中间插 U+200B → 200（人眼不可见，匹配不到）；
- *   · 非流式请求 → 400 / 11101；
- *   · 孤立 tool 结果 → 400 / 11148；
- *   · 未知模型 → 403 MODEL_NOT_IN_LIST；目录内但组织没开通 → MODEL_NOT_AVAILABLE_FOR_ORG。
- *
- * 11288 与 11128 归为同一类：都会被同一套修复阶梯解决，区分它们不改变任何动作。
- */
+/** Cloud gateway protocol, legacy helpers and streamed completions. */
 import assert from 'node:assert/strict'
 import {
   FINGERPRINT_CODES,
@@ -26,14 +11,14 @@ import {
 } from '../lib/model-guard.js'
 import { aggregateSse, attemptLadder, completionToSse } from '../lib/gateway-proxy.js'
 
-// --- 1. 11288 与 11128 是同一类，且都标记为可重试 ----------------------
+// --- 1. 11288 与 11128 是同一类，且都不应自动重试 ----------------------
 {
   for (const code of FINGERPRINT_CODES) {
     const body = JSON.stringify({ code, msg: 'Illegal API invocation from an unapproved channel' })
     const reason = classifyGatewayError(400, body)
     assert.equal(reason.kind, 'fingerprint', `${code} must classify as a fingerprint refusal`)
     assert.equal(reason.code, code)
-    assert.equal(reason.retryable, true, 'the repair ladder is what makes it retryable')
+    assert.equal(reason.retryable, false, 'channel denials must not be retried')
     assert.ok(isFingerprintBlock(400, body))
   }
   assert.deepEqual([...FINGERPRINT_CODES].sort(), [11128, 11288], 'both codes are recognised')

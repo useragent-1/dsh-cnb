@@ -419,3 +419,38 @@ function harness(options = {}) {
   assert.equal(result.hotPath.overlayOwnsRoute, true)
   assert.equal(readFileSync(overlayFile, 'utf8'), before, 'nothing was written')
 }
+
+// 旧网关返回的活动模型不能再进入 provider、默认模型或下次导入的缓存。
+{
+  const { api, patchFile, values } = harness()
+  const input = { repo: 'acme/gateway', baseURL: 'https://example.invalid/v1', key: 'test-key' }
+  const before = readFileSync(patchFile, 'utf8')
+  await assert.rejects(api.runOperation('cloud.wire', { ...input, models: ['hy4flash'] }), /没有可导入/)
+  assert.equal(readFileSync(patchFile, 'utf8'), before)
+  assert.equal(values.has('DSH_CLOUD_GW_KEY'), false)
+  const originalFetch = globalThis.fetch
+  try {
+    globalThis.fetch = async (url) => {
+      if (String(url).endsWith('/models')) {
+        return Response.json({ data: [{ id: 'hy4flash' }, { id: 'hy4-flash' }] })
+      }
+      assert.match(String(url), /build\/logs\/stage/)
+      return Response.json({ content: [
+        'DSH_GW_URL=https://example.invalid/v1',
+        'DSH_GW_KEY=test-key-123',
+        'DSH_GW_MODELS=hy4flash,custom-model',
+        'DSH_GW_READY=1',
+      ] })
+    }
+    const result = await api.runOperation('cloud.wire', input)
+    assert.deepEqual(result.models, ['hy4-flash'])
+    assert.equal(result.defaultModel.model, 'hy4-flash')
+    assert.deepEqual(api.cloudGatewayState().models, ['hy4-flash'])
+    assert.doesNotMatch(readFileSync(patchFile, 'utf8'), /hy4flash/)
+    const harvest = await api.runOperation('cloud.harvest', { repo: input.repo, sn: 'test', waitMs: 1000 })
+    assert.deepEqual(harvest.models, ['custom-model'])
+    assert.deepEqual(api.cloudGatewayState().models, ['custom-model'])
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+}

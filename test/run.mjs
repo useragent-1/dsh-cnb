@@ -53,6 +53,9 @@ const suites = [
   ['gateway-token', 'gateway-token.test.mjs', false],
   ['neutralize', 'neutralize.test.mjs', false],
   ['image-guard', 'image-guard.test.mjs', false],
+  ['market', 'market.test.mjs', false],
+  ['market-recovery', 'market-recovery.test.mjs', false],
+  ['market-memory', 'market-memory.test.mjs', false],
   ['scaffold-imports', 'scaffold-imports.test.mjs', false],
   ['provider-input', 'provider-input.test.mjs', false],
   ['onboarding', 'onboarding.test.mjs', false],
@@ -63,6 +66,7 @@ const suites = [
   ['model-coverage', 'model-coverage.test.mjs', false],
   ['issue-base', 'issue-base.test.mjs', false],
   ['cloud-gateway', 'cloud-gateway.test.mjs', false],
+  ['gateway-http', 'gateway-http.test.mjs', false],
   ['cloud-provision', 'cloud-provision.test.mjs', false],
   ['cloud-hot-wire', 'cloud-hot-wire.test.mjs', false],
   ['model-discovery', 'model-discovery.test.mjs', false],
@@ -72,6 +76,7 @@ const suites = [
   ['keepalive', 'keepalive.test.mjs', false],
   ['autokeep', 'autokeep.test.mjs', false],
   ['immortal', 'immortal.test.mjs', false],
+  ['workspace-guard', 'workspace-guard.test.mjs', false],
   ['host-smoke', 'host-smoke.mjs', true],
 ]
 

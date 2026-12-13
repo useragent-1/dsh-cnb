@@ -46,8 +46,10 @@ for (const match of source.matchAll(/\(([^()]*)\)\s*=>/g)) {
  * JSX-ish call, a ternary, or a property lookup.
  */
 const componentUses = new Set([...source.matchAll(/\bh\(([A-Z][A-Za-z0-9_]*)/g)].map((match) => match[1]))
+// Only match a member after an expression or optional chain. A leading dot
+// in UI copy such as “（.NET）” does not reference a JavaScript identifier.
 const constantUses = new Set(
-  [...source.matchAll(/(?:=|\?|:|\{|,|\()\s*([A-Z][A-Z0-9_]{2,})(?=[\s,;}\])?:\[])|\.([A-Z][A-Z0-9_]{2,})\b/g)]
+  [...source.matchAll(/(?:=|\?|:|\{|,|\()\s*([A-Z][A-Z0-9_]{2,})(?=[\s,;}\])?:\[])|(?<=[\w$)\]?])\.([A-Z][A-Z0-9_]{2,})\b/g)]
     .flatMap((match) => [match[1], match[2]])
     .filter((name) => typeof name === 'string'),
 )

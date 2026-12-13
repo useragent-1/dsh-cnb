@@ -2,7 +2,7 @@
  "name": "我的插件目录",
  "url": "https://github.com/useragent-1/dsh-cnb",
  "source": "https://github.com/useragent-1/dsh-cnb",
- "updated": "2026-12-12",
+ "updated": "2026-12-13",
  "count": 1,
  "categories": {
   "model": {
@@ -18,11 +18,11 @@
    "page": "https://github.com/useragent-1/dsh-cnb",
    "category": "model",
    "description": {
-    "en": "Connects CNB (cnb.cool) models to DSH: WeChat QR sign-in with a multi-account vault (add, switch, rename, remove without re-scanning), repository and cloud-native workspace management, and one-click wiring of the cloud-hosted gateway into llm-pi-ai — image input on by default, each model at its measured context and output limits, with the 11128/11288 content-risk adaptation built in.",
-    "zh": "把 CNB（cnb.cool）的模型接进 DSH：微信扫码登录并支持多账号（添加、切换、改名、删除，切换无需重新扫码）、仓库与云原生开发环境管理，以及一键把云端网关写进 llm-pi-ai——默认开启图片输入，每个模型按实测的上下文与输出上限配置，内置 11288 / 11128 内容风控适配。"
+    "en": "Manage CNB accounts, repositories and cloud workspaces in DSH. Deploy templates with automatic recovery, monitor workspace addresses, connect a cloud model gateway and track organization AI usage.",
+    "zh": "在 DSH 中管理 CNB 多账号、仓库和云开发环境。支持模板部署与自动修复、环境地址自愈、云模型网关接入和组织 AI 用量查询。"
    },
    "npm": "dsh-cnb",
-   "version": "0.23.3",
+   "version": "0.27.0",
    "stars": 2,
    "starsCheckedAt": "2026-12-12T18:07:28.849Z",
    "downloads": 2939,

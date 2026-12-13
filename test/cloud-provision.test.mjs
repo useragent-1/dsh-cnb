@@ -249,6 +249,7 @@ import { importFromDsh } from './resolve-dsh.mjs'
   assert.deepEqual(splitModels('a, b ,a,,c '), ['a', 'b', 'c'])
   assert.deepEqual(splitModels(undefined), [])
   assert.deepEqual(splitModels('  '), [])
+  assert.ok(!DEFAULT_CANDIDATES.includes('hy4flash'), '默认探测应跳过已结束活动的模型')
   assert.deepEqual(DEFAULT_CANDIDATES.slice(0, 2), ['deepseek-v4.1-flash', 'deepseek-v4-flash'])
 }
 

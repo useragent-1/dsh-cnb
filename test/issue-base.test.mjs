@@ -33,6 +33,7 @@ import { MODEL_CHOICES } from '../lib/model-catalog.js'
 // --- 2. 别名必须剔除 ------------------------------------------------
 {
   const ids = MODEL_CHOICES.map((entry) => entry.id)
+  assert.ok(!ids.includes('hy4flash'), '限时活动已结束，移除无连字符的 hy4flash')
   assert.ok(!ids.includes('hy4std'), 'hy4std 是 hy4 的别名（实测返回 model=hy4），不能算独立模型')
   assert.ok(!ids.includes('hy4free'), 'hy4free 这个模型不存在（MODEL_NOT_IN_LIST）')
   // hy4 与 hy4-flash 是两个真实独立的模型，都要在。

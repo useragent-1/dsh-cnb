@@ -104,6 +104,11 @@ function stub(table) {
     discovered: ['wanted-first', 'discovered-a', 'discovered-b'],
   })
   assert.deepEqual(catalog, ['wanted-first', 'discovered-a', 'discovered-b'], 'requested order wins, no duplicates')
+  assert.deepEqual(resolveModelCatalog({
+    requested: ['hy4flash', 'hy4-flash'],
+    discovered: ['hy4flash', 'new-model'],
+  }), ['hy4-flash', 'new-model'])
+  assert.deepEqual(resolveModelCatalog({ discovered: [], fallback: ['hy4flash'] }), [])
   assert.deepEqual(resolveModelCatalog({ discovered: [] }), [], 'nothing to offer is honest')
   assert.deepEqual(resolveModelCatalog({ discovered: [], fallback: ['f'] }), ['f'], 'the caller can supply a fallback')
 }
