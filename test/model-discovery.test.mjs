@@ -127,7 +127,7 @@ function stub(table) {
   const bunny = describeModel("space-bunny")
   assert.deepEqual(bunny.efforts, ["low", "medium", "high", "xhigh", "max"], "space-bunny reaches xhigh")
 
-  const step = describeModel("step-5-preview")
+  const step = describeModel("step-5")
   assert.deepEqual(step.efforts, ["low", "medium", "high"], "step has medium but no off")
 
   // 只有一档的模型不能凭空多出档位。
@@ -145,7 +145,7 @@ function stub(table) {
 // 实测：`hy4` 在 `max_tokens: 64` 时内容被 `reasoning_content` 占满，
 // `content` 为空 —— 而 `finish_reason` 仍是 `stop`，状态上看起来完全成功。
 {
-  for (const id of ["hy4", "hy4std", "step-5-preview", "space-bunny"]) {
+  for (const id of ["hy4", "hy4std", "step-5", "space-bunny"]) {
     assert.ok(describeModel(id).maxTokens >= 32_768, id + " needs budget for the reasoning phase")
   }
   for (const id of ["deepseek-v4.1-flash", "glm-5.3-flash", "mimo-v2.6-pro"]) {

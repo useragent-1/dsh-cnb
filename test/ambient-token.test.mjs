@@ -213,7 +213,7 @@ console.log('ambient-token OK · injected token adopted silently, deliberate cho
     if (target.includes('/user/repos')) {
       return json(200, [{ path: 'acme/host' }, { path: 'acme/owner' }, { path: 'acme/other' }])
     }
-    if (target.includes('/-/ai/chat/completions')) {
+    if (target.includes('/-/ai-ide/v2/chat/completions')) {
       // Only one repository accepts this token, and it is not the host.
       if (target.includes('/acme/owner/-/ai')) return sse()
       return json(403, { errcode: 403, errmsg: '[SLUG_ID_NOT_MATCH]SlugId not match' })
@@ -245,7 +245,7 @@ console.log('ambient-token OK · injected token adopted silently, deliberate cho
   globalThis.fetch = async (url) => {
     const target = String(url)
     if (target.includes('/user/repos')) return json(200, [{ path: 'acme/host' }, { path: 'acme/b' }])
-    if (target.includes('/-/ai/chat/completions')) return json(403, { errcode: 403, errmsg: '[SLUG_ID_NOT_MATCH]SlugId not match' })
+    if (target.includes('/-/ai-ide/v2/chat/completions')) return json(403, { errcode: 403, errmsg: '[SLUG_ID_NOT_MATCH]SlugId not match' })
     return json(200, {})
   }
   try {

@@ -26,16 +26,22 @@ const VERIFIED_AVAILABLE = [
   'deepseek-v4.1-flash',
   'deepseek-v4-flash',
   'glm-5.3-flash',
-  'step-5-preview',
+  'glm-5.3-flashx',
+  'step-5',
   'space-bunny',
   'mimo-v2.6-pro',
-  'minimax-m3.1-flash',
+  'minimax-m4',
   'hy4',
-  'hy4std',
+  'hy4-flash',
 ]
 
-/** 实测**不存在**的名字：配了只会得到 model-unknown。 */
-const VERIFIED_ABSENT = ['hy4free', 'hy3', 'hy3free', 'deepseek-v3.2']
+/**
+ * 实测**不存在**的名字：配了只会得到 model-unknown。
+ *
+ * `step-5-preview` / `minimax-m3.1-flash` 也归到这里 —— 它们曾经可用，2026-12
+ * 复核时上游已经不认了。留在候选表里只会让云端探测刷 `MODEL_NOT_IN_LIST`。
+ */
+const VERIFIED_ABSENT = ['hy4free', 'hy3', 'hy3free', 'deepseek-v3.2', 'step-5-preview', 'minimax-m3.1-flash']
 
 // --- 1. 每个实测可用的模型都在候选表里 --------------------------------
 {
@@ -75,8 +81,11 @@ const VERIFIED_ABSENT = ['hy4free', 'hy3', 'hy3free', 'deepseek-v3.2']
   // 关键能力：池子里要有候选表**没有**的 id，否则宽探测没有意义。
   const extra = wide.filter((id) => !seeds.includes(id))
   assert.ok(extra.length > 50, 'the wide pool probes well beyond the candidate list')
-  // 实测捞到过 hy4-flash 这种静态表没有的变体 —— 池子必须能覆盖这种形状。
-  assert.ok(extra.includes('hy4-flash'), 'family-suffix combinations are what find models added upstream')
+  // 实测捞到过静态表没有的变体 —— 池子必须能覆盖这种形状。
+  //
+  // 这里用 `hy4-flashx` 而不再用 `hy4-flash`：后者已经进候选表了（实测可用），
+  // 不再算「候选表之外的 id」。样本要挑一个当前确实只在宽池里的。
+  assert.ok(extra.includes('hy4-flashx'), 'family-suffix combinations are what find models added upstream')
   assert.ok(extra.includes('deepseek-v4.2-flash'), 'and future versions of a known family')
 }
 

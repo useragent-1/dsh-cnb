@@ -62,7 +62,7 @@ function stubGateway() {
   globalThis.fetch = async (url) => {
     const target = String(url)
     if (target.includes('/user/repos')) return json(200, [{ path: 'acme/alpha' }])
-    if (target.includes('/-/ai/chat/completions')) return sse()
+    if (target.includes('/-/ai-ide/v2/chat/completions')) return sse()
     return json(200, {})
   }
 }
@@ -77,7 +77,7 @@ function stubGateway() {
     assert.equal(result.provider.written, true, 'the provider must be registered, not just the credential')
     const providers = entries[0].options.config.providers
     assert.ok(providers['cnb-gateway'], 'under the plugin route')
-    assert.equal(providers['cnb-gateway'].baseURL, 'https://api.cnb.cool/acme/alpha/-/ai')
+    assert.equal(providers['cnb-gateway'].baseURL, 'https://api.cnb.cool/acme/alpha/-/ai-ide/v2')
     assert.equal(providers['cnb-gateway'].apiKeyEnv, 'CNB_GATEWAY_TOKEN', 'reading the gateway credential, not the sign-in one')
   } finally {
     globalThis.fetch = originalFetch

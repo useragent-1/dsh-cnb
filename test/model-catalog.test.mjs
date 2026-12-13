@@ -15,16 +15,26 @@ import { readFileSync } from 'node:fs'
 const source = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
 
 /** The ids the live gateway answered for. */
+/**
+ * 实测清单（2026-12，`api.cnb.cool/-/ai-ide/v2` 逐个真调用）。
+ *
+ * 前一版这里钉着 `step-5-preview` / `minimax-m3.1-flash` / `hy4free` / `glm-5.3`，
+ * 而**上游已经不认这四个 id 了**（`MODEL_NOT_IN_LIST`）。那份断言的实际效果是
+ * 逼着目录把这些死 id 继续摆给用户，点下去必然失败。现在钉的是实测能出字的。
+ *
+ * `hy4std` 是 `hy4` 的别名（上游响应里 model 字段永远回 `hy4`），不再单列；
+ * 但旧配置里可能还留着，`MODEL_ALIASES` 仍认它。
+ */
 const VERIFIED = [
   'deepseek-v4.1-flash',
   'deepseek-v4-flash',
   'glm-5.3-flash',
   'glm-5.3-flashx',
-  'step-5-preview',
+  'step-5',
   'mimo-v2.6-pro',
-  'minimax-m3.1-flash',
-  'hy4free',
-  'hy4std',
+  'minimax-m4',
+  'hy4-flash',
+  'hy4',
   'space-bunny',
 ]
 

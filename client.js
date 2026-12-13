@@ -3725,12 +3725,28 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
 
     function CloudGatewayTab({ status }) {
       const [org, setOrg] = useState('')
+      /**
+       * 可选组织清单。`null` = 还在加载，`[]` = 加载失败或确实没有组织。
+       *
+       * 失败时**不**挡住接入：下拉退化成「只能手填」的输入框，用户照样能开通。
+       * 组织选择只是省事的入口，不该成为新的阻塞点。
+       */
+      const [orgs, setOrgs] = useState(null)
+      const [orgsError, setOrgsError] = useState(null)
+      const [orgManual, setOrgManual] = useState(false)
       const [name, setName] = useState('')
       const [selectedModels, setSelectedModels] = useState(['deepseek-v4.1-flash', 'deepseek-v4-flash'])
       const [port, setPort] = useState('8794')
       // 核数默认 2（2 核 4G）：这个环境只跑一个转发进程，别按平台默认档开。
       const [cpus, setCpus] = useState('2')
       const [route, setRoute] = useState('cnb-gateway')
+      /**
+       * 路由名是否由用户手工改过。
+       *
+       * 没改过时，选哪个组织就自动把路由名同步成 `cnb-<org>` —— 这正是多组织
+       * 不互相覆盖的关键。一旦用户自己动过，就不再自动改，避免把手工命名冲掉。
+       */
+      const [routeManual, setRouteManual] = useState(false)
       const [makeDefault, setMakeDefault] = useState(true)
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState(null)
@@ -3750,6 +3766,73 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       }, [])
 
       useEffect(() => { void loadState() }, [loadState])
+
+      /**
+       * 拉一次可选组织。
+       *
+       * 成功且当前没选任何组织时，**自动选第一个** —— 后台 `provisionGateway`
+       * 在没给 `org` 时本来就会用「账号第一个组织」，所以这个默认值与真实行为
+       * 一致，不会造成「显示的」和「实际用的」不一样。
+       */
+      const loadOrgs = useCallback(async () => {
+        try {
+          const found = await callApi('cloud.orgs', {})
+          const items = Array.isArray(found?.items) ? found.items : []
+          setOrgs(items)
+          setOrgsError(found?.ok === false ? (found.reason ?? '读取组织列表失败') : null)
+          /**
+           * 自动选中第一个，但**不覆盖**用户已经选过的值。
+           *
+           * 只在「当前为空」或「当前值已经不在清单里」时改：
+           *   · 空 → 补上默认（与后台「不给 org 就用账号第一个」的行为一致）；
+           *   · 不在清单里 → 多半是切换了账户，旧组织不属于新账号，必须换掉，
+           *     否则提交后后台报一个看不懂的 404/10009。
+           */
+          setOrg((current) => {
+            const chosen = current.trim()
+            if (chosen === '') return items.length > 0 ? items[0].slug : ''
+            if (items.length > 0 && !items.some((item) => item.slug === chosen)) return items[0].slug
+            return current
+          })
+        } catch (orgError) {
+          setOrgs([])
+          setOrgsError(orgError.message)
+        }
+      }, [])
+
+      useEffect(() => { void loadOrgs() }, [loadOrgs])
+
+      /**
+       * 账户变了就重拉组织清单。
+       *
+       * 不同账户属于不同组织，沿用上一份清单会让用户在一个自己没权限的
+       * 组织里建仓库。`accountId` 是唯一稳定的身份标识（昵称可能重复）。
+       */
+      const accountId = status?.account?.accountId ?? null
+      useEffect(() => {
+        if (accountId === null) return
+        setOrgs(null)
+        setOrgsError(null)
+        void loadOrgs()
+      }, [accountId, loadOrgs])
+
+      /**
+       * 组织变了就同步路由名：`<org>` → `cnb-<org>`。
+       *
+       * 这是**多组织互不覆盖**的关键一步。所有组织都写 `cnb-gateway` 时，
+       * `llm-pi-ai.providers` 里只有一个槽位，导入第二个就把第一个顶掉。
+       * 让路由名跟着组织走，每个组织各占一个条目，模型选择器里能同时看到
+       * `cnb-yvkongzhuimeng` 和 `cnb-catboy98`。
+       *
+       * 用户手工改过路由名后就不再自动同步 —— 那可能是他在对接别的路由。
+       */
+      useEffect(() => {
+        if (routeManual) return
+        const chosen = org.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+        if (chosen === '') return
+        const derived = `cnb-${chosen}`
+        setRoute(/^[a-z][a-z0-9-]*$/.test(derived) ? derived : 'cnb-gateway')
+      }, [org, routeManual])
 
       const provision = useCallback(async () => {
         setBusy(true)
@@ -3852,11 +3935,66 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
              */
             title: h('span', { style: { fontSize: 17, fontWeight: 700, letterSpacing: '.01em' } }, '一键接入模型到 dsh'),
           },
+          /**
+           * 组织列表读不到时把原因摆出来。
+           *
+           * 不弹错误横幅：下拉已经退回手填，接入流程没断。这条提示只是解释
+           * 「为什么这里是输入框而不是选择框」，同时提供重试入口 —— 常见原因是
+           * 令牌缺 `group-resource:r`，用户补权限后点一下就能拿到清单。
+           */
+          orgsError === null
+            ? null
+            : h('p', { className: 'dcnb-muted', style: { margin: '0 0 8px', fontSize: 11 } },
+                `读取组织列表失败（${orgsError}），已退回手动填写。`,
+                orgs !== null && orgs.length === 0
+                  ? h('span', { onClick: () => { setOrgs(null); setOrgsError(null); void loadOrgs() }, style: { marginLeft: 6, cursor: 'pointer', textDecoration: 'underline' } }, '重试')
+                  : null,
+              ),
           h(
             'div',
             { className: 'dcnb-grid', style: { marginBottom: 10 } },
-            h('label', { className: 'dcnb-muted' }, '组织（留空＝账号第一个）', h('br'),
-              h('input', { className: 'dcnb-input', value: org, onChange: (event) => setOrg(event.target.value), placeholder: '例如 your-org', style: { width: '100%' } })),
+            /**
+             * 组织：下拉选择，不再手填。
+             *
+             * 三种状态各自有明确出路：
+             *   · 加载中      → 下拉禁用，标签说「读取中…」；
+             *   · 拿到清单    → 下拉列出 `slug`（带角色/名称），自动选中第一个；
+             *   · 读不到/为空 → 自动退回手填输入框，并说明原因，不挡住开通。
+             *
+             * 「手填」这个出路必须保留：令牌可能缺少读组织列表的权限（会话路径
+             * 下也可能失败），而用户照样有权在自己知道名字的组织里建仓库。
+             */
+            h('label', { className: 'dcnb-muted' }, orgs === null
+              ? '组织（读取中…）'
+              : Array.isArray(orgs) && orgs.length > 0 && !orgManual
+                ? '组织'
+                : '组织',
+            h('br'),
+              orgs === null
+                ? h('select', { className: 'dcnb-select', disabled: true, style: { width: '100%' } },
+                    h('option', null, '读取组织中…'))
+                : Array.isArray(orgs) && orgs.length > 0 && !orgManual
+                  ? h('select', {
+                      className: 'dcnb-select',
+                      value: org,
+                      onChange: (event) => {
+                        if (event.target.value === '__manual__') { setOrgManual(true); setOrg(''); return }
+                        setOrg(event.target.value)
+                      },
+                      style: { width: '100%' },
+                    },
+                      ...orgs.map((item) => h('option', { key: item.slug, value: item.slug },
+                        `${item.slug}${item.role === null || item.role === undefined ? '' : `（${item.role}）`}`)),
+                      h('option', { value: '__manual__' }, '手动输入其他组织…'),
+                    )
+                  : h('input', {
+                      className: 'dcnb-input',
+                      value: org,
+                      onChange: (event) => setOrg(event.target.value),
+                      placeholder: 'your-org',
+                      style: { width: '100%' },
+                    }),
+            ),
             h('label', { className: 'dcnb-muted' }, '仓库名（留空＝自动）', h('br'),
               h('input', { className: 'dcnb-input', value: name, onChange: (event) => setName(event.target.value), placeholder: 'dsh-gateway-…', style: { width: '100%' } })),
             h('label', { className: 'dcnb-muted' }, '接入端口', h('br'),
@@ -3956,8 +4094,29 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             ? h('p', { className: 'dcnb-muted', style: { margin: '0 0 10px', fontSize: 11, color: 'var(--dsw-alias-label-warning, #b45309)' } },
                 '至少勾一个模型，否则 provider 里没有任何可选模型。')
             : null,
-          h('label', { className: 'dcnb-muted' }, 'provider 路由名'),
-          h('input', { className: 'dcnb-input', value: route, onChange: (event) => setRoute(event.target.value), style: { width: '100%', marginBottom: 10 } }),
+          h('label', { className: 'dcnb-muted' }, 'provider 路由名（每个组织各一个，互不覆盖）'),
+          h('input', {
+            className: 'dcnb-input',
+            value: route,
+            onChange: (event) => { setRouteManual(true); setRoute(event.target.value) },
+            style: { width: '100%', marginBottom: 4 },
+          }),
+          /**
+           * 说清这次接入会落到哪个槽位，以及同名会不会覆盖已有组织。
+           *
+           * 用户最怕的就是「我又导入了一个，结果前一个不见了」。把判据直接写在
+           * 界面上：同一个路由名 = 同一个槽位 = 覆盖。
+           */
+          h('p', { className: 'dcnb-muted', style: { margin: '0 0 10px', fontSize: 11 } },
+            (() => {
+              const occupied = (state?.gateways ?? []).find((g) => g.route === route)
+              if (occupied === undefined) {
+                return `将新建 provider 路由「${route}」。不同组织用不同路由名，就能同时保留。`
+              }
+              if (occupied.org === org.trim()) return `「${occupied.org}」已接入，本次会更新它（不会新增条目）。`
+              return `⚠ 路由「${route}」已被组织「${occupied.org}」占用，继续会覆盖它。换一个路由名即可两者并存。`
+            })(),
+          ),
           h(
             'div',
             { className: 'dcnb-row' },
@@ -3979,6 +4138,50 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             ),
           ),
         ),
+
+        /**
+         * 已接入的组织网关一览。
+         *
+         * 多组织支持之后，「我现在到底接了几个、分别是谁」必须一眼可见，
+         * 否则用户没法判断第二个组织是接上了还是把第一个覆盖了。每一行都给出
+         * 路由名、组织、地址、模型数与 key 引用，并提供「切到它」——
+         * 切换即把它设为默认模型所在的 provider。
+         */
+        !Array.isArray(state?.gateways) || state.gateways.length === 0
+          ? null
+          : h(Card, { title: `已接入的组织网关（${state.gateways.length}）` },
+              h('div', { className: 'dcnb-list' },
+                state.gateways.map((gateway) => h('div', { key: gateway.route, className: 'dcnb-item' },
+                  h('span', { className: 'dcnb-tag', 'data-tone': gateway.active ? 'ok' : undefined },
+                    gateway.active ? '当前' : '已接入'),
+                  h('div', { className: 'dcnb-main' },
+                    h('div', { className: 'dcnb-title' }, `${gateway.org} · ${gateway.route}`),
+                    h('div', { className: 'dcnb-mono', style: { marginTop: 4 } },
+                      `${gateway.baseURL} · ${gateway.models.length} 个模型 · ${gateway.apiKeyEnv}`),
+                  ),
+                  gateway.active
+                    ? null
+                    : h('button', {
+                        className: 'dcnb-btn',
+                        disabled: busy,
+                        title: '把它设为默认模型所在的 provider',
+                        onClick: async () => {
+                          setBusy(true)
+                          setError(null)
+                          try {
+                            await callApi('cloud.use', { route: gateway.route })
+                            await loadState()
+                            setNote(`已切到 ${gateway.org} 的网关`)
+                          } catch (useError) {
+                            setError(useError.message)
+                          } finally {
+                            setBusy(false)
+                          }
+                        },
+                      }, '切到这个'),
+                )),
+              ),
+            ),
 
         // 进度：每一步都带自己的状态与证据，卡住时能直接看出是哪一环。
         definition.length === 0 && steps.length === 0

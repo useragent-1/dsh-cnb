@@ -78,7 +78,7 @@ assert.equal(rows.length, 2)
 const piAiRow = rows.find((row) => row.id === 'llm-pi-ai')
 const parsed = PiAiConfig(piAiRow.config)
 assert.ok(parsed, 'snippet llm-pi-ai config must pass the real schema')
-assert.equal(piAiRow.config.providers['cnb-gateway'].baseURL, 'https://api.cnb.cool/acme/alpha/-/ai')
+assert.equal(piAiRow.config.providers['cnb-gateway'].baseURL, 'https://api.cnb.cool/acme/alpha/-/ai-ide/v2')
 // The provider reads the gateway credential, not the sign-in one: a personal token in
 // CNB_TOKEN would make every gateway call fail with [NO_RIGHT].
 assert.equal(piAiRow.config.providers['cnb-gateway'].apiKeyEnv, 'CNB_GATEWAY_TOKEN')

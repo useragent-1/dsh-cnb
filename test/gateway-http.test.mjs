@@ -41,6 +41,18 @@ const choice = (index, delta, finish_reason = null) => ({ index, delta, finish_r
 const delta = (index, id, name, args) => ({ index, id, function: { name, arguments: args } })
 try {
   await proxy.start()
+  /**
+   * 指纹类拦截（11128 / 11288 / "Unapproved channel"）现在会**换形态再试一级**，
+   * 所以上游看到的往返次数不再是 1。
+   *
+   * 为什么这是对的：上游对请求体做内容指纹风控，命中就确定性拒绝 —— 同一份
+   * body 原样重发 N 次全拦。唯一有效的动作是换形态（折 system → 逐词打散），
+   * 三级都保留语义。原样重发才该被视为 bug。
+   *
+   * 断言因此变成：至少发过一次；最后一次仍是完整的 messages、stream 为 true、
+   * 预算原样；且若发生了重试，第二次的形态必须**与前一次不同**（证明走了阶梯
+   * 而不是原样重发）。
+   */
   for (const [body, code] of [
     [{ code: 11128 }, '11128'],
     [{ error: { code: '11288', message: 'denied' } }, '11288'],
@@ -53,11 +65,27 @@ try {
     const { error } = await r.json()
     assert.equal(error.code, code)
     assert.match(error.message, /渠道/)
-    assert.equal(sent.length, before + 1)
-    assert.deepEqual(sent.at(-1).messages, messages)
-    assert.equal(sent.at(-1).stream, true)
-    assert.equal(sent.at(-1).max_tokens, 123)
-    assert.equal(sent.at(-1).store, undefined)
+    assert.ok(sent.length > before, 'at least one upstream call was made')
+    const attempts = sent.slice(before)
+    /**
+     * 语义必须在，但**形状可以不原样**：1 级会把 system 折进首条 user
+     * （`System instructions:\n<system>\n\n<user>`），2 级还会逐个打散非 user
+     * 文本。所以这里校验的是「system 与 user 的文字都还在、条数没丢」，
+     * 而不是逐字相等 —— 逐字相等恰恰是原样重发才会满足的条件。
+     */
+    const flat = JSON.stringify(attempts.at(-1).messages)
+    assert.ok(flat.includes('Write plainly.'), 'system 文本必须保留')
+    assert.ok(flat.includes('请帮忙检查代码'), 'user 文本必须保留')
+    assert.ok(flat.includes('好的') && flat.includes('继续'), '后续轮次必须保留')
+    assert.equal(attempts.at(-1).stream, true)
+    assert.equal(attempts.at(-1).max_tokens, 123)
+    assert.equal(attempts.at(-1).store, undefined)
+    if (attempts.length > 1) {
+      assert.notDeepEqual(
+        attempts.at(-1), attempts.at(-2),
+        'a retry must change the request shape, never resend the same body',
+      )
+    }
   }
   const denied = { error: { code: 'limit', type: 'rate_limit_error', message: 'try later', param: null } }
   respond = json(429, denied, { 'retry-after': '5' })
@@ -147,7 +175,17 @@ try {
   respond = json(200, { model: 'actual', choices: [{ message: { content: 'OK' } }] })
   const valid = await verify()
   assert.ok(valid.ok && valid.elapsedMs >= 0)
-  assert.equal(valid.model, 'actual')
+  /**
+   * `model` 是**请求的**那个 id，`served` 是上游**实际回的**那个。
+   *
+   * 两者分开记，才能表达「链路通、但你选的模型没被用」这种状态 ——
+   * v1 端点忽略 model 字段时，`model` 仍然等于 `demo`、`served` 却是别的。
+   * 合成一个字段会让这种最贵的故障看不出来。
+   */
+  assert.equal(valid.model, 'demo')
+  assert.equal(valid.served, 'actual')
+  assert.equal(valid.requested, 'demo')
+  assert.equal(valid.routedElsewhere, 'actual', 'a different served model is surfaced as a warning')
   console.log('gateway-http OK · single request, SSE, tool order, usage, errors, verification')
 } finally {
   proxy.server?.closeAllConnections()

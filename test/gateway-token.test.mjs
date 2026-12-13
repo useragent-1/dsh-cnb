@@ -66,7 +66,7 @@ const signedIn = (token) => ({
   globalThis.fetch = async (url) => {
     const target = String(url)
     if (target.includes('/user/repos')) return json(200, [{ path: 'acme/alpha' }])
-    if (target.includes('/-/ai/chat/completions')) return sse()
+    if (target.includes('/-/ai-ide/v2/chat/completions')) return sse()
     return json(404, { errcode: 5, errmsg: 'Resource not found.' })
   }
   try {
@@ -88,7 +88,7 @@ const signedIn = (token) => ({
   globalThis.fetch = async (url) => {
     const target = String(url)
     if (target.includes('/user/repos')) return json(200, [{ path: 'acme/alpha' }])
-    if (target.includes('/-/ai/chat/completions')) {
+    if (target.includes('/-/ai-ide/v2/chat/completions')) {
       return json(403, { errcode: 403, errmsg: '[NO_RIGHT]OpenAPI only allowed in pipeline' })
     }
     return json(404, {})
@@ -112,7 +112,7 @@ const signedIn = (token) => ({
   globalThis.fetch = async (url, init) => {
     const target = String(url)
     if (target.includes('/user/repos')) return json(200, [{ path: 'acme/alpha' }])
-    if (target.includes('/-/ai/chat/completions')) {
+    if (target.includes('/-/ai-ide/v2/chat/completions')) {
       authSeen.push(init?.headers?.authorization ?? null)
       // Only the imported token is accepted here.
       return init?.headers?.authorization === 'Bearer pipeline-token' ? sse() : json(403, { errcode: 403, errmsg: '[NO_RIGHT]OpenAPI only allowed in pipeline' })
@@ -139,7 +139,7 @@ const signedIn = (token) => ({
     const before = await api.runOperation('gateway.token', {})
     assert.equal(before.stored, false)
     globalThis.fetch = async (url) => {
-      if (String(url).includes('/-/ai/chat/completions')) return sse()
+      if (String(url).includes('/-/ai-ide/v2/chat/completions')) return sse()
       if (String(url).includes('/user/repos')) return json(200, [{ path: 'acme/alpha' }])
       return json(200, {})
     }

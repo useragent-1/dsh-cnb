@@ -70,9 +70,28 @@ import { PROVIDER_ROUTE_PATTERN, normalizeProviderRoute } from '../lib/provision
 // 直接调用，绕过面板。任何一个漏掉，症状都会再来一次。
 {
   const source = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
-  // 所有从 input 取 route 的地方都不该直接 asString 了事。
-  const rawRouteUses = [...source.matchAll(/asString\(input\??\.route\)/g)]
-  assert.equal(rawRouteUses.length, 0, 'no site may take the route straight from input')
+  /**
+   * 这条守卫盯的是「**写进配置**的 route」，不是「拿来**查**的 route」。
+   *
+   * 区别很实际：查的时候（`gatewayFromConfig` / `cloud.use` / `cloud.probe`）
+   * 传进来的名字是要在**已有**的网关列表里找一项；这里若先归一，用户把
+   * `CNB-Gateway` 打进来反而会找不到那个真名叫 `cnb-gateway` 的条目 —— 归一
+   * 只该发生在「这个名字即将成为配置键」的时刻。
+   *
+   * 真正会静默消失的是后者：`llm-pi-ai.providers` 的键必须匹配
+   * `/^[a-z][a-z0-9-]*$/`，不合格就被整个 provider 跳过。所以这里只要求
+   * **每个写入点**都经过归一。
+   */
+  const writeSites = [
+    // `cloud.wire` / `gateway.configure` 写 provider 定义的地方
+    /route:\s*normalizeProviderRoute\(input\.route\)\.route/g,
+  ]
+  for (const pattern of writeSites) {
+    assert.ok([...source.matchAll(pattern)].length >= 1, `写入点必须归一：${pattern}`)
+  }
+  // `cloud.auto` 那条路：显式 route 先取出、再归一再写入。
+  const explicit = [...source.matchAll(/const explicitRoute = asString\(input\.route\)\n\s*const route = explicitRoute === undefined \? routeForOrg\(org\) : normalizeProviderRoute\(explicitRoute\)\.route/g)]
+  assert.equal(explicit.length, 1, 'cloud.auto 的显式 route 必须先归一再用')
   const normalized = [...source.matchAll(/normalizeProviderRoute\(/g)]
   assert.ok(normalized.length >= 4, `every route entry point normalises (found ${normalized.length})`)
 }
