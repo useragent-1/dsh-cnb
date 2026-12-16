@@ -2,7 +2,7 @@
  "name": "我的插件目录",
  "url": "https://github.com/useragent-1/dsh-cnb",
  "source": "https://github.com/useragent-1/dsh-cnb",
- "updated": "2026-12-16",
+ "updated": "2026-12-17",
  "count": 1,
  "categories": {
   "model": {
@@ -22,7 +22,7 @@
     "zh": "在 DSH 中管理 CNB 多账号、仓库和云开发环境。支持模板部署与自动修复、环境地址自愈、云模型网关接入和组织 AI 用量查询。"
    },
    "npm": "dsh-cnb",
-   "version": "0.27.0",
+   "version": "0.28.0",
    "stars": 2,
    "starsCheckedAt": "2026-12-16T14:20:12.769Z",
    "downloads": 3592,

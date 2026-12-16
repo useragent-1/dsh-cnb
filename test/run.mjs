@@ -77,6 +77,7 @@ const suites = [
   ['autokeep', 'autokeep.test.mjs', false],
   ['immortal', 'immortal.test.mjs', false],
   ['workspace-guard', 'workspace-guard.test.mjs', false],
+  ['dsh-template', 'dsh-template.test.mjs', false],
   ['host-smoke', 'host-smoke.mjs', true],
 ]
 

@@ -148,7 +148,14 @@ let falseCount = 0
 const TABS = {
   ...React,
   useState(initial) {
-    if (initial === 'account') return ['repos', () => {}]
+    // `useUiState` 的初始值是 lazy 函数，求值后带 `tab` 字段 —— 把它掰到「仓库」页。
+    if (typeof initial === 'function') {
+      const value = initial()
+      if (value !== null && typeof value === 'object' && 'tab' in value) {
+        return [{ ...value, tab: 'repos' }, () => {}]
+      }
+      return [value, () => {}]
+    }
     /**
      * 「接入仓库自动清理」是一个折叠面板，初始值 false；这里注入 true，
      * 才测得到展开后的正文（开关、范围说明、状态行）。
@@ -168,7 +175,8 @@ const TABS = {
      */
     if (initial === false) {
       falseCount += 1
-      return [falseCount === 2, () => {}]
+      // 现在是：1 = useUiState 的 loaded、2 = 新建仓库 creating、3 = 自动清理 cleaning。
+      return [falseCount === 3, () => {}]
     }
     return React.useState(initial)
   },
@@ -215,7 +223,7 @@ const rendered = nodes.join(' | ')
 // --- 3. 没有勾选时不摆批量删除入口 ----------------------------------
 {
   assert.ok(!rendered.includes('删除选中的'), 'no bulk-delete bar without a selection')
-  assert.ok(rendered.includes('全选可见'), 'select-all is offered over the filtered list')
+  assert.ok(rendered.includes('全选'), 'select-all is offered over the filtered list')
   assert.ok(!rendered.includes('预演结果'), 'no stale bulk result on first paint')
 }
 

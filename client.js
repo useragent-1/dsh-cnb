@@ -241,6 +241,86 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
 .dcnb-step[data-state=failed] .dcnb-step-dot{background:var(--dsw-alias-state-error-primary)}
 .dcnb-step-name{font-weight:600;min-width:72px}
 .dcnb-step-detail{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px}
+/* NPC 任务：列表、执行过程、结果回复 */
+.dcnb-task-list{display:flex;flex-direction:column;gap:8px}
+.dcnb-task{display:flex;flex-direction:column;gap:7px;padding:11px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s ease,background .15s ease}
+.dcnb-task:hover{background:var(--dsw-alias-bg-layer-2)}
+.dcnb-task[data-selected=true]{border-color:var(--dsw-alias-border-selected, var(--dsw-alias-label-primary));background:var(--dsw-alias-bg-layer-2)}
+.dcnb-task-head{display:flex;align-items:center;gap:8px;min-width:0}
+.dcnb-task-title{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.dcnb-task-meta{font-size:10.5px;color:var(--dsw-alias-label-secondary);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcnb-task-last{display:flex;align-items:baseline;gap:4px;min-width:0;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.dcnb-task-last b{font-weight:500;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcnb-progress{height:5px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:hidden}
+.dcnb-progress span{display:block;height:100%;background:var(--dsw-alias-state-success-primary);transition:width .25s ease}
+.dcnb-progress span[data-tone=warn]{background:var(--dsw-alias-state-warn-primary)}
+.dcnb-progress span[data-tone=err]{background:var(--dsw-alias-state-error-primary)}
+.dcnb-output{margin:0;padding:10px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:360px;overflow:auto}
+.dcnb-npcd-head{display:flex;align-items:flex-start;gap:10px;min-width:0;margin-bottom:8px}
+.dcnb-npcd-title{flex:1;min-width:0;font-size:13.5px;font-weight:600;line-height:1.55;word-break:break-word}
+.dcnb-npcd-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:11px;font-weight:400;color:var(--dsw-alias-label-secondary)}
+.dcnb-npcd-sub code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px}
+.dcnb-npcd-stats{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+.dcnb-stat{display:inline-flex;align-items:baseline;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);font-size:10.5px;color:var(--dsw-alias-label-secondary)}
+.dcnb-stat b{font-weight:600;color:var(--dsw-alias-label-primary);font-size:11px}
+.dcnb-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.dcnb-step-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-secondary)}
+.dcnb-step-chip i{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--dsw-alias-label-caption)}
+.dcnb-step-chip[data-state=running] i{background:var(--dsw-alias-state-warn-primary)}
+.dcnb-step-chip[data-state=success] i{background:var(--dsw-alias-state-success-primary)}
+.dcnb-step-chip[data-state=error] i{background:var(--dsw-alias-state-error-primary)}
+.dcnb-step-chip[data-state=skipped]{opacity:.55}
+.dcnb-step-chip em{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:var(--dsw-alias-label-caption)}
+.dcnb-npc-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 8px;font-size:12px;font-weight:600}
+.dcnb-npc-heading .dcnb-muted{font-weight:400;font-size:10.5px}
+.dcnb-flow{display:flex;flex-direction:column;gap:8px}
+.dcnb-flow-start{display:flex;align-items:center;gap:8px;padding:1px 0;font-size:11.5px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
+.dcnb-flow-start i{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:var(--dsw-alias-state-success-primary);box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent)}
+.dcnb-flow-start span:first-of-type{flex:1;min-width:0}
+.dcnb-turn{padding:9px 11px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
+.dcnb-turn[data-final=true]{background:var(--dsw-alias-bg-layer-2)}
+.dcnb-turn-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.dcnb-turn-no{font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.dcnb-turn-at{margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:var(--dsw-alias-label-caption)}
+.dcnb-act{display:flex;align-items:flex-start;gap:8px;padding:5px 0}
+.dcnb-act + .dcnb-act{border-top:1px dashed var(--dsw-alias-border-l1)}
+.dcnb-act-mark{width:6px;height:6px;border-radius:50%;flex:0 0 auto;margin-top:6px;background:var(--dsw-alias-label-primary)}
+.dcnb-act[data-ok=false] .dcnb-act-mark{background:var(--dsw-alias-state-error-primary)}
+.dcnb-act-main{flex:1;min-width:0}
+.dcnb-act-text{font-size:12px;line-height:1.6;word-break:break-word}
+.dcnb-act-cmd{margin-top:3px}
+.dcnb-act-cmd summary{width:fit-content;font-size:10.5px;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.dcnb-act-cmd pre{margin:4px 0 0;padding:6px 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-label-secondary);max-height:160px;overflow:auto}
+.dcnb-reply-card{padding:14px 16px;border-radius:12px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2)}
+.dcnb-reply-card[data-tone=draft]{border-style:dashed}
+.dcnb-npc-reply{font-size:12.5px;line-height:1.75;color:var(--dsw-alias-label-primary);word-break:break-word;max-height:520px;overflow:auto}
+.dcnb-npc-reply > :first-child{margin-top:0}
+.dcnb-npc-reply > :last-child{margin-bottom:0}
+.dcnb-md-p{margin:0 0 9px}
+.dcnb-md-head{margin:15px 0 6px;font-weight:600;line-height:1.45}
+.dcnb-md-head[data-level="1"]{font-size:15.5px}
+.dcnb-md-head[data-level="2"]{font-size:14px}
+.dcnb-md-head[data-level="3"]{font-size:13px}
+.dcnb-md-head[data-level="4"]{font-size:12.5px}
+.dcnb-md-sub{margin:11px 0 4px;font-size:12.5px;font-weight:600;line-height:1.55}
+.dcnb-md-list{margin:0 0 9px;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.dcnb-md-list li{line-height:1.65}
+.dcnb-md-pre{margin:0 0 9px;padding:10px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-word;overflow:auto}
+.dcnb-md-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;padding:1px 5px;border-radius:5px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);word-break:break-word}
+.dcnb-md-hr{margin:12px 0;border:0;border-top:1px solid var(--dsw-alias-border-l1)}
+.dcnb-md-quote{margin:0 0 9px;padding:4px 10px;border-left:2px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-secondary)}
+.dcnb-raw{margin-top:10px}
+.dcnb-raw summary{width:fit-content;font-size:11px;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.dcnb-npc-note{margin:0;padding:10px 12px;border-radius:9px;border:1px dashed var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);font-size:11.5px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
+@media (max-width: 767px){
+  .dcnb-head{padding:12px 14px 10px}
+  .dcnb-body{padding:12px 14px 24px}
+  .dcnb-npcrow{grid-template-columns:minmax(0,1fr)}
+  .dcnb-kv{grid-template-columns:auto minmax(0,1fr)}
+}
+@media (pointer: coarse){
+  .dcnb-input,.dcnb-select{font-size:max(16px,1em)}
+}
 `
 
     // ---------------------------------------------------------------- helpers
@@ -254,24 +334,106 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       return node
     }
 
-    /** The API base follows the module's own origin, so a reverse proxy prefix keeps working. */
+    /**
+     * API base follows the page's own base URI so reverse-proxy prefix mounts,
+     * the Desktop shell (dsh-app://app/) and the normal root deployment all work.
+     * DSH sets <base href="./">; document.baseURI is the mount directory.
+     * An exact Fetch route /api/dsh-cnb.api is registered on Connection's shared
+     * `/api` channel; it handles authentication + Host/Origin fence for every carrier.
+     * Fall back to the legacy prefix /dsh-cnb/api if the exact route is unavailable
+     * (older host runtime or reverse proxy that doesn't forward the shared channel).
+     */
     function apiBase() {
+      if (typeof document !== 'undefined' && document.baseURI) {
+        try {
+          const base = new URL('api/dsh-cnb.api', document.baseURI)
+          return base.pathname
+        } catch {
+          // fall through
+        }
+      }
       return '/dsh-cnb/api'
     }
 
+    function legacyApiBase() {
+      if (typeof document !== 'undefined' && document.baseURI) {
+        try {
+          return new URL('dsh-cnb/api', document.baseURI).pathname
+        } catch {
+          // fall through
+        }
+      }
+      return '/dsh-cnb/api'
+    }
+
+    /** 把 op 请求发到 Connection 的 exact route：/api/dsh-cnb.api?op=<op>&... */
+    function exactApiUrl(op, input) {
+      let base = '/api/dsh-cnb.api'
+      try {
+        if (typeof document !== 'undefined' && document.baseURI) base = new URL('api/dsh-cnb.api', document.baseURI).pathname
+      } catch {}
+      const query = []
+      // Allow callers that embed a query in the op string (e.g. market.job?id=...).
+      const rawOp = String(op)
+      const qIndex = rawOp.indexOf('?')
+      const opName = qIndex >= 0 ? rawOp.slice(0, qIndex) : rawOp
+      const opQuery = qIndex >= 0 ? rawOp.slice(qIndex + 1) : ''
+      query.push(`op=${encodeURIComponent(opName)}`)
+      if (opQuery !== '') query.push(opQuery)
+      return `${base}?${query.join('&')}`
+    }
+
+    const AUTH_EXPIRED_EVENT = 'dcnb-auth-expired'
+
     async function callApi(op, input, method) {
-      const response = await fetch(`${apiBase()}/${op}`, {
-        method: method ?? (input === undefined ? 'GET' : 'POST'),
-        credentials: 'same-origin',
-        headers: input === undefined ? { accept: 'application/json' } : { accept: 'application/json', 'content-type': 'application/json' },
-        body: input === undefined ? undefined : JSON.stringify(input),
-      })
+      const useMethod = method ?? (input === undefined ? 'GET' : 'POST')
+      const send = async (url, asExact) => {
+        const opts = {
+          method: useMethod,
+          credentials: 'same-origin',
+          headers: input === undefined
+            ? { accept: 'application/json' }
+            : { accept: 'application/json', 'content-type': 'application/json' },
+          body: input === undefined ? undefined : JSON.stringify(input),
+        }
+        return fetch(asExact ? exactApiUrl(op, input) : `${url}/${encodeURIComponent(op)}`, opts)
+      }
+      let response
+      try {
+        response = await send(apiBase(), true)
+        // If the host predates the exact route it returns 404 or a non-JSON 404 page;
+        // retry once on the legacy prefix route.
+        if (response.status === 404 && apiBase() !== legacyApiBase()) {
+          response = await send(legacyApiBase(), false)
+        }
+      } catch (networkError) {
+        // Desktop / restricted origins may not allow the exact route; try legacy once.
+        if (apiBase() !== legacyApiBase()) {
+          try {
+            response = await send(legacyApiBase(), false)
+          } catch {
+            throw new Error(`接口不可达：${networkError?.message ?? networkError}`)
+          }
+        } else {
+          throw new Error(`接口不可达：${networkError?.message ?? networkError}`)
+        }
+      }
+      if (response.status === 401) {
+        try { window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT)) } catch {}
+        throw new Error('DSH 登录已过期：请重新打开 dsh web 启动时打印的带 token 地址，或在已登录设备的 Settings → Remote connection 生成登录链接')
+      }
+      if (response.status === 403) {
+        throw new Error('请求被拒绝：当前 Host 不受信任或来源校验失败，请检查反向代理是否保留 Host 并配置 --trusted-host')
+      }
+      if (response.status === 503) {
+        throw new Error('DSH 登录检查暂不可用，请稍后重试')
+      }
       const text = await response.text()
       let payload
       try {
         payload = text === '' ? {} : JSON.parse(text)
       } catch {
-        throw new Error(`接口返回非 JSON：${text.slice(0, 200)}`)
+        throw new Error(`接口返回非 JSON（HTTP ${response.status}）：${text.slice(0, 200)}`)
       }
       if (!payload.ok) throw new Error(payload.error ?? `HTTP ${response.status}`)
       if (['accounts.switch', 'accounts.remove', 'login.logout', 'login.importToken', 'cloud.provision', 'cloud.wire'].includes(op) ||
@@ -543,6 +705,102 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
     }
 
     // ------------------------------------------------------------------ hooks
+
+    /**
+     * 面板 UI 状态持久化 hook：通过 Host 的 ui.state.get / ui.state.set
+     * 存到 $DSH_HOME/dsh-cnb/ui-state.json（按账号分桶，不依赖浏览器
+     * localStorage —— 桌面端/无痕模式/换浏览器也能恢复）。退出再进入面板时
+     * 读回上次的当前页签、搜索词、筛选、表单草稿、选中的 NPC 任务。
+     */
+    const UI_STATE_DEFAULT = {
+      tab: 'account',
+      market: { query: '', tag: 'all', page: 1, selectedCode: '', org: '', repoName: '', cpus: '4', keepalive: '18h' },
+      npc: { repo: '', npcSlug: '', npcRole: '', prompt: '', selectedTaskId: '' },
+      repos: { query: '' },
+      envs: { repo: '' },
+    }
+
+    function mergeUiState(stored) {
+      const source = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
+      const out = { ...UI_STATE_DEFAULT }
+      for (const key of Object.keys(UI_STATE_DEFAULT)) {
+        if (key === 'tab') {
+          if (typeof source.tab === 'string' && source.tab !== '') out.tab = source.tab
+          continue
+        }
+        out[key] = {
+          ...UI_STATE_DEFAULT[key],
+          ...(source[key] && typeof source[key] === 'object' && !Array.isArray(source[key]) ? source[key] : {}),
+        }
+      }
+      return out
+    }
+
+    /**
+     * 读取持久化 UI 状态（组件内使用）。返回 `[ui, updateUi]`：
+     *  - 初始为默认值，异步 load 后合并；
+     *  - updateUi(section, patch) 合并局部字段并防抖写回 Host。
+     */
+    function useUiState() {
+      const [ui, setUi] = useState(() => mergeUiState(null))
+      const [loaded, setLoaded] = useState(false)
+      const loadedRef = useRef(false)
+      const pending = useRef({})
+      const timer = useRef(null)
+      useEffect(() => {
+        let alive = true
+        callApi('ui.state.get', {})
+          .then((data) => {
+            if (!alive) return
+            loadedRef.current = true
+            setUi((prev) => {
+              const merged = mergeUiState({ ...prev, ...(data?.state ?? {}) })
+              // 本地刚改但尚未落盘的字段优先于旧的服务端快照
+              for (const key of Object.keys(pending.current)) {
+                if (key === 'tab') merged.tab = pending.current.tab
+                else merged[key] = { ...(merged[key] ?? {}), ...pending.current[key] }
+              }
+              return merged
+            })
+            setLoaded(true)
+          })
+          .catch(() => { if (alive) { loadedRef.current = true; setLoaded(true) } })
+        return () => { alive = false }
+      }, [])
+      const flush = useCallback(() => {
+        timer.current = null
+        const patch = pending.current
+        pending.current = {}
+        if (Object.keys(patch).length === 0) return
+        void callApi('ui.state.set', { state: patch }).catch(() => {})
+      }, [])
+      const updateUi = useCallback((section, patch) => {
+        setUi((prev) => {
+          const next = section === 'tab'
+            ? { ...prev, tab: patch }
+            : { ...prev, [section]: { ...(prev[section] ?? {}), ...patch } }
+          pending.current[section] = section === 'tab' ? patch : { ...(pending.current[section] ?? {}), ...patch }
+          if (loadedRef.current) {
+            if (timer.current !== null) window.clearTimeout(timer.current)
+            timer.current = window.setTimeout(flush, 350)
+          }
+          return next
+        })
+      }, [flush])
+      // 首次加载完成后再把加载前积累的本地修改落盘
+      useEffect(() => {
+        if (!loaded || Object.keys(pending.current).length === 0) return
+        if (timer.current !== null) window.clearTimeout(timer.current)
+        timer.current = window.setTimeout(flush, 50)
+      }, [loaded, flush])
+      useEffect(() => () => {
+        if (timer.current !== null) window.clearTimeout(timer.current)
+        const patch = pending.current
+        pending.current = {}
+        if (Object.keys(patch).length > 0) void callApi('ui.state.set', { state: patch }).catch(() => {})
+      }, [])
+      return [ui, updateUi, loaded]
+    }
 
     function useApiState(loader, deps) {
       const [state, setState] = useState({ status: 'idle', data: null, error: null })
@@ -1792,8 +2050,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       )
     }
 
-    function ReposTab({ status }) {
-      const [query, setQuery] = useState('')
+    function ReposTab({ status, ui, updateUi }) {
+      const persisted = (ui && ui.repos) || {}
+      const [query, setQuery] = useState(typeof persisted.query === 'string' ? persisted.query : '')
+      const persistRepos = useCallback((patch) => { if (typeof updateUi === 'function') updateUi('repos', patch) }, [updateUi])
+      useEffect(() => { persistRepos({ query }) }, [query, persistRepos])
       const [draft, setDraft] = useState({ slug: '', name: '', visibility: 'private', description: '' })
       /** 「新建仓库」折叠面板是否展开。默认收起 —— 见顶部操作条的注释。 */
       const [creating, setCreating] = useState(false)
@@ -2567,8 +2828,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       return String(workspace?.sn ?? workspace?.pipeline_id ?? '')
     }
 
-    function EnvironmentsTab({ status }) {
-      const [repo, setRepo] = useState('')
+    function EnvironmentsTab({ status, ui, updateUi }) {
+      const persisted = (ui && ui.envs) || {}
+      const [repo, setRepo] = useState(typeof persisted.repo === 'string' ? persisted.repo : '')
+      const persistEnvs = useCallback((patch) => { if (typeof updateUi === 'function') updateUi('envs', patch) }, [updateUi])
+      useEffect(() => { persistEnvs({ repo }) }, [repo, persistEnvs])
       const [actionError, setActionError] = useState(null)
       const [actionNote, setActionNote] = useState(null)
       const [links, setLinks] = useState(null)
@@ -4290,27 +4554,199 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       return JSON.stringify(detail).slice(0, 200)
     }
 
+    // ------------------------------------------------------- NPC 回复的轻量 Markdown
+
     /**
-    /**
-     * NPC 标签页：把「哪个 NPC」和「哪个仓库的哪个 Issue」拼在一起派活。
-     *
-     * 为什么需要这个页面：CNB 的 NPC 触发入口是在 Issue/PR 里 `@` 它，
-     * 但那个交互对「批量派活」很不方便 —— 每派一次都要新建一条评论，
-     * Issue 时间线会被刷满。`npc/start` 接口能在**不回帖**的前提下触发，
-     * 所以这里做成两个下拉 + 一次点击。
+     * 把行内的 `code`、**粗体** 拆成文本与元素。
+     * 只认这两种最常见的行内语法，认不出就原样当文本，不做 HTML 注入。
      */
-    function NpcTab({ status }) {
+    function renderNpcInline(text) {
+      const source = String(text ?? '')
+      const out = []
+      const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*)/g
+      let last = 0
+      let match
+      let key = 0
+      while ((match = pattern.exec(source)) !== null) {
+        if (match.index > last) out.push(source.slice(last, match.index))
+        const token = match[0]
+        if (token.startsWith('`')) {
+          out.push(h('code', { key: `c${key += 1}`, className: 'dcnb-md-code' }, token.slice(1, -1)))
+        } else {
+          out.push(h('strong', { key: `b${key += 1}` }, token.slice(2, -2)))
+        }
+        last = match.index + token.length
+      }
+      if (last < source.length) out.push(source.slice(last))
+      return out
+    }
+
+    /**
+     * 把 NPC 的 Markdown 回复渲染成清晰的排版：标题、列表、代码块、粗体、行内代码、分隔线、引用。
+     * 只做保守的子集解析（覆盖 NPC 实际输出），其余原样作为段落文本。
+     */
+    function renderNpcMarkdown(markdown) {
+      const lines = String(markdown ?? '').replace(/\r\n?/g, '\n').split('\n')
+      const blocks = []
+      let paragraph = []
+      let list = null
+      let quote = []
+      const flushParagraph = () => {
+        if (paragraph.length > 0) {
+          blocks.push(h('p', { key: `p${blocks.length}`, className: 'dcnb-md-p' }, renderNpcInline(paragraph.join('\n'))))
+        }
+        paragraph = []
+      }
+      const flushList = () => {
+        if (list !== null && list.items.length > 0) {
+          blocks.push(h(list.ordered ? 'ol' : 'ul', { key: `l${blocks.length}`, className: 'dcnb-md-list' },
+            list.items.map((item, index) => h('li', { key: index }, renderNpcInline(item)))))
+        }
+        list = null
+      }
+      const flushQuote = () => {
+        if (quote.length > 0) {
+          blocks.push(h('blockquote', { key: `q${blocks.length}`, className: 'dcnb-md-quote' }, renderNpcInline(quote.join('\n'))))
+        }
+        quote = []
+      }
+      const flushAll = () => { flushParagraph(); flushList(); flushQuote() }
+
+      let i = 0
+      while (i < lines.length) {
+        const line = lines[i]
+        const trimmed = line.trim()
+        if (trimmed.startsWith('```')) {
+          flushAll()
+          const code = []
+          i += 1
+          while (i < lines.length && !lines[i].trim().startsWith('```')) {
+            code.push(lines[i])
+            i += 1
+          }
+          blocks.push(h('pre', { key: `pre${blocks.length}`, className: 'dcnb-md-pre' }, code.join('\n')))
+          i += 1
+          continue
+        }
+        if (trimmed === '') { flushAll(); i += 1; continue }
+        const heading = /^(#{1,4})\s+(.*)$/.exec(trimmed)
+        if (heading !== null) {
+          flushAll()
+          blocks.push(h(`h${Math.min(6, heading[1].length + 1)}`, {
+            key: `h${blocks.length}`, className: 'dcnb-md-head', 'data-level': String(heading[1].length),
+          }, renderNpcInline(heading[2])))
+          i += 1
+          continue
+        }
+        if (/^[-*_]{3,}$/.test(trimmed)) {
+          flushAll()
+          blocks.push(h('hr', { key: `hr${blocks.length}`, className: 'dcnb-md-hr' }))
+          i += 1
+          continue
+        }
+        // 单独一行、整行都是粗体的小标题（如 `**1. DSH 运行环境 + 入口地址管理**`）当作四级标题。
+        const boldHeading = /^\*\*([^*]+)\*\*$/.exec(trimmed)
+        if (boldHeading !== null && trimmed.length <= 40) {
+          flushAll()
+          blocks.push(h('h5', { key: `sh${blocks.length}`, className: 'dcnb-md-sub' }, renderNpcInline(boldHeading[1])))
+          i += 1
+          continue
+        }
+        const bullet = /^[-*+]\s+(.*)$/.exec(line)
+        const ordered = /^(\d+)[.)]\s+(.*)$/.exec(line)
+        if (bullet !== null || ordered !== null) {
+          flushParagraph(); flushQuote()
+          const isOrdered = ordered !== null
+          if (list === null || list.ordered !== isOrdered) { flushList(); list = { ordered: isOrdered, items: [] } }
+          list.items.push(isOrdered ? ordered[2] : bullet[1])
+          i += 1
+          continue
+        }
+        const quoted = /^>\s?(.*)$/.exec(line)
+        if (quoted !== null) {
+          flushParagraph(); flushList()
+          quote.push(quoted[1])
+          i += 1
+          continue
+        }
+        flushList(); flushQuote()
+        paragraph.push(trimmed)
+        i += 1
+      }
+      flushAll()
+      return blocks.length > 0 ? blocks : [h('p', { key: 'empty', className: 'dcnb-md-p' }, '')]
+    }
+
+    /** `HH:MM:SS`（来自日志）→ `HH:MM`；认不出返回空串。 */
+    function npcClock(at) {
+      const match = /^(\d{2}:\d{2})/.exec(String(at ?? ''))
+      return match === null ? '' : match[1]
+    }
+
+    /** 渲染一轮执行：轮次标题 + 该轮的动作（中文说明 + 可展开的命令原文）。 */
+    function renderNpcTurn(turn, options = {}) {
+      const { isLast = false, hasReply = false, live = false } = options
+      const lastProgress = turn.thinking.length > 0 ? turn.thinking[turn.thinking.length - 1] : null
+      const finalReplyTurn = isLast && hasReply
+      const stateText = finalReplyTurn
+        ? '最终回复'
+        : (turn.acts.length > 0
+          ? `${turn.acts.length} 个操作`
+          : (lastProgress?.text ?? (live ? '思考中…' : '思考完成')))
+      const head = h('div', { className: 'dcnb-turn-head' },
+        h('span', { className: 'dcnb-turn-no' }, `第 ${turn.turn} 轮`),
+        h('span', null, stateText),
+        npcClock(turn.at) !== '' ? h('span', { className: 'dcnb-turn-at' }, npcClock(turn.at)) : null)
+      const acts = turn.acts.length === 0
+        ? null
+        : h('div', { className: 'dcnb-turn-acts' },
+            turn.acts.map((message, actIndex) => {
+              const failedTag = message.ok === false
+                ? h('span', { className: 'dcnb-tag', 'data-tone': 'err', style: { marginLeft: 6 } }, `失败（退出码 ${message.code ?? '?'}）`)
+                : null
+              const command = typeof message.command === 'string' && message.command !== ''
+                ? h('details', { className: 'dcnb-act-cmd' },
+                    h('summary', null, '命令原文'),
+                    h('pre', null, message.command))
+                : null
+              return h('div', {
+                key: `a${actIndex}`, className: 'dcnb-act', 'data-ok': message.ok === false ? 'false' : undefined,
+              },
+              h('span', { className: 'dcnb-act-mark' }),
+              h('div', { className: 'dcnb-act-main' },
+                h('div', { className: 'dcnb-act-text' }, message.text, failedTag),
+                command))
+            }))
+      return h('div', {
+        key: `t${turn.turn}`, className: 'dcnb-turn', 'data-final': finalReplyTurn ? 'true' : undefined,
+      }, head, acts)
+    }
+
+    /**
+     * NPC 标签页：选择 NPC、仓库并直接填写任务要求派活（免密，不绑定 Issue）。
+     * 任务提交后由 Host 持久化记录，页面轮询任务状态、当前阶段与结果输出。
+     */
+    function NpcTab({ status, ui, updateUi }) {
+      const persisted = (ui && ui.npc) || {}
       const [npcs, setNpcs] = useState(null)
-      /**
-       * 角色的实测指标（tps / 价格倍率）。
-       *
-       * **来自后端**：内置快照里的数据，接口层拿不到实时值（npc-observability
-       * 需要 Reporter 权限，npc-statistics 在网页上也 404）。所以后端把它作为
-       * `roleStats` 一并返回，这里存下来给角色下拉与指标条用。
-       */
       const [roleStats, setRoleStats] = useState(null)
-      /** 实时搜索关键词；空 = 显示内置热门清单。 */
       const [npcQuery, setNpcQuery] = useState('')
+      const [repos, setRepos] = useState(null)
+      const [repo, setRepo] = useState(typeof persisted.repo === 'string' ? persisted.repo : '')
+      const [npcSlug, setNpcSlug] = useState(typeof persisted.npcSlug === 'string' ? persisted.npcSlug : '')
+      const [npcRole, setNpcRole] = useState(typeof persisted.npcRole === 'string' ? persisted.npcRole : '')
+      const [prompt, setPrompt] = useState(typeof persisted.prompt === 'string' ? persisted.prompt : '')
+      const [selectedTaskId, setSelectedTaskId] = useState(typeof persisted.selectedTaskId === 'string' ? persisted.selectedTaskId : '')
+      const [tasks, setTasks] = useState(null)
+      const [detail, setDetail] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [refreshing, setRefreshing] = useState(false)
+      const [error, setError] = useState(null)
+      const [note, setNote] = useState(null)
+
+      const updateNpc = useCallback((patch) => {
+        if (typeof updateUi === 'function') updateUi('npc', patch)
+      }, [updateUi])
 
       const searchNpcs = useCallback(async () => {
         try {
@@ -4321,20 +4757,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           setNpcs([])
         }
       }, [npcQuery])
-      const [repos, setRepos] = useState(null)
-      const [repo, setRepo] = useState('')
-      const [issues, setIssues] = useState(null)
-      const [issue, setIssue] = useState('')
-      /** 选中的 NPC 仓库；空＝未选。 */
-      const [npcSlug, setNpcSlug] = useState('')
-      /** 选中的角色（同一 NPC 可能有多个模型）。 */
-      const [npcRole, setNpcRole] = useState('')
-      const [prompt, setPrompt] = useState('')
-      const [busy, setBusy] = useState(false)
-      const [result, setResult] = useState(null)
-      const [error, setError] = useState(null)
 
-      /** 拉 NPC 角色清单与仓库清单。 */
       useEffect(() => {
         let alive = true
         void callApi('npc.search', {})
@@ -4350,248 +4773,469 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         return () => { alive = false }
       }, [])
 
-      /** 选了仓库就拉它的 Issue，只取未关闭的。 */
+      const loadTasks = useCallback(async (silent) => {
+        if (!silent) setRefreshing(true)
+        try {
+          const data = await callApi('npc.tasks', { ...(repo.trim() === '' ? {} : { repo: repo.trim() }), refresh: true })
+          const items = data.items ?? []
+          setTasks(items)
+          if (selectedTaskId !== '' && !items.some((item) => item.id === selectedTaskId)) {
+            // 保留选中的任务（可能已被过滤但记录仍在）；不强行覆盖用户选择
+          }
+          if (selectedTaskId === '' && items.length > 0) {
+            const next = items.find((item) => ['queued', 'running', 'unknown'].includes(item.status)) ?? items[0]
+            setSelectedTaskId(next.id)
+            updateNpc({ selectedTaskId: next.id })
+          }
+        } catch (loadError) {
+          if (!silent) setError(loadError.message)
+        } finally {
+          if (!silent) setRefreshing(false)
+        }
+      }, [repo, selectedTaskId, updateNpc])
+
+      useEffect(() => { void loadTasks(false) }, [repo])
+
+      const loadDetail = useCallback(async (id, silent) => {
+        if (typeof id !== 'string' || id === '') { setDetail(null); return }
+        try {
+          const data = await callApi('npc.progress', { id })
+          setDetail(data)
+        } catch (progressError) {
+          if (!silent) setError(progressError.message)
+        }
+      }, [])
+
+      useEffect(() => { void loadDetail(selectedTaskId, false) }, [selectedTaskId, loadDetail])
+
+      // 自动轮询：有非终态任务时 2.5 秒刷新一次任务列表与当前详情；页面隐藏时暂停。
       useEffect(() => {
-        if (repo === '') { setIssues(null); setIssue(''); return undefined }
-        let alive = true
-        setIssues(null)
-        void callApi('repos.issues', { repo, state: 'open', pageSize: 30 })
-          .then((data) => { if (alive) setIssues(data.items ?? []) })
-          .catch(() => { if (alive) setIssues([]) })
-        return () => { alive = false }
-      }, [repo])
+        const active = (tasks ?? []).some((item) => ['queued', 'running', 'unknown'].includes(item.status))
+        if (!active) return undefined
+        const timer = window.setInterval(() => {
+          if (typeof document !== 'undefined' && document.hidden) return
+          void loadTasks(true)
+          if (selectedTaskId !== '') void loadDetail(selectedTaskId, true)
+        }, 2500)
+        return () => window.clearInterval(timer)
+      }, [tasks, selectedTaskId, loadTasks, loadDetail])
+
+      const selectTask = useCallback((id) => {
+        setSelectedTaskId(id)
+        updateNpc({ selectedTaskId: id })
+        void loadDetail(id, false)
+      }, [updateNpc, loadDetail])
 
       const dispatch = useCallback(async () => {
-        setBusy(true); setError(null); setResult(null)
+        setBusy(true); setError(null); setNote(null)
         try {
-          const chosen = (issues ?? []).find((item) => String(item.number ?? item.id) === String(issue))
-          /**
-           * 触发文本必须是 `@group/repo(角色名)` 这种带仓库的写法 ——
-           * 裸 `@名字` 对很多 NPC 不成立，而带路径的写法对所有角色都有效。
-           */
-          const mention = npcRole === '' ? `@${npcSlug}` : `@${npcSlug}(${npcRole})`
           const started = await callApi('npc.dispatch', {
-            repo, npc: mention,
-            ...(issue === '' ? {} : { issue, issueTitle: chosen?.title }),
-            ...(prompt.trim() === '' ? {} : { prompt: prompt.trim() }),
+            repo,
+            npcSlug,
+            npcRole,
+            prompt: prompt.trim(),
           })
-          setResult(started)
+          const id = started.id ?? started.task?.id ?? null
+          if (id !== null) {
+            setSelectedTaskId(id)
+            updateNpc({ selectedTaskId: id })
+          }
+          setNote(`已派发 NPC 任务${started.sn ? `（构建号 ${started.sn}）` : ''}，正在跟踪进度…`)
+          await loadTasks(false)
+          if (id !== null) await loadDetail(id, false)
         } catch (dispatchError) {
           setError(dispatchError.message)
         } finally {
           setBusy(false)
         }
-      }, [repo, npcSlug, npcRole, issue, prompt, issues])
+      }, [repo, npcSlug, npcRole, prompt, loadTasks, loadDetail, updateNpc])
+
+      const cancelTask = useCallback(async (id) => {
+        setError(null)
+        try {
+          await callApi('npc.cancel', { id })
+          setNote('已请求取消任务')
+          await loadTasks(false)
+          await loadDetail(id, false)
+        } catch (cancelError) {
+          setError(cancelError.message)
+        }
+      }, [loadTasks, loadDetail])
+
+      const removeTask = useCallback(async (id) => {
+        setError(null)
+        try {
+          await callApi('npc.remove', { id })
+          if (selectedTaskId === id) {
+            setSelectedTaskId('')
+            updateNpc({ selectedTaskId: '' })
+            setDetail(null)
+          }
+          await loadTasks(false)
+        } catch (removeError) {
+          setError(removeError.message)
+        }
+      }, [selectedTaskId, updateNpc, loadTasks])
 
       if (!status?.loggedIn) return h(Banner, { tone: 'error' }, '请先在「账号」页扫码登录 CNB')
+
+      const selectedNpc = (npcs ?? []).find((entry) => String(entry.slug ?? entry.name) === npcSlug) ?? null
+      const roles = selectedNpc?.roles ?? []
+      const repoOptions = (repos ?? []).map((item) => ({ value: item.slug ?? item.name, label: item.slug ?? item.name }))
+      const statusLabel = (value) => ({
+        queued: '排队中', running: '执行中', succeeded: '已完成', failed: '失败', canceled: '已取消', unknown: '状态未知',
+      })[value] ?? value
+      const statusTone = (value) => ({
+        queued: 'warn', running: 'warn', succeeded: 'ok', failed: 'err', canceled: 'warn', unknown: 'warn',
+      })[value] ?? 'warn'
+      const stageLabel = (value) => ({
+        pending: '等待', running: '执行中', success: '成功', error: '失败', canceled: '已取消', skipped: '跳过',
+      })[value] ?? value
+      const npcStageName = (stage) => {
+        if (!stage) return ''
+        const id = String(stage.id ?? '').toLowerCase()
+        const name = String(stage.name ?? '')
+        if (id === 'prepare') return '准备运行环境'
+        if (id === 'stage-0' || /^stage-\d+$/.test(id) || /npc/i.test(name)) return 'NPC 执行任务'
+        if (id === 'beforeend') return '收尾处理'
+        if (id === 'debugdetection') return '调试检测'
+        if (id === 'end') return '结束清理'
+        return name || stage.id || '执行中'
+      }
+      const npcLastMessage = (item) => {
+        const messages = Array.isArray(item?.result?.messages) ? item.result.messages : []
+        for (let i = messages.length - 1; i >= 0; i -= 1) {
+          const message = messages[i]
+          if (message && message.kind !== 'reply' && typeof message.text === 'string' && message.text.trim() !== '') {
+            return message.text.trim()
+          }
+        }
+        return ''
+      }
+      const npcWhen = (iso) => {
+        if (typeof iso !== 'string' || iso === '') return ''
+        const date = new Date(iso)
+        if (Number.isNaN(date.getTime())) return ''
+        return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+      }
+      /**
+       * 把扁平的中文进度消息按轮次重新分组，渲染成「开始 → 第 N 轮（动作）→ …」的过程。
+       * 没有轮次的消息（NPC 已启动等）放进启动行。
+       */
+      const npcFlow = (messages) => {
+        const start = []
+        const turns = []
+        for (const message of messages) {
+          if (!message || typeof message.text !== 'string' || message.text.trim() === '') continue
+          const turnNo = Number(message.turn)
+          if (!Number.isFinite(turnNo) || turnNo <= 0) { start.push(message); continue }
+          let bucket = turns.find((item) => item.turn === turnNo)
+          if (bucket === undefined) {
+            bucket = { turn: turnNo, at: '', acts: [], thinking: [] }
+            turns.push(bucket)
+          }
+          if (bucket.at === '' && typeof message.at === 'string') bucket.at = message.at
+          if (message.kind === 'tool') bucket.acts.push(message)
+          else bucket.thinking.push(message)
+        }
+        turns.sort((a, b) => a.turn - b.turn)
+        return { start, turns }
+      }
+      /** 列表项上的「最新进度」：优先最后一条动作（中文动作说明），否则最后一条进度。 */
+      const npcListHint = (item) => {
+        const messages = Array.isArray(item?.result?.messages) ? item.result.messages : []
+        for (let i = messages.length - 1; i >= 0; i -= 1) {
+          const message = messages[i]
+          if (message && message.kind === 'tool' && typeof message.text === 'string' && message.text.trim() !== '') return message.text.trim()
+        }
+        return npcLastMessage(item)
+      }
+      const npcCommandCount = (item) => {
+        const commands = item?.result?.commands
+        if (Array.isArray(commands) && commands.length > 0) return commands.length
+        const messages = Array.isArray(item?.result?.messages) ? item.result.messages : []
+        return messages.filter((message) => message && message.kind === 'tool').length
+      }
+      const npcTurnCount = (item) => {
+        const turns = Number(item?.result?.turns)
+        if (Number.isFinite(turns) && turns > 0) return Math.floor(turns)
+        const messages = Array.isArray(item?.result?.messages) ? item.result.messages : []
+        const set = new Set(messages.map((message) => Number(message?.turn)).filter((value) => Number.isFinite(value) && value > 0))
+        return set.size
+      }
+      const activeDetail = detail ?? (tasks ?? []).find((item) => item.id === selectedTaskId) ?? null
+      const activePercent = typeof activeDetail?.percent === 'number' ? Math.max(0, Math.min(100, activeDetail.percent)) : 0
+      const progressTone = activeDetail?.status === 'failed' ? 'err' : (activeDetail?.status === 'succeeded' ? undefined : 'warn')
+      const activeResult = activeDetail?.result ?? {}
+      const activeMessages = Array.isArray(activeResult.messages)
+        ? activeResult.messages.filter((message) => message && message.kind !== 'reply')
+        : []
+      const activeReply = typeof activeResult.reply === 'string' && activeResult.reply.trim() !== '' ? activeResult.reply : null
+      const activeDraft = !activeReply && typeof activeResult.draft === 'string' && activeResult.draft.trim() !== '' ? activeResult.draft : null
+      const activeReplyNote = typeof activeResult.replyNote === 'string' && activeResult.replyNote.trim() !== '' ? activeResult.replyNote : null
+      const activeFlow = npcFlow(activeMessages)
+      const activeTurnCount = npcTurnCount(activeDetail)
+      const activeCommandCount = npcCommandCount(activeDetail)
+      const activeDurationMs = (() => {
+        const stages = Array.isArray(activeDetail?.stages) ? activeDetail.stages : []
+        const sum = stages.reduce((total, stage) => total + (typeof stage?.durationMs === 'number' && stage.durationMs > 0 ? stage.durationMs : 0), 0)
+        if (sum > 0) return sum
+        const start = Date.parse(activeDetail?.createdAt ?? '')
+        const end = Date.parse(activeDetail?.finishedAt ?? '')
+        if (Number.isFinite(start) && Number.isFinite(end) && end >= start) return end - start
+        return null
+      })()
+      const activeHeadline = (typeof activeDetail?.prompt === 'string' && activeDetail.prompt.trim() !== '')
+        ? activeDetail.prompt.trim()
+        : (activeDetail?.title || activeDetail?.npc || activeDetail?.id || '')
+      const activeIsLive = ['queued', 'running', 'unknown'].includes(activeDetail?.status)
 
       return h(
         React.Fragment,
         null,
         error === null ? null : h(Banner, null, error),
+        note === null ? null : h(Banner, { tone: 'ok' }, note),
 
         h(
           Card,
-          { title: '派 NPC 干活' },
+          { title: '派 NPC 干活（免密，不依赖 Issue）' },
           h(
             'p',
             { className: 'dcnb-muted', style: { margin: '0 0 12px', lineHeight: 1.7, fontSize: 11.5 } },
-            '选一个 NPC，再选仓库和 Issue，它会在后台跑 —— ',
-            h('strong', null, '不会在 Issue 里回帖'),
-            '，只在流水线里干活。完成后按下面写的「要求」交付。',
+            '选一个 NPC、选仓库并写下要求，它在后台运行。页面会实时展示',
+            h('strong', null, '执行进度'),
+            '与',
+            h('strong', null, '结果输出'),
+            '，不再需要创建或绑定 Issue。',
           ),
-
-          /**
-           * 表单分三段，**每段一行两块**，而不是六块挤进自适应网格。
-           *
-           * 原来的 grid 是 `minmax(150px,1fr)` 自动铺列 —— 六个字段宽窄不一，
-           * 在宽屏上会排成 5 列 + 1 个孤零零的换行项，看着很乱。
-           * 现在按语义分组，每行固定两列：
-           *
-           *   第一段  NPC：仓库 + 角色（选谁）
-           *   第二段  目标：仓库 + Issue（对谁做）
-           *   第三段  搜索：放在最后，它是「找不到时才用」的兜底
-           *
-           * 每段之间用间距分隔，不再是散落的六块。
-           */
-          /**
-           * 角色列表：**每个模型一行**，直接铺开，不做两级下拉。
-           *
-           * 早先是「选 NPC → 再选角色」的两级下拉，问题是要点两次才能看到一个
-           * 角色长什么样，而且下拉收起后看不到速度/倍率。截图那种列表才是对的：
-           * 一屏看全 12 个模型，每行带 tps / 倍率 / 免费标记 / 运行次数。
-           */
-          /**
-           * NPC 选择器。
-           *
-           * 之前把表单改成列表布局时，这一块被误删了 —— 结果页面只剩角色列表，
-           * 而列表要依赖「已选的 NPC」才有内容，于是整页空白。
-           */
-          h('div', { className: 'dcnb-npcrow', style: { marginBottom: 12 } },
-            h('label', { className: 'dcnb-npclabel' }, 'NPC',
-              h(ComboBox, {
-                value: npcSlug,
-                onChange: (next) => {
-                  setNpcSlug(next)
-                  /* 换 NPC 时把角色重置成它的第一个，避免保留上一个的选中项。 */
-                  const found = (npcs ?? []).find((entry) => String(entry.slug ?? entry.name) === next)
-                  setNpcRole(found?.roles?.[0] ?? '')
-                },
-                placeholder: npcs === null ? '读取中…' : (npcs.length === 0 ? '没有可用的 NPC' : '选择 NPC'),
-                options: (npcs ?? []).map((entry) => {
-                  const slug = String(entry.slug ?? entry.name ?? '')
-                  return {
-                    value: slug,
-                    label: slug,
-                    hint: [
-                      entry.built > 0 ? `${entry.built} 次运行` : null,
-                      Array.isArray(entry.roles) && entry.roles.length > 0 ? `${entry.roles.length} 个角色` : null,
-                    ].filter(Boolean).join(' · ') || undefined,
-                  }
-                }),
-                emptyLabel: '没有可用的 NPC',
-              })),
-            h('label', { className: 'dcnb-npclabel' }, '当前选择',
-              h('span', { className: 'dcnb-npcstatic' },
-                npcSlug === '' ? '未选' : (npcRole === '' ? npcSlug : `${npcSlug} / ${npcRole}`))),
-          ),
-
-          h('div', { style: { marginBottom: 12 } },
-            (() => {
-              /** 选中 NPC 的角色 + 指标。 */
-              const found = (npcs ?? []).find((entry) => String(entry.slug ?? entry.name) === npcSlug)
-              const roles = found?.roles ?? []
-              if (npcSlug === '') {
-                return h('div', { className: 'dcnb-muted', style: { fontSize: 11.5, padding: '8px 0' } }, '先在上面选一个 NPC')
-              }
-              if (roles.length === 0) {
-                return h('div', { className: 'dcnb-muted', style: { fontSize: 11.5, padding: '8px 0' } }, '这个 NPC 没有列出角色')
-              }
-              return h(
-                'div',
-                { className: 'dcnb-npclist' },
-                roles.map((role) => {
-                  const stat = roleStats?.[role] ?? found?.roleStats?.[role] ?? {}
-                  const on = role === npcRole
-                  return h(
-                    'button',
-                    {
-                      key: role,
-                      type: 'button',
-                      className: 'dcnb-npcitem',
-                      'data-on': on ? 'true' : 'false',
-                      onClick: () => setNpcRole(role),
-                    },
-                    /* 左：角色名 + 免费/VIP 标记 */
-                    h('span', { className: 'dcnb-npcname' },
-                      role,
-                      /**
-                       * 不再标「免费」—— 实测每个模型都会扣 credit，
-                       * 短请求测得 0 是精度截断。真实值放在右侧指标里。
-                       * 这里只留「未测」，提醒哪些模型还没量过成本。
-                       */
-                      stat.credit === undefined || stat.credit === null
-                        ? h('span', { className: 'dcnb-npcbadge', 'data-kind': 'unmeasured' }, '未测')
-                        : null,
-                      stat.vip === true ? h('span', { className: 'dcnb-npcbadge', 'data-kind': 'vip' }, 'VIP') : null,
-                    ),
-                    /* 右：指标 */
-                    h('span', { className: 'dcnb-npcstats' },
-                      stat.tps === null || stat.tps === undefined ? null : h('span', { className: 'dcnb-npcstat', 'data-kind': 'tps' }, `${stat.tps} tps`),
-
-                      /**
-                       * 单次调用的实测扣费。比「免费/收费」这种二值标记更有用 ——
-                       * 用户能直接看出「跑一次有多贵」，再决定派不派活。
-                       */
-                      stat.credit === undefined || stat.credit === null
-                        ? null
-                        : h('span', { className: 'dcnb-npcstat', 'data-kind': 'credit' }, `${stat.credit} credit/次`),
-                      stat.runs === undefined ? null : h('span', { className: 'dcnb-npcstat' }, `${stat.runs}`),
-                    ),
-                  )
-                }),
-              )
-            })(),
-          ),
-
-          /* ── 第二段：对谁做 ── */
-          h('div', { className: 'dcnb-npcrow', style: { marginBottom: 12 } },
-            h('label', { className: 'dcnb-npclabel' }, '仓库',
-              h(ComboBox, {
-                value: repo,
-                onChange: setRepo,
-                placeholder: repos === null ? '读取中…' : '选择仓库',
-                options: (repos ?? []).map((entry) => ({ value: entry.path ?? entry.slug, label: entry.path ?? entry.slug })),
-                emptyLabel: '没有可用的仓库',
-              })),
-            h('label', { className: 'dcnb-npclabel' }, 'Issue',
-              h(ComboBox, {
-                value: issue,
-                onChange: setIssue,
-                placeholder: repo === '' ? '先选仓库' : (issues === null ? '读取中…' : (issues.length === 0 ? '没有未关闭的 Issue' : '可选')),
-                options: (issues ?? []).map((entry) => ({
-                  value: String(entry.number ?? entry.id),
-                  label: `#${entry.number ?? entry.id} ${entry.title ?? ''}`.slice(0, 48),
+          h(
+            'div',
+            { className: 'dcnb-npcgrid' },
+            h(
+              'div',
+              { className: 'dcnb-npcrow' },
+              h('label', { className: 'dcnb-npclabel' }, 'NPC',
+                h(ComboBox, {
+                  value: npcSlug,
+                  onChange: (next) => {
+                    setNpcSlug(next)
+                    setNpcRole('')
+                    updateNpc({ npcSlug: next, npcRole: '' })
+                    const found = (npcs ?? []).find((entry) => String(entry.slug ?? entry.name) === next)
+                    setRoleStats(found?.roleStats ?? roleStats)
+                  },
+                  placeholder: npcs === null ? '读取中…' : (npcs.length === 0 ? '没有可用的 NPC' : '选择 NPC'),
+                  options: (npcs ?? []).map((entry) => ({
+                    value: String(entry.slug ?? entry.name),
+                    label: String(entry.slug ?? entry.name),
+                    hint: entry.slogan ?? '',
+                  })),
                 })),
-                emptyLabel: '没有未关闭的 Issue',
-              })),
+              h('label', { className: 'dcnb-npclabel' }, '角色（可选）',
+                h(ComboBox, {
+                  value: npcRole,
+                  onChange: (next) => { setNpcRole(next); updateNpc({ npcRole: next }) },
+                  disabled: roles.length === 0,
+                  placeholder: roles.length === 0 ? '该 NPC 无角色细分' : '默认角色',
+                  options: roles.map((role) => {
+                    const stat = roleStats?.[role] ?? selectedNpc?.roleStats?.[role] ?? null
+                    return {
+                      value: role,
+                      label: role,
+                      hint: stat ? `${stat.tps ?? '—'} tps · ${stat.credit ?? '—'} credit/次${stat.vip ? ' · VIP' : ''}` : '',
+                    }
+                  }),
+                })),
+            ),
+            h(
+              'div',
+              { className: 'dcnb-npcrow' },
+              h('label', { className: 'dcnb-npclabel' }, '仓库',
+                h(ComboBox, {
+                  value: repo,
+                  onChange: (next) => { setRepo(next); updateNpc({ repo: next }) },
+                  placeholder: repos === null ? '读取中…' : (repos.length === 0 ? '没有可用仓库' : '选择仓库'),
+                  options: repoOptions,
+                })),
+              h('label', { className: 'dcnb-npclabel' }, '找不到？搜其他 NPC',
+                h('input', {
+                  className: 'dcnb-input',
+                  placeholder: '输入关键词搜 NPC，回车或点搜索',
+                  value: npcQuery,
+                  onChange: (event) => setNpcQuery(event.target.value),
+                  onKeyDown: (event) => { if (event.key === 'Enter') void searchNpcs() },
+                  style: { width: '100%' },
+                }),
+                h('button', { className: 'dcnb-btn', type: 'button', onClick: () => void searchNpcs() }, '搜索')),
+            ),
           ),
-
-          /* ── 第三段：兜底搜索 ── */
-          h('div', { style: { marginBottom: 12 } },
-            h('label', { className: 'dcnb-npclabel' }, '找不到？搜其他 NPC',
-              h('input', {
-                className: 'dcnb-input',
-                placeholder: '输入关键词后回车（留空＝回到热门清单）',
-                value: npcQuery,
-                onChange: (event) => setNpcQuery(event.target.value),
-                onKeyDown: (event) => { if (event.key === 'Enter') void searchNpcs() },
-              })),
-          ),
-
-          h('label', { className: 'dcnb-npclabel', style: { marginBottom: 10 } }, '额外要求',
-            h('input', {
+          h('label', { className: 'dcnb-npclabel', style: { marginBottom: 10 } }, '任务要求',
+            h('textarea', {
               className: 'dcnb-input',
-              placeholder: '可选：例如「只改文档」「修完加测试」',
+              rows: 4,
+              placeholder: '描述要 NPC 完成的事情，例如：修复登录页的 XSS 并补充单元测试',
               value: prompt,
-              onChange: (event) => setPrompt(event.target.value),
+              onChange: (event) => { setPrompt(event.target.value); updateNpc({ prompt: event.target.value }) },
+              style: { width: '100%', resize: 'vertical' },
             })),
-
           h(
             'div',
             { className: 'dcnb-row' },
-            h(
-              'button',
-              {
-                className: 'dcnb-btn',
-                'data-tone': 'blue',
-                // 至少要选 NPC + 仓库，且要有「Issue」或「要求」之一，否则 NPC 不知道干啥。
-                disabled: busy || npcSlug === '' || repo === '' || (issue === '' && prompt.trim() === ''),
-                onClick: () => void dispatch(),
-              },
-              busy ? '派发中…' : '派发任务',
-            ),
+            h('button', {
+              className: 'dcnb-btn',
+              'data-tone': 'blue',
+              disabled: busy || npcSlug === '' || repo === '' || prompt.trim() === '',
+              onClick: () => void dispatch(),
+            }, busy ? '派发中…' : '派发任务'),
             h('span', { className: 'dcnb-spacer' }),
-            h('span', { className: 'dcnb-muted', style: { fontSize: 11 } },
-              '需要「Issue」或「要求」至少填一个，否则 NPC 不知道要做什么'),
+            h('span', { className: 'dcnb-muted', style: { fontSize: 11 } }, '免密直派 · 自动跟踪进度与结果'),
           ),
         ),
 
-        result === null
+        h(
+          Card,
+          {
+            title: `NPC 任务（${tasks === null ? '…' : tasks.length}）`,
+            extra: h('button', {
+              className: 'dcnb-btn',
+              disabled: refreshing,
+              onClick: () => {
+                void loadTasks(false)
+                if (selectedTaskId !== '') void loadDetail(selectedTaskId, false)
+              },
+            }, refreshing ? '刷新中…' : '刷新列表'),
+          },
+          tasks !== null && tasks.length === 0
+            ? h('div', { className: 'dcnb-empty' }, '还没有 NPC 任务；在上方选择 NPC、仓库并填写要求后派发。')
+            : tasks === null
+              ? h(Spinner, { label: '正在读取 NPC 任务…' })
+              : h('div', { className: 'dcnb-task-list' },
+                  tasks.map((item) => {
+                    const percent = typeof item.percent === 'number' ? Math.max(0, Math.min(100, item.percent)) : 0
+                    const tone = item.status === 'failed' ? 'err' : (item.status === 'succeeded' ? undefined : 'warn')
+                    const hint = npcListHint(item)
+                    const headline = (typeof item.prompt === 'string' && item.prompt.trim() !== '')
+                      ? item.prompt.trim()
+                      : (item.title || item.npc || item.id)
+                    const metaParts = [item.repo]
+                    if (item.npc && item.npc !== headline) metaParts.push(item.npc)
+                    if (item.currentStage) metaParts.push(`当前阶段：${npcStageName(item.currentStage)}`)
+                    if (item.sn) metaParts.push(item.sn)
+                    return h('button', {
+                      key: item.id,
+                      type: 'button',
+                      className: 'dcnb-task',
+                      'data-selected': item.id === selectedTaskId ? 'true' : 'false',
+                      onClick: () => selectTask(item.id),
+                    },
+                    h('div', { className: 'dcnb-task-head' },
+                      h('span', { className: 'dcnb-tag', 'data-tone': statusTone(item.status) }, statusLabel(item.status)),
+                      h('span', { className: 'dcnb-task-title', title: headline }, headline),
+                      h('span', { className: 'dcnb-muted', style: { fontSize: 10.5 } }, `${percent}%`),
+                    ),
+                    h('div', { className: 'dcnb-progress' }, h('span', { 'data-tone': tone, style: { width: `${percent}%` } })),
+                    h('div', { className: 'dcnb-task-meta' }, metaParts.join(' · ')),
+                    hint === ''
+                      ? null
+                      : h('div', { className: 'dcnb-task-last' }, '最新进度：', h('b', null, hint)),
+                    )
+                  }),
+                ),
+        ),
+
+        activeDetail === null
           ? null
           : h(
               Card,
-              { title: '已派发' },
-              h('div', { className: 'dcnb-kv' },
-                h('dt', null, 'NPC'), h('dd', { className: 'dcnb-mono' }, result.npc),
-                h('dt', null, '仓库'), h('dd', { className: 'dcnb-mono' }, result.repo),
-                h('dt', null, 'Issue'), h('dd', { className: 'dcnb-mono' }, result.issue === null ? '（无，按描述执行）' : `#${result.issue}`),
-                h('dt', null, '构建号'), h('dd', { className: 'dcnb-mono' }, result.sn ?? '—'),
+              {
+                title: '进度与结果',
+                extra: h('div', { className: 'dcnb-row', style: { gap: 6 } },
+                  ['queued', 'running', 'unknown'].includes(activeDetail.status)
+                    ? h('button', { className: 'dcnb-btn', onClick: () => void cancelTask(activeDetail.id) }, '取消任务')
+                    : null,
+                  h('button', { className: 'dcnb-btn', onClick: () => void removeTask(activeDetail.id) }, '移除记录')),
+              },
+              h('div', { className: 'dcnb-npcd-head' },
+                h('div', { className: 'dcnb-npcd-title' }, activeHeadline),
+                h('span', { className: 'dcnb-tag', 'data-tone': statusTone(activeDetail.status) }, statusLabel(activeDetail.status)),
               ),
-              result.buildUrl === null
+              h('div', { className: 'dcnb-npcd-sub' },
+                h('span', null, activeDetail.repo || '—'),
+                activeDetail.npc ? h('code', null, activeDetail.npc) : null,
+                activeDetail.sn ? h('code', null, activeDetail.sn) : null,
+                npcWhen(activeDetail.createdAt) !== '' ? h('span', null, `开始于 ${npcWhen(activeDetail.createdAt)}`) : null,
+              ),
+              activeDetail.error
+                ? h('div', { style: { marginTop: 10 } }, h(Banner, { tone: 'error' }, activeDetail.error))
+                : null,
+              h('div', { className: 'dcnb-npcd-stats' },
+                activeTurnCount > 0 ? h('span', { className: 'dcnb-stat' }, h('b', null, String(activeTurnCount)), ' 轮') : null,
+                activeCommandCount > 0 ? h('span', { className: 'dcnb-stat' }, h('b', null, String(activeCommandCount)), ' 个操作') : null,
+                activeDurationMs !== null
+                  ? h('span', { className: 'dcnb-stat' }, h('b', null, formatDuration(activeDurationMs)), activeIsLive ? ' 已用时' : ' 用时')
+                  : null,
+                h('span', { className: 'dcnb-stat' }, '进度 ', h('b', null, `${activePercent}%`)),
+              ),
+              h('div', { className: 'dcnb-progress', style: { marginBottom: 8 } },
+                h('span', { 'data-tone': progressTone, style: { width: `${activePercent}%` } })),
+              (activeDetail.stages ?? []).length === 0
                 ? null
-                : h('p', { style: { margin: '8px 0 0' } },
-                    h('a', { className: 'dcnb-link', href: result.buildUrl, target: '_blank', rel: 'noreferrer' }, '打开流水线日志 ↗')),
+                : h('div', { className: 'dcnb-steps' },
+                    activeDetail.stages.map((stage) => h('span', {
+                      key: stage.id, className: 'dcnb-step-chip', 'data-state': stage.state, title: stage.name || stage.id,
+                    },
+                      h('i'),
+                      h('span', null, npcStageName(stage)),
+                      typeof stage.durationMs === 'number' && stage.durationMs > 0 ? h('em', null, formatDuration(stage.durationMs)) : null,
+                    ))),
+              h('div', { className: 'dcnb-npc-heading' }, '执行过程',
+                h('span', { className: 'dcnb-muted' }, activeFlow.turns.length === 0
+                  ? 'NPC 正在做什么'
+                  : `${activeFlow.turns.length} 轮 · ${activeCommandCount} 个操作，按时间顺序`)),
+              activeMessages.length === 0
+                ? h('div', { className: 'dcnb-npc-note' },
+                    activeIsLive
+                      ? `任务正在${activeDetail.currentStage ? npcStageName(activeDetail.currentStage) : '执行'}，NPC 还没开始输出动作消息。`
+                      : '没有解析到 NPC 的动作消息，可展开下方「原始日志」查看完整执行记录。')
+                : h('div', { className: 'dcnb-flow' },
+                    activeFlow.start.map((message, index) => h('div', { key: `s${index}`, className: 'dcnb-flow-start' },
+                      h('i'),
+                      h('span', null, message.text),
+                      npcClock(message.at) !== '' ? h('span', { className: 'dcnb-turn-at' }, npcClock(message.at)) : null)),
+                    activeFlow.turns.map((turn, turnIndex) => renderNpcTurn(turn, {
+                      isLast: turnIndex === activeFlow.turns.length - 1,
+                      hasReply: activeReply !== null || activeDraft !== null,
+                      live: activeIsLive,
+                    }))),
+              h('div', { className: 'dcnb-npc-heading' }, '结果回复',
+                h('span', { className: 'dcnb-muted' }, 'NPC 的最终回答')),
+              activeReply !== null
+                ? h('div', { className: 'dcnb-reply-card' }, h('div', { className: 'dcnb-npc-reply' }, renderNpcMarkdown(activeReply)))
+                : activeDraft !== null
+                  ? h(React.Fragment, null,
+                      h('div', { className: 'dcnb-reply-card', 'data-tone': 'draft' }, h('div', { className: 'dcnb-npc-reply' }, renderNpcMarkdown(activeDraft))),
+                      h('p', { className: 'dcnb-npc-note', style: { marginTop: 8 } }, 'NPC 正在输出回复，任务结束后会替换成完整回答。'))
+                  : h('p', { className: 'dcnb-npc-note' },
+                      activeReplyNote
+                        ?? (activeIsLive
+                          ? 'NPC 正在执行任务，结束后会在这里显示它的最终回复。'
+                          : (activeDetail.status === 'failed'
+                            ? '任务失败，没有最终回复；请查看下方错误信息或原始日志。'
+                            : (activeDetail.status === 'canceled'
+                              ? '任务已取消，没有最终回复。'
+                              : '任务已完成，但没有拿到 NPC 的最终回复；可刷新重试或查看原始日志。')))),
+              activeDetail.result?.output
+                ? h('details', { style: { marginTop: 10 } },
+                    h('summary', { className: 'dcnb-muted', style: { fontSize: 11, cursor: 'pointer' } }, '查看原始日志（阶段日志尾部）'),
+                    h('pre', { className: 'dcnb-output', style: { marginTop: 6 } }, activeDetail.result.output))
+                : null,
+              activeDetail.result?.pr
+                ? h('p', { className: 'dcnb-muted', style: { fontSize: 11.5 } }, `关联 PR：#${activeDetail.result.pr.iid ?? '?'}（${activeDetail.result.pr.state ?? 'unknown'}）`)
+                : null,
+              activeDetail.buildUrl
+                ? h('p', { style: { margin: '8px 0 0' } },
+                    h('a', { className: 'dcnb-link', href: activeDetail.buildUrl, target: '_blank', rel: 'noreferrer' }, '打开流水线日志 ↗'))
+                : null,
             ),
       )
     }
@@ -4972,12 +5616,22 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
      * 云原生启动 → 读日志拿地址」这条链路，共用的是同一份登录态与同一个
      * CNB 客户端 —— 所以不需要用户再登录一次、也不会有第二个令牌。
      */
-    function MarketTab({ status }) {
-      const [query, setQuery] = useState('')
-      const [tag, setTag] = useState('all')
-      const [page, setPage] = useState(1)
+    function MarketTab({ status, ui, updateUi }) {
+      const persisted = (ui && ui.market) || {}
+      const [query, setQuery] = useState(typeof persisted.query === 'string' ? persisted.query : '')
+      const [tag, setTag] = useState(typeof persisted.tag === 'string' && persisted.tag !== '' ? persisted.tag : 'all')
+      const [page, setPage] = useState(typeof persisted.page === 'number' && persisted.page > 0 ? persisted.page : 1)
+      const persistMarket = useCallback((patch) => { if (typeof updateUi === 'function') updateUi('market', patch) }, [updateUi])
+      useEffect(() => { persistMarket({ query, tag, page }) }, [query, tag, page, persistMarket])
       const [listState, setListState] = useState({ status: 'loading', data: null, error: null })
-      const [selected, setSelected] = useState(null)
+      const [selected, setSelected] = useState(() => (
+        typeof persisted.selectedCode === 'string' && persisted.selectedCode !== ''
+          ? { code: persisted.selectedCode, name: persisted.selectedCode, icon: '', description: '' }
+          : null
+      ))
+      useEffect(() => {
+        if (typeof updateUi === 'function') updateUi('market', { selectedCode: selected?.code ?? '' })
+      }, [selected?.code, updateUi])
       const detailRequest = useRef(0)
       /**
        * 图标加载失败的 code 集合。
@@ -4989,9 +5643,20 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [detail, setDetail] = useState(null)
       const [detailError, setDetailError] = useState(null)
       const [envInputs, setEnvInputs] = useState({})
-      const [org, setOrg] = useState('')
-      const [repoName, setRepoName] = useState('')
-      const [cpus, setCpus] = useState('4')
+      const [org, setOrg] = useState(typeof persisted.org === 'string' ? persisted.org : '')
+      /**
+       * 组织下拉：与「一键接入模型到 dsh」同一套数据源（`cloud.orgs`）。
+       *
+       *   · 读到清单 → 渲染 `<select>`，默认选中第一个（后台「不给 org 就用账号第一个」
+       *     的行为一致，显示的与实际用的不会打架）；
+       *   · 读不到/为空 → 退回输入框并说明原因，不挡住部署。
+       * 另留「手动输入其他组织…」选项，方便给清单之外的组织建仓。
+       */
+      const [orgs, setOrgs] = useState(null)
+      const [orgsError, setOrgsError] = useState(null)
+      const [orgManual, setOrgManual] = useState(false)
+      const [repoName, setRepoName] = useState(typeof persisted.repoName === 'string' ? persisted.repoName : '')
+      const [cpus, setCpus] = useState(typeof persisted.cpus === 'string' && persisted.cpus !== '' ? persisted.cpus : '4')
       /**
        * 可选档位来自 Host（`market.cpus`），不在这里写死。
        *
@@ -5001,7 +5666,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
        * 面板只渲染下拉框 —— 两边各写一份迟早会漂。
        */
       const [cpuChoices, setCpuChoices] = useState(CPU_CHOICES_FALLBACK)
-      const [keepalive, setKeepalive] = useState('18h')
+      const [keepalive, setKeepalive] = useState(typeof persisted.keepalive === 'string' && persisted.keepalive !== '' ? persisted.keepalive : '18h')
       const [previewOpen, setPreviewOpen] = useState(false)
       const [preview, setPreview] = useState(null)
       const [busy, setBusy] = useState(false)
@@ -5010,6 +5675,9 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [result, setResult] = useState(null)
       const [book, setBook] = useState(null)
       const [refreshing, setRefreshing] = useState(null)
+      useEffect(() => {
+        if (typeof updateUi === 'function') updateUi('market', { org, repoName, cpus, keepalive })
+      }, [org, repoName, cpus, keepalive, updateUi])
 
       const [library, setLibrary] = useState(false)
       const [memory, setMemory] = useState(null)
@@ -5059,6 +5727,22 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         return () => window.clearTimeout(timer)
       }, [loadList, query, tag, page])
 
+      // 恢复上次选中的模板详情（退出再进入界面时保持同一选中项）
+      useEffect(() => {
+        const code = typeof persisted.selectedCode === 'string' ? persisted.selectedCode : ''
+        if (code === '' || selected !== null) return undefined
+        let alive = true
+        void callApi('market.detail', { code })
+          .then((detailData) => {
+            if (!alive) return
+            setSelected({ code: detailData.code, name: detailData.name, icon: detailData.icon ?? '', description: detailData.description ?? '' })
+            setDetail(detailData)
+            setDetailError(null)
+          })
+          .catch(() => {})
+        return () => { alive = false }
+      }, [persisted.selectedCode])
+
       useEffect(() => { void loadBook() }, [loadBook])
 
       /**
@@ -5079,6 +5763,30 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           .catch(() => { /* 保留 CPU_CHOICES_FALLBACK，不把 UI 打成读取中 */ })
         return () => { alive = false }
       }, [])
+
+      /**
+       * 拉一次可选组织（与「一键接入模型到 dsh」共用 op，不另起接口）。
+       *
+       * 自动选中第一个但不覆盖用户已选的值；读取失败时退回手填输入框。
+       */
+      const loadOrgs = useCallback(async () => {
+        try {
+          const found = await callApi('cloud.orgs', {})
+          const items = Array.isArray(found?.items) ? found.items : []
+          setOrgs(items)
+          setOrgsError(found?.ok === false ? (found.reason ?? '读取组织列表失败') : null)
+          setOrg((current) => {
+            const chosen = current.trim()
+            if (chosen === '') return items.length > 0 ? items[0].slug : ''
+            if (items.length > 0 && !items.some((item) => item.slug === chosen)) return items[0].slug
+            return current
+          })
+        } catch (failure) {
+          setOrgs([])
+          setOrgsError(failure.message)
+        }
+      }, [])
+      useEffect(() => { void loadOrgs() }, [loadOrgs])
 
       /**
        * 档位的最终来源：详情自带的 > Host 校正过的 > 内置兜底。
@@ -5172,6 +5880,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           if (outcome.ready && outcome.harvest?.serviceOnly) setNote('容器已运行。该服务没有网页入口，请在云环境内连接。')
           else if (!outcome.ready) setError(outcome.harvest?.reason ?? '未确认部署结果，请查看构建日志。')
           else if (outcome.failures?.length) setError('网页已响应，部分容器未能启动。请检查构建日志。')
+          else if (outcome.dsh?.url) setNote('DSH Agent 已部署，免 token 登录链接已生成')
           else setNote(`已部署：${outcome.urls?.[0] ?? outcome.repo}`)
           await loadBook()
         } catch (deployError) {
@@ -5189,9 +5898,20 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         try {
           const found = await callApiJob('market.refresh', { repo: row.repo, ...(row.sn === undefined || row.sn === null ? {} : { sn: row.sn }), waitMs: 20000 })
           setResult((previous) => previous?.repo === row.repo
-            ? { ...previous, ready: found.ok, urls: found.urls ?? [], harvest: found }
+            ? {
+                ...previous,
+                ready: found.ok,
+                urls: found.urls ?? [],
+                harvest: found,
+                ...(found.dsh && typeof found.dsh === 'object'
+                  ? { dsh: { ...(previous.dsh ?? {}), ...found.dsh } }
+                  : {}),
+              }
             : previous)
-          if (found.ok) setNote(`${row.repo}：${found.serviceOnly ? '容器已运行，无网页入口' : found.urls[0]}`)
+          if (found.ok) {
+            if (found.dsh && typeof found.dsh === 'object') setNote('DSH Agent 地址已刷新')
+            else setNote(`${row.repo}：${found.serviceOnly ? '容器已运行，无网页入口' : found.urls[0]}`)
+          }
           else setError(`${row.repo}：${found.reason}`)
           await loadBook()
         } catch (refreshError) {
@@ -5212,6 +5932,9 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const tags = listState.data?.tags ?? []
       const total = listState.data?.total ?? 0
       const pages = listState.data?.pages ?? 1
+      const dshDetail = detail !== null && detail.dsh === true
+      const dshMeta = dshDetail && detail.dshMeta && typeof detail.dshMeta === 'object' ? detail.dshMeta : {}
+      const dshModels = Array.isArray(dshMeta.models) ? dshMeta.models : []
 
       return h(
         React.Fragment,
@@ -5249,7 +5972,18 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               { key: 'all', className: 'dcnb-chip', 'data-active': tag === 'all', onClick: () => { setTag('all'); setPage(1) } },
               '全部',
             ),
-            tags.slice(0, 28).map((entry) =>
+            /**
+             * 「Agent」「CNB」是 Host 置顶的合成分类（Agent 跨标签聚合智能体模板，
+             * CNB 是探索页源码仓库）；其余标签按模板数排序。
+             * 原来把分类条硬截到前 28 个，置顶之外靠后的「AI 助手 / AI-Agent」会被截掉，
+             * 所以这里给置顶分类留位置：先取置顶的两项，再补其余，总数仍控制在 28 以内。
+             */
+            (() => {
+              const pinnedNames = ['Agent', 'CNB']
+              const pinned = pinnedNames.map((name) => tags.find((entry) => entry.tag === name)).filter(Boolean)
+              const rest = tags.filter((entry) => !pinnedNames.includes(entry.tag))
+              return [...pinned, ...rest].slice(0, 28)
+            })().map((entry) =>
               h(
                 'button',
                 {
@@ -5305,7 +6039,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                       h(
                         'div',
                         { className: 'dcnb-tpl-foot' },
-                        h('span', { className: 'dcnb-tag' }, `${row.services} 个服务`),
+                        h('span', { className: 'dcnb-tag' }, row.dsh === true ? 'DSH · 10 模型' : `${row.services} 个服务`),
+                        row.agent === true ? h('span', { className: 'dcnb-tag', 'data-tone': 'ok', title: '属于 Agent 分类：智能体 / AI 助手 / Agent 框架' }, 'Agent') : null,
                         row.networkRestriction
                           ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn', title: row.networkRestriction }, '需要公网 UDP')
                           : row.ports.slice(0, 2).map((port) => h('span', { key: port.port, className: 'dcnb-tag' }, `:${port.port}`)),
@@ -5368,6 +6103,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                   ? null
                   : (() => {
                       const code = String(selected.code)
+                      // 内置 DSH Agent 没有 Zeabur 上游模板页，不渲染无效外链。
+                      if (detail.dsh === true) return null
                       if (/^(RT|DK|CO|LS|TN)-/.test(code)) return null
                       return h('a', { className: 'dcnb-link', href: `https://zeabur.com/zh-CN/templates/${selected.code}`, target: '_blank', rel: 'noreferrer' }, '模板来源 ↗')
                     })(),
@@ -5394,6 +6131,53 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                     React.Fragment,
                     null,
                     h('p', { className: 'dcnb-muted', style: { margin: '0 0 10px', lineHeight: 1.6 } }, detail.description),
+                    dshDetail
+                      ? h(
+                          'div',
+                          {
+                            style: {
+                              marginBottom: 12,
+                              padding: 10,
+                              borderRadius: 8,
+                              border: '1px solid var(--dsw-alias-border-l1)',
+                              lineHeight: 1.7,
+                              fontSize: 12,
+                            },
+                          },
+                          h('div', { style: { fontWeight: 600, marginBottom: 4 } }, '已预配置 DSH Agent（无需再填模型配置）'),
+                          h('div', { className: 'dcnb-muted' }, '· CNB 网关 127.0.0.1:8794：模型请求在云环境内经 CNB AI 网关转发'),
+                          h('div', { className: 'dcnb-muted' }, '· 令牌来自平台注入的 CNB_TOKEN，不落盘，也不写进仓库配置'),
+                          h('div', { className: 'dcnb-muted' }, `· ${dshModels.length || 10} 个模型各自带推理档位，图片输入开启`),
+                          h('div', { className: 'dcnb-muted' }, `· 默认 ${dshMeta.defaultModel ?? 'deepseek-v4.1-flash'} / ${dshMeta.defaultEffort ?? 'max'}`),
+                          h('div', { className: 'dcnb-muted' }, '· 部署完成后直接给出免 token 链接，点开即可使用'),
+                        )
+                      : null,
+                    dshDetail
+                      ? h(
+                          'div',
+                          { style: { marginBottom: 12 } },
+                          h('div', { className: 'dcnb-muted', style: { fontSize: 12, marginBottom: 6 } }, `内置模型（${dshModels.length || 10} 个）：id: 推理档位`),
+                          h(
+                            'div',
+                            { className: 'dcnb-tags' },
+                            dshModels.map((model) => {
+                              const efforts = Array.isArray(model.efforts) ? model.efforts : []
+                              const meta = [
+                                model.name ?? model.id,
+                                Number.isFinite(model.contextWindow) ? `上下文 ${model.contextWindow}` : null,
+                                Number.isFinite(model.maxTokens) ? `输出 ${model.maxTokens}` : null,
+                                model.vision === true ? '支持图片输入' : null,
+                              ].filter(Boolean).join(' · ')
+                              return h(
+                                'span',
+                                { key: model.id, className: 'dcnb-tag', title: meta },
+                                `${model.id}: ${efforts.length > 0 ? efforts.join('/') : '默认'}`,
+                                model.vision === true ? h('span', { style: { marginLeft: 5, opacity: 0.75 } }, '图片') : null,
+                              )
+                            }),
+                          ),
+                        )
+                      : null,
                     detail.kind === 'template' ? h('div', { className: 'dcnb-row', style: { marginBottom: 8 } },
                       h('span', { className: 'dcnb-muted', style: { fontSize: 12 } },
                         seenIssues.size ? `曾记录 ${seenIssues.size} 类故障` : '可为当前模板补充处理经验'),
@@ -5436,8 +6220,45 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                       ),
                     ),
                     h('div', { className: 'dcnb-grid', style: { marginBottom: 10 } },
-                      h('label', { className: 'dcnb-muted' }, '组织（留空＝账号第一个）', h('br'),
-                        h('input', { className: 'dcnb-input', value: org, onChange: (event) => setOrg(event.target.value), placeholder: 'your-org', style: { width: '100%' } })),
+                      /**
+                       * 组织：下拉选择（与「一键接入模型」同一套三态）。
+                       *
+                       * 读到清单时给出 <select>（含「手动输入其他组织…」出口）；
+                       * 读取中/读不到时退回输入框，不挡部署。
+                       */
+                      h('label', { className: 'dcnb-muted' }, orgs === null
+                        ? '组织（读取中…）'
+                        : '组织', h('br'),
+                        orgs === null
+                          ? h('select', { className: 'dcnb-select', disabled: true, style: { width: '100%' } },
+                              h('option', null, '读取组织中…'))
+                          : Array.isArray(orgs) && orgs.length > 0 && !orgManual
+                            ? h('select', {
+                                className: 'dcnb-select',
+                                value: org,
+                                onChange: (event) => {
+                                  if (event.target.value === '__manual__') { setOrgManual(true); setOrg(''); return }
+                                  setOrg(event.target.value)
+                                },
+                                style: { width: '100%' },
+                              },
+                                ...orgs.map((item) => h('option', { key: item.slug, value: item.slug },
+                                  `${item.slug}${item.role === null || item.role === undefined ? '' : `（${item.role}）`}`)),
+                                h('option', { value: '__manual__' }, '手动输入其他组织…'),
+                              )
+                            : h('input', {
+                                className: 'dcnb-input',
+                                value: org,
+                                onChange: (event) => setOrg(event.target.value),
+                                placeholder: 'your-org',
+                                style: { width: '100%' },
+                              }),
+                        orgsError === null
+                          ? null
+                          : h('span', { className: 'dcnb-muted', style: { fontSize: 11, display: 'block', marginTop: 4 } },
+                              `读取组织列表失败（${orgsError}），已退回手动填写。`,
+                              h('span', { onClick: () => { setOrgs(null); setOrgsError(null); setOrgManual(false); void loadOrgs() }, style: { marginLeft: 6, cursor: 'pointer', textDecoration: 'underline' } }, '重试'),
+                            )),
                       h('label', { className: 'dcnb-muted' }, '仓库名（留空＝按模板名自动）', h('br'),
                         h('input', { className: 'dcnb-input', value: repoName, onChange: (event) => setRepoName(event.target.value), placeholder: 'tpl-…', style: { width: '100%' } })),
                       h('label', { className: 'dcnb-muted' }, 'CPU 核数（内存＝2×）', h('br'),
@@ -5570,7 +6391,9 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                             ? '仅克隆（需 GPU，不启动）'
                             : detail.kind === 'template' && !detail.deployable
                               ? '暂不可部署'
-                              : detail.plan?.serviceOnly ? '仅部署服务' : '一键部署',
+                              : detail.dsh === true
+                                ? '一键部署 DSH'
+                                : detail.plan?.serviceOnly ? '仅部署服务' : '一键部署',
                       ),
                       detail.kind === 'template'
                         ? h('button', { className: 'dcnb-btn', disabled: busy, onClick: () => void showPlan() }, '预览 .cnb.yml')
@@ -5581,9 +6404,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                         { className: 'dcnb-muted', style: { fontSize: 11 } },
                         detail.kind === 'cnb-repo'
                           ? '克隆到你自己的组织，几秒到几十秒，不占开发核时'
-                          : !detail.deployable ? '可预览配置，未使用构建或开发额度'
-                            : detail.plan?.serviceOnly ? '建仓库 → 写配置 → 起云环境 → 检查容器'
-                              : '建仓库 → 写配置 → 起云环境 → 采集预览地址，约 1–4 分钟',
+                          : detail.dsh === true
+                            ? '建仓库 → 写配置 → 起云环境 → 安装 DSH → 采集免 token 链接，约 2–5 分钟'
+                            : !detail.deployable ? '可预览配置，未使用构建或开发额度'
+                              : detail.plan?.serviceOnly ? '建仓库 → 写配置 → 起云环境 → 检查容器'
+                                : '建仓库 → 写配置 → 起云环境 → 采集预览地址，约 1–4 分钟',
                       ),
                     ),
                     previewOpen && preview !== null
@@ -5708,10 +6533,41 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                                 h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } }, '打开站点会进安装向导。数据库 Host 一定要填容器名（例如 PostgreSQL），不要填 localhost。'),
                               )
                             : null,
+                          result.dsh != null && typeof result.dsh === 'object'
+                            ? (result.dsh.url
+                                ? h(
+                                    'div',
+                                    {
+                                      style: {
+                                        marginTop: 10,
+                                        padding: 10,
+                                        borderRadius: 8,
+                                        border: '1px solid var(--dsw-alias-state-success-primary)',
+                                      },
+                                    },
+                                    h('div', { style: { fontWeight: 600, marginBottom: 6 } }, 'DSH Web 已就绪（免 token 直接打开）'),
+                                    h(
+                                      'div',
+                                      { className: 'dcnb-row' },
+                                      h('a', { className: 'dcnb-btn', 'data-tone': 'primary', href: result.dsh.url, target: '_blank', rel: 'noreferrer' }, '打开 DSH Web'),
+                                      h(CopyButton, { text: result.dsh.url }),
+                                    ),
+                                    h(
+                                      'div',
+                                      { className: 'dcnb-muted', style: { marginTop: 6, fontSize: 11.5 } },
+                                      `已预配置 ${(result.dsh.models ?? []).length || 10} 个模型 · 默认 ${result.dsh.defaultModel ?? 'deepseek-v4.1-flash'} / ${result.dsh.defaultEffort ?? 'max'}`,
+                                    ),
+                                    result.dsh.baseUrl
+                                      ? h('div', { className: 'dcnb-muted dcnb-mono', style: { marginTop: 4, fontSize: 10.5 } }, `入口 ${result.dsh.baseUrl}`)
+                                      : null,
+                                  )
+                                : h(Banner, { tone: 'warn' },
+                                    'DSH Agent 已部署，但暂时还没采集到免 token 登录链接：请稍后点「刷新地址」，或查看构建日志确认 DSH 安装是否完成。'))
+                            : null,
                           result.ready || result.buildLogUrl ? h(
                                 'div',
                                 { style: { marginTop: 10 } },
-                                !result.ready || (result.urls ?? []).length === 0
+                                result.dsh?.url || !result.ready || (result.urls ?? []).length === 0
                                   ? null
                                   : h(
                                       'div',
@@ -5749,8 +6605,13 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               : h(
                   'div',
                   { className: 'dcnb-list' },
-                  book.items.map((row) =>
-                    h(
+                  book.items.map((row) => {
+                    const dshUrl = typeof row.dsh === 'object' && row.dsh !== null && typeof row.dsh.url === 'string' && row.dsh.url !== ''
+                      ? row.dsh.url
+                      : null
+                    // 部署记录里 row.urls 含带 token 的 DSH 链接；已用「打开 DSH Web」单独展示时不再重复。
+                    const otherUrls = (row.urls ?? []).filter((url) => url !== dshUrl)
+                    return h(
                       'div',
                       { key: row.repo, className: 'dcnb-item' },
                       h(
@@ -5760,18 +6621,31 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                           'div',
                           { className: 'dcnb-title' },
                           row.template,
+                          row.dsh === true || (row.dsh !== null && typeof row.dsh === 'object')
+                            ? h('span', { className: 'dcnb-tag', 'data-tone': 'ok' }, 'DSH')
+                            : null,
                           h('span', { className: 'dcnb-tag' }, row.repo),
                           row.environment === null
                             ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn' }, '环境未运行')
                             : h('span', { className: 'dcnb-tag', 'data-tone': 'ok' }, row.environment.status),
                         ),
-                        (row.urls ?? []).length === 0
-                          ? h('div', { className: 'dcnb-muted', style: { fontSize: 11.5 } }, row.previewReason ?? (row.plan?.serviceOnly ? '仅提供网络服务，无网页入口' : '还没有采集到预览地址'))
-                          : h(
+                        dshUrl
+                          ? h(
+                              'div',
+                              { className: 'dcnb-row', style: { marginTop: 6 } },
+                              h('a', { className: 'dcnb-btn', 'data-tone': 'primary', href: dshUrl, target: '_blank', rel: 'noreferrer' }, '打开 DSH Web'),
+                              h(CopyButton, { text: dshUrl }),
+                            )
+                          : null,
+                        otherUrls.length > 0
+                          ? h(
                               'div',
                               { className: 'dcnb-list', style: { marginTop: 6 } },
-                              row.urls.map((url) => h('a', { key: url, className: 'dcnb-link dcnb-mono', href: url, target: '_blank', rel: 'noreferrer' }, url)),
-                            ),
+                              otherUrls.map((url) => h('a', { key: url, className: 'dcnb-link dcnb-mono', href: url, target: '_blank', rel: 'noreferrer' }, url)),
+                            )
+                          : dshUrl
+                            ? null
+                            : h('div', { className: 'dcnb-muted', style: { fontSize: 11.5 } }, row.previewReason ?? (row.plan?.serviceOnly ? '仅提供网络服务，无网页入口' : '还没有采集到预览地址')),
                         row.environment?.sn === row.sn && row.environment ? h(RepairSummary, { harvest: row.harvest }) : null,
                         h('div', { className: 'dcnb-muted', style: { fontSize: 11, marginTop: 4 } }, `记录于 ${new Date(row.at).toLocaleString()}`),
                       ),
@@ -5781,8 +6655,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                         h('button', { className: 'dcnb-btn', disabled: refreshing === row.repo, onClick: () => void refreshOne(row) }, refreshing === row.repo ? '采集中…' : row.plan?.serviceOnly ? '查看状态' : '刷新地址'),
                         h('a', { className: 'dcnb-btn', href: `${status.plugin?.webOrigin ?? 'https://cnb.cool'}/${row.repo}`, target: '_blank', rel: 'noreferrer' }, '仓库'),
                       ),
-                    ),
-                  ),
+                    )
+                  }),
                 ),
           book?.file === undefined || book?.file === null
             ? null
@@ -5841,7 +6715,9 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
     ]
 
     function Panel() {
-      const [tab, setTab] = useState('account')
+      const [ui, updateUi] = useUiState()
+      const tab = TABS.some(([id]) => id === ui.tab) ? ui.tab : 'account'
+      const setTab = useCallback((id) => updateUi('tab', id), [updateUi])
       const status = useApiState(() => callApi('status'), [])
       /**
        * 切换账号后重挂载当前页签的依据。
@@ -5852,6 +6728,13 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
        */
       const accountKey = status.data?.account?.accountId ?? status.data?.user?.username ?? 'anonymous'
       const current = TABS.find((row) => row[0] === tab) ?? TABS[0]
+      useEffect(() => {
+        const onExpired = () => {
+          try { status.reload() } catch {}
+        }
+        window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
+        return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
+      }, [status.reload])
 
       return h(
         'div',
@@ -5916,12 +6799,12 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             tab === 'account'
               ? h(AccountTab, { status: status.data, onRefresh: status.reload })
               : null,
-            tab === 'repos' ? h(ReposTab, { status: status.data }) : null,
-            tab === 'envs' ? h(EnvironmentsTab, { status: status.data }) : null,
-            tab === 'market' ? h(MarketTab, { status: status.data }) : null,
+            tab === 'repos' ? h(ReposTab, { status: status.data, ui, updateUi }) : null,
+            tab === 'envs' ? h(EnvironmentsTab, { status: status.data, ui, updateUi }) : null,
+            tab === 'market' ? h(MarketTab, { status: status.data, ui, updateUi }) : null,
             tab === 'usage' ? h(UsageTab, { status: status.data }) : null,
             tab === 'cloud' ? h(CloudGatewayTab, { status: status.data }) : null,
-            tab === 'npc' ? h(NpcTab, { status: status.data }) : null,
+            tab === 'npc' ? h(NpcTab, { status: status.data, ui, updateUi }) : null,
             tab === 'keepalive' ? h(KeepaliveTab, { status: status.data }) : null,
           ),
         ),

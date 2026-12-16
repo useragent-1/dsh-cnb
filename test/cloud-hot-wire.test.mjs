@@ -445,11 +445,11 @@ function harness(options = {}) {
     const result = await api.runOperation('cloud.wire', input)
     assert.deepEqual(result.models, ['hy4-flash'])
     assert.equal(result.defaultModel.model, 'hy4-flash')
-    assert.deepEqual(api.cloudGatewayState().models, ['hy4-flash'])
+    assert.deepEqual((await api.cloudGatewayState()).models, ['hy4-flash'])
     assert.doesNotMatch(readFileSync(patchFile, 'utf8'), /hy4flash/)
     const harvest = await api.runOperation('cloud.harvest', { repo: input.repo, sn: 'test', waitMs: 1000 })
     assert.deepEqual(harvest.models, ['custom-model'])
-    assert.deepEqual(api.cloudGatewayState().models, ['custom-model'])
+    assert.deepEqual((await api.cloudGatewayState()).models, ['custom-model'])
   } finally {
     globalThis.fetch = originalFetch
   }

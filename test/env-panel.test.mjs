@@ -102,7 +102,14 @@ assert.ok(typeof factory === 'function', 'client.js must register a factory')
 const TABS = {
   ...React,
   useState(initial) {
-    if (initial === 'account') return ['envs', () => {}]
+    // `useUiState` 的初始值是 lazy 函数，求值后带 `tab` 字段 —— 把它掰到「开发环境」页。
+    if (typeof initial === 'function') {
+      const value = initial()
+      if (value !== null && typeof value === 'object' && 'tab' in value) {
+        return [{ ...value, tab: 'envs' }, () => {}]
+      }
+      return [value, () => {}]
+    }
     return React.useState(initial)
   },
 }
@@ -134,7 +141,8 @@ const rendered = nodes.join(' | ')
 
 // --- 2. 全选与手动清理按钮都在这页 ----------------------------------
 {
-  assert.ok(rendered.includes('全选（2）'), 'select-all counts only the selectable ones')
+  assert.ok(rendered.includes('全选'), 'a select-all button exists')
+  assert.ok(rendered.includes('可勾选 2 条'), 'the selectable count excludes running environments')
   assert.ok(rendered.includes('预览旧记录'), 'a preview button exists')
   assert.ok(rendered.includes('清理已结束的'), 'and a real cleanup button')
 }

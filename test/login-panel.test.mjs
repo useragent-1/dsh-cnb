@@ -20,18 +20,20 @@ const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   assert.ok(base.length > 0, 'the base button rule must exist')
   assert.ok(!/background:var\(--dsw-alias-bg-layer-[12]\)/.test(base),
     'bg-layer-2 resolves to #fff in the light theme, which is why buttons looked blank')
-  assert.match(base, /background:var\(--dsw-alias-interactive-bg-hover\)/,
-    'the resting fill must be a tinted surface')
-  // A tone variant must exist for both a primary and a destructive action.
-  assert.match(source, /\.dcnb-btn\[data-tone=primary\]\{[^}]*button-info-fill/, 'primary uses the brand fill')
+  assert.match(base, /background:(transparent|var\(--dsw-alias-interactive-bg-hover\))/,
+    'the resting fill is either transparent or a tinted surface — never white')
+  // Hover must supply a tinted fill so buttons never read as empty space.
+  assert.match(source, /\.dcnb-btn:hover\{[^}]*background:var\(--dsw-alias-interactive-bg-hover\)/, 'hover has a tinted fill')
+  // Primary is emphasised typographically; danger is tinted, not outlined white.
+  assert.match(source, /\.dcnb-btn\[data-tone=primary\]\{[^}]*font-weight:500/, 'primary is emphasised')
   assert.match(source, /\.dcnb-btn\[data-tone=danger\]\{[^}]*state-error-primary/, 'danger is tinted, not outlined white')
 }
 
 // --- case 2: hover, active and focus are all defined ------------------------
 {
-  assert.match(source, /\.dcnb-btn:hover\{[^}]*interactive-bg-hover-accent/)
+  assert.match(source, /\.dcnb-btn:hover\{[^}]*interactive-bg-hover/)
   assert.match(source, /\.dcnb-btn:active\{[^}]*interactive-bg-active/)
-  assert.match(source, /\.dcnb-btn:focus-visible\{[^}]*outline/, 'a keyboard user needs a visible focus ring')
+  assert.match(source, /\.dcnb-btn:focus-visible\{[^}]*box-shadow/, 'a keyboard user needs a visible focus ring')
 }
 
 // --- case 3: the login surface is centred ----------------------------------

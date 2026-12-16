@@ -1,7 +1,7 @@
 /**
  * 可选模型清单（MODEL_CHOICES）的完整性 —— 它是「模型接入」面板唯一的数据源。
  *
- * ## 这份清单凭什么是这 9 个
+ * ## 这份清单凭什么是这 10 个
  *
  * 每个 id 都实测过（2026-11-28，api.cnb.cool/-/ai-ide/v2）：发流式请求确认能出字、
  * 看响应的 `model` 字段是否与请求同名、再问「你是什么模型」交叉核对厂商。
@@ -9,7 +9,10 @@
  * 实测剔除的：
  *   · `hy4std` —— 请求过去永远返回 `model: hy4`（连测 3 次），是别名不是独立模型；
  *   · `hy4free` —— 上游答 MODEL_NOT_IN_LIST，这个名字不存在；
- *   · `glm-5.3-flashx` / `glm-5.4` / `glm-5.3` —— VIP 档，当前账号用不了。
+ *   · `glm-5.4` / `glm-5.3` —— VIP 档，当前账号用不了。
+ *
+ * `glm-5.3-flashx` 后来在部分组织开放（MODEL_NOT_AVAILABLE_FOR_ORG 只在个别组织报），
+ * 所以重新列为可选，rate 为 null（面板未单列）。
  *
  * 这个套件钉住的就是这些结论，防止有人把别名或 VIP 又加回来。
  */
@@ -41,10 +44,10 @@ import { MODEL_CHOICES } from '../lib/model-catalog.js'
   assert.ok(ids.includes('hy4-flash'), 'hy4-flash 是独立模型，应当在')
 }
 
-// --- 3. VIP 档必须剔除 ----------------------------------------------
+// --- 3. VIP 档必须剔除（`glm-5.3-flashx` 已在部分组织开放，不在此列）----
 {
   const ids = MODEL_CHOICES.map((entry) => entry.id)
-  for (const vip of ['glm-5.3-flashx', 'glm-5.4', 'glm-5.3']) {
+  for (const vip of ['glm-5.4', 'glm-5.3']) {
     assert.ok(!ids.includes(vip), `${vip} 是 VIP 档，当前账号用不了，必须剔除`)
   }
 }
@@ -77,4 +80,4 @@ import { MODEL_CHOICES } from '../lib/model-catalog.js'
   assert.equal(new Set(ids).size, ids.length, '模型 id 不能重复')
 }
 
-console.log('model choices OK · 9 个独立模型、无别名无 VIP、倍率格式正确')
+console.log('model choices OK · 10 个独立模型、无别名无 VIP、倍率格式正确')

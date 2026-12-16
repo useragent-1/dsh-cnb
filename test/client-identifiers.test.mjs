@@ -78,9 +78,12 @@ console.log('client-identifiers OK · no component or constant is used before it
 // 这里把 `setXxx` 也纳入检查：每个都必须在同一文件里有 `const [xxx, setXxx]`。
 {
   const setters = new Set([...source.matchAll(/\b(set[A-Z][A-Za-z0-9_]*)\s*\(/g)].map((m) => m[1]))
-  const declaredSetters = new Set(
-    [...source.matchAll(/const\s*\[\s*[A-Za-z_$][\w$]*\s*,\s*(set[A-Z][A-Za-z0-9_]*)\s*\]/g)].map((m) => m[1]),
-  )
+  const declaredSetters = new Set([
+    // 常见的 `const [x, setX] = useState(...)`。
+    ...[...source.matchAll(/const\s*\[\s*[A-Za-z_$][\w$]*\s*,\s*(set[A-Z][A-Za-z0-9_]*)\s*\]/g)].map((m) => m[1]),
+    // 由 useCallback 包装的 setter（例如 `const setTab = useCallback(...)`），也是合法声明。
+    ...[...source.matchAll(/\b(?:const|let|var)\s+(set[A-Z][A-Za-z0-9_]*)\s*=/g)].map((m) => m[1]),
+  ])
   /**
    * 排除同名但不是 state setter 的全局/内置方法：
    *   setTimeout / setInterval —— 全局定时器

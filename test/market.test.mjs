@@ -1,7 +1,15 @@
 /** Offline checks only. Never start Docker, query a registry or call CNB. */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
+
+// 这台机器可能真的跑着 dsh 并配了云网关：那会让 apply() 的巡检去连 CNB。
+// 隔离 DSH_HOME，保证本套件真的离线。
+process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'dsh-cnb-market-'))
+
 import { apply } from '../lib/index.js'
 import {
   readCatalog, findTemplate, planDeployment, deploymentVerdict, deployScript, parseDeployMarkers,

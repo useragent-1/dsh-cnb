@@ -1,7 +1,7 @@
 {
   "name": "dsh-cnb",
-  "version": "0.27.1",
-  "description": "CNB console inside DSH: QR sign-in, repo and cloud-environment management, 1600+ template market with one-click deploy, org usage, NPC dispatch, AI gateway wiring and keepalive.",
+  "version": "0.28.0",
+  "description": "CNB console inside DSH: QR sign-in, repo and cloud-environment management, 1600+ template market with one-click deploy (including a built-in DSH Agent template), org usage, NPC dispatch, AI gateway wiring and keepalive.",
   "type": "module",
   "main": "lib/index.js",
   "license": "MIT",

@@ -94,25 +94,21 @@ const STATUS = {
 }
 
 /**
- * Which hook call gets which value.
+ * Which hook gets which value — by the SHAPE of its initial value, not by call order.
  *
- * Panel asks for its tab first, then `useApiState` asks for state and a nonce. Keying on
- * call order is what lets a real component tree render without a scheduler.
+ * The panel now starts with `useUiState()`, which itself owns several hooks; call-order
+ * seeding would drift the moment that hook grows. `useApiState` always starts with
+ * `{ status: 'idle', data: null, error: null }`, and its nonce starts at 0 — those two
+ * shapes are unique, so seeding on them keeps rendering the real component tree.
  */
-const SEEDED = new Map([
-  [1, ['account', () => {}]],
-  [2, [{ status: 'ready', data: STATUS, error: null }, () => {}]],
-  [3, [0, () => {}]],
-])
-let hookCall = 0
-
 const React = {
   createElement,
   Fragment: 'fragment',
   useState(initial) {
-    hookCall += 1
-    const seeded = SEEDED.get(hookCall)
-    if (seeded !== undefined) return seeded
+    if (initial !== null && typeof initial === 'object' && !Array.isArray(initial) && 'status' in initial) {
+      return [{ status: 'ready', data: STATUS, error: null }, () => {}]
+    }
+    if (initial === 0) return [0, () => {}]
     return [typeof initial === 'function' ? initial() : initial, () => {}]
   },
   useEffect: () => {},
