@@ -24,11 +24,11 @@
    "npm": "dsh-cnb",
    "version": "0.28.0",
    "stars": 2,
-   "starsCheckedAt": "2026-12-16T14:20:12.769Z",
+   "starsCheckedAt": "2026-12-17T09:46:05.517Z",
    "downloads": 3592,
    "downloadsStart": "2026-11-16",
    "downloadsEnd": "2026-12-15",
-   "downloadsCheckedAt": "2026-12-16T14:20:12.769Z",
+   "downloadsCheckedAt": "2026-12-17T09:46:05.517Z",
    "capabilities": [
     "network",
     "fs-write",
