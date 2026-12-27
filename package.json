@@ -1,7 +1,7 @@
 {
   "name": "dsh-cnb",
-  "version": "0.29.0",
-  "description": "CNB console inside DSH: QR sign-in, repo and cloud-environment management, 1600+ template market with one-click deploy (including a built-in DSH Agent template), org usage, NPC dispatch, AI gateway wiring and keepalive.",
+  "version": "0.30.0",
+  "description": "CNB console inside DSH: QR sign-in, repo and cloud-environment management, 1600+ template market with one-click deploy (including a built-in DSH Agent template), org usage, NPC dispatch, AI gateway wiring and keepalive. · 适配 DSH 0.4.0-rc.1",
   "type": "module",
   "main": "lib/index.js",
   "license": "MIT",
@@ -52,12 +52,11 @@
     }
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "^0.4.0-rc.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "*",
-    "@deepseek-ai/dsh-settings": ">=0.2.2-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-credentials": ">=0.2.2-rc.1 <0.3.0"
+    "@deepseek-ai/cordis": "*"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {
