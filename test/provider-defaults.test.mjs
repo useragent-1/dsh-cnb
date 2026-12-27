@@ -24,7 +24,7 @@ const PROFILE_ARGS = {
   repo: 'acme/gw',
   baseURL: 'https://example.test/v1',
   apiKeyEnv: 'TEST_KEY',
-  models: ['deepseek-v4.1-flash', 'glm-5.3-flash', 'hy4-flash'].map((id) => describeModel(id)),
+  models: ['deepseek-v4.1-flash', 'glm-5.3-flash', 'hy4.1-flash'].map((id) => describeModel(id)),
 }
 
 // --- 1. 图片输入默认开 ----------------------------------------------
@@ -89,12 +89,12 @@ const PROFILE_ARGS = {
   assert.ok(model.contextWindow >= 1_000_000, `gatewayProviderProfile 兜底 contextWindow 太小：${model.contextWindow}`)
 }
 
-// --- 6. hy4-flash 必须有自己的画像 -----------------------------------
+// --- 6. hy4.1-flash 必须有自己的画像 ---------------------------------
 {
-  // 早先漏在 MODEL_CATALOG 里，走了 modelEntry 的 128k/32k 兜底。
-  assert.notEqual(MODEL_CATALOG['hy4-flash'], undefined, 'hy4-flash 必须有实测画像')
-  const entry = describeModel('hy4-flash')
-  assert.ok(entry.contextWindow >= 960_000, `hy4-flash 的 contextWindow 应 >= 960k，实际 ${entry.contextWindow}`)
+  // 早先 hy4.1-flash 走了兜底 128k/32k 的画像。
+  assert.notEqual(MODEL_CATALOG['hy4.1-flash'], undefined, 'hy4.1-flash 必须有实测画像')
+  const entry = describeModel('hy4.1-flash')
+  assert.ok(entry.contextWindow >= 960_000, `hy4.1-flash 的 contextWindow 应 >= 960k，实际 ${entry.contextWindow}`)
 }
 
 console.log('provider defaults OK · 图片默认开、上限用实测值、兜底不再过小')

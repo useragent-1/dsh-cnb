@@ -191,3 +191,53 @@ try {
 } finally {
   globalThis.fetch = originalFetch
 }
+
+// --- 同一仓库有旧环境时，采集必须按当前 sn 纠正 business_id -----------------
+//
+// 实测事故：仓库里已有一个已关闭的历史环境（旧 business_id），新环境启动后
+// `workspace/list` 返回的新旧两行里取到了旧行前缀，于是公网探测一直打旧地址
+// 得到 HTTP 500 —— 新环境明明已监听 8801。这里钉住：传入的旧 businessId 会被
+// 当前 sn 对应行的 business_id 覆盖，且只探测新前缀。
+{
+  const originalFetch2 = globalThis.fetch
+  const requests2 = []
+  const json2 = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
+  globalThis.fetch = async (url, init) => {
+    const target = String(url)
+    requests2.push(target)
+    if (target.includes('/token?')) return json2(200, { token: 'fake' })
+    if (target.includes('/workspace/list')) {
+      return json2(200, { list: [
+        { slug: 'mock/example', sn: 'new-sn', status: 'running', business_id: 'newbiz' },
+        { slug: 'mock/example', sn: 'old-sn', status: 'closed', business_id: 'oldbiz' },
+      ] })
+    }
+    if (target.includes('/-/build/logs/stage/')) {
+      return json2(200, { content: ['MARKET_PORT=8080', 'MARKET_PORT_OK=8080', 'MARKET_URL=https://oldbiz-8080.cnb.run', 'MARKET_READY=1'] })
+    }
+    if (target.includes('-8080.cnb.run')) {
+      const host = new URL(target).host
+      return new Response(host.startsWith('oldbiz-') ? 'bad gateway' : 'ok', { status: host.startsWith('oldbiz-') ? 500 : 200 })
+    }
+    return json2(200, {})
+  }
+  try {
+    const credentials = { async readRecord() { return { kind: 'grant', payload: { token: 'test' } } } }
+    const api = apply({ effect(fn) { fn(); return () => {} }, get(key) { if (key === 'credentials') return credentials }, inject() {} }, {})
+    const op = (key, input) => api.runOperation('market.' + key, input)
+    const { job: id } = await op('refresh', { repo: 'mock/example', sn: 'new-sn', businessId: 'oldbiz', waitMs: 1500 })
+    let view = null
+    for (let i = 0; i < 80; i++) {
+      await setImmediate()
+      view = await op('job', { id })
+      if (view.state !== 'running') break
+    }
+    assert.equal(view?.state, 'done', view?.error)
+    assert.equal(view.result.ok, true, '新环境应被判定可用')
+    assert.deepEqual(view.result.urls, ['https://newbiz-8080.cnb.run'], '地址必须来自当前 sn 的 business_id')
+    assert.equal(view.result.businessId, 'newbiz')
+    assert.ok(!requests2.some((target) => target.includes('oldbiz-8080.cnb.run')), '不能探测旧环境前缀')
+  } finally {
+    globalThis.fetch = originalFetch2
+  }
+}

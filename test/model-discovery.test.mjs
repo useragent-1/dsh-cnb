@@ -107,7 +107,7 @@ function stub(table) {
   assert.deepEqual(resolveModelCatalog({
     requested: ['hy4flash', 'hy4-flash'],
     discovered: ['hy4flash', 'new-model'],
-  }), ['hy4-flash', 'new-model'])
+  }), ['hy4.1-flash', 'new-model'])
   assert.deepEqual(resolveModelCatalog({ discovered: [], fallback: ['hy4flash'] }), [])
   assert.deepEqual(resolveModelCatalog({ discovered: [] }), [], 'nothing to offer is honest')
   assert.deepEqual(resolveModelCatalog({ discovered: [], fallback: ['f'] }), ['f'], 'the caller can supply a fallback')
@@ -116,23 +116,24 @@ function stub(table) {
 // --- 6. 元数据来自 MODEL_CATALOG（本地网关那份实测画像）--------
 //
 // 这些数字来自一个长期可用的部署，不是估的。推理档位**必须按模型分开**：
-// 套统一模板会给 `deepseek-v4-flash` 造出它不支持的 low/medium，
-// 又会让 `space-bunny` 的 xhigh/max 消失。
+// 套统一模板会给 hy4 造出它不支持的 low/medium，
+// 又会让 deepseek-v4.1-flash 的 off/max 消失。
 {
   const ds = describeModel("deepseek-v4.1-flash")
   assert.equal(ds.contextWindow, 1_000_000)
   assert.equal(ds.maxTokens, 128_000)
   assert.deepEqual(ds.efforts, ["off", "low", "high", "max"], "deepseek-v4.1 has an off switch and max")
 
-  const bunny = describeModel("space-bunny")
-  assert.deepEqual(bunny.efforts, ["low", "medium", "high", "xhigh", "max"], "space-bunny reaches xhigh")
+  const hy4 = describeModel("hy4")
+  assert.deepEqual(hy4.efforts, ["high"], "hy4 only declares high")
 
-  const step = describeModel("step-5")
-  assert.deepEqual(step.efforts, ["low", "medium", "high"], "step has medium but no off")
+  const glm = describeModel("glm-5.3-flash")
+  assert.deepEqual(glm.efforts, ["low", "high", "max"], "glm declares low/high/max")
 
   // 只有一档的模型不能凭空多出档位。
-  assert.deepEqual(describeModel("deepseek-v4-flash").efforts, ["high"])
   assert.deepEqual(describeModel("hy4std").efforts, ["high"])
+  assert.deepEqual(describeModel("hy4.1-flash").efforts, ["high"])
+  assert.deepEqual(describeModel("hy4-flash").efforts, ["high"], "旧别名沿用 hy4.1-flash 的画像")
 
   // 未知模型：窗口保守、档位只留通用的一档，不编造它支持哪些强度。
   const unknown = describeModel("mystery-model-x")
@@ -145,7 +146,7 @@ function stub(table) {
 // 实测：`hy4` 在 `max_tokens: 64` 时内容被 `reasoning_content` 占满，
 // `content` 为空 —— 而 `finish_reason` 仍是 `stop`，状态上看起来完全成功。
 {
-  for (const id of ["hy4", "hy4std", "step-5", "space-bunny"]) {
+  for (const id of ["hy4", "hy4std", "hy4.1-flash", "glm-5.3-flash"]) {
     assert.ok(describeModel(id).maxTokens >= 32_768, id + " needs budget for the reasoning phase")
   }
   for (const id of ["deepseek-v4.1-flash", "glm-5.3-flash", "mimo-v2.6-pro"]) {

@@ -3999,7 +3999,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [orgsError, setOrgsError] = useState(null)
       const [orgManual, setOrgManual] = useState(false)
       const [name, setName] = useState('')
-      const [selectedModels, setSelectedModels] = useState(['deepseek-v4.1-flash', 'deepseek-v4-flash'])
+      const [selectedModels, setSelectedModels] = useState(['deepseek-v4.1-flash'])
       const [port, setPort] = useState('8794')
       // 核数默认 2（2 核 4G）：这个环境只跑一个转发进程，别按平台默认档开。
       const [cpus, setCpus] = useState('2')
@@ -5042,7 +5042,9 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                     return {
                       value: role,
                       label: role,
-                      hint: stat ? `${stat.tps ?? '—'} tps · ${stat.credit ?? '—'} credit/次${stat.vip ? ' · VIP' : ''}` : '',
+                      hint: stat
+                        ? `${stat.tps ?? '—'} tps · ${stat.price === null || stat.price === undefined ? '—' : `~¥${stat.price}/MTok`}${stat.vip ? ' · VIP' : ''}`
+                        : '',
                     }
                   }),
                 })),
@@ -6039,7 +6041,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                       h(
                         'div',
                         { className: 'dcnb-tpl-foot' },
-                        h('span', { className: 'dcnb-tag' }, row.dsh === true ? 'DSH · 10 模型' : `${row.services} 个服务`),
+                        h('span', { className: 'dcnb-tag' }, row.dsh === true ? 'DSH · 6 模型' : `${row.services} 个服务`),
                         row.agent === true ? h('span', { className: 'dcnb-tag', 'data-tone': 'ok', title: '属于 Agent 分类：智能体 / AI 助手 / Agent 框架' }, 'Agent') : null,
                         row.networkRestriction
                           ? h('span', { className: 'dcnb-tag', 'data-tone': 'warn', title: row.networkRestriction }, '需要公网 UDP')
@@ -6147,7 +6149,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                           h('div', { style: { fontWeight: 600, marginBottom: 4 } }, '已预配置 DSH Agent（无需再填模型配置）'),
                           h('div', { className: 'dcnb-muted' }, '· CNB 网关 127.0.0.1:8794：模型请求在云环境内经 CNB AI 网关转发'),
                           h('div', { className: 'dcnb-muted' }, '· 令牌来自平台注入的 CNB_TOKEN，不落盘，也不写进仓库配置'),
-                          h('div', { className: 'dcnb-muted' }, `· ${dshModels.length || 10} 个模型各自带推理档位，图片输入开启`),
+                          h('div', { className: 'dcnb-muted' }, `· ${dshModels.length || 6} 个模型各自带推理档位，图片输入开启`),
                           h('div', { className: 'dcnb-muted' }, `· 默认 ${dshMeta.defaultModel ?? 'deepseek-v4.1-flash'} / ${dshMeta.defaultEffort ?? 'max'}`),
                           h('div', { className: 'dcnb-muted' }, '· 部署完成后直接给出免 token 链接，点开即可使用'),
                         )
@@ -6156,7 +6158,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                       ? h(
                           'div',
                           { style: { marginBottom: 12 } },
-                          h('div', { className: 'dcnb-muted', style: { fontSize: 12, marginBottom: 6 } }, `内置模型（${dshModels.length || 10} 个）：id: 推理档位`),
+                          h('div', { className: 'dcnb-muted', style: { fontSize: 12, marginBottom: 6 } }, `内置模型（${dshModels.length || 6} 个）：id: 推理档位`),
                           h(
                             'div',
                             { className: 'dcnb-tags' },
@@ -6555,7 +6557,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                                     h(
                                       'div',
                                       { className: 'dcnb-muted', style: { marginTop: 6, fontSize: 11.5 } },
-                                      `已预配置 ${(result.dsh.models ?? []).length || 10} 个模型 · 默认 ${result.dsh.defaultModel ?? 'deepseek-v4.1-flash'} / ${result.dsh.defaultEffort ?? 'max'}`,
+                                      `已预配置 ${(result.dsh.models ?? []).length || 6} 个模型 · 默认 ${result.dsh.defaultModel ?? 'deepseek-v4.1-flash'} / ${result.dsh.defaultEffort ?? 'max'}`,
                                     ),
                                     result.dsh.baseUrl
                                       ? h('div', { className: 'dcnb-muted dcnb-mono', style: { marginTop: 4, fontSize: 10.5 } }, `入口 ${result.dsh.baseUrl}`)

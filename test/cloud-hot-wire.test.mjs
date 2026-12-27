@@ -432,7 +432,7 @@ function harness(options = {}) {
   try {
     globalThis.fetch = async (url) => {
       if (String(url).endsWith('/models')) {
-        return Response.json({ data: [{ id: 'hy4flash' }, { id: 'hy4-flash' }] })
+        return Response.json({ data: [{ id: 'hy4flash' }, { id: 'hy4.1-flash' }] })
       }
       assert.match(String(url), /build\/logs\/stage/)
       return Response.json({ content: [
@@ -443,9 +443,9 @@ function harness(options = {}) {
       ] })
     }
     const result = await api.runOperation('cloud.wire', input)
-    assert.deepEqual(result.models, ['hy4-flash'])
-    assert.equal(result.defaultModel.model, 'hy4-flash')
-    assert.deepEqual((await api.cloudGatewayState()).models, ['hy4-flash'])
+    assert.deepEqual(result.models, ['hy4.1-flash'])
+    assert.equal(result.defaultModel.model, 'hy4.1-flash')
+    assert.deepEqual((await api.cloudGatewayState()).models, ['hy4.1-flash'])
     assert.doesNotMatch(readFileSync(patchFile, 'utf8'), /hy4flash/)
     const harvest = await api.runOperation('cloud.harvest', { repo: input.repo, sn: 'test', waitMs: 1000 })
     assert.deepEqual(harvest.models, ['custom-model'])

@@ -78,6 +78,7 @@ const suites = [
   ['immortal', 'immortal.test.mjs', false],
   ['workspace-guard', 'workspace-guard.test.mjs', false],
   ['dsh-template', 'dsh-template.test.mjs', false],
+  ['npc-list', 'npc-list.test.mjs', false],
   ['host-smoke', 'host-smoke.mjs', true],
 ]
 

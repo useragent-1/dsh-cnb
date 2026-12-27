@@ -1,20 +1,11 @@
 /**
  * 可选模型清单（MODEL_CHOICES）的完整性 —— 它是「模型接入」面板唯一的数据源。
  *
- * ## 这份清单凭什么是这 10 个
- *
- * 每个 id 都实测过（2026-11-28，api.cnb.cool/-/ai-ide/v2）：发流式请求确认能出字、
- * 看响应的 `model` 字段是否与请求同名、再问「你是什么模型」交叉核对厂商。
- *
- * 实测剔除的：
- *   · `hy4std` —— 请求过去永远返回 `model: hy4`（连测 3 次），是别名不是独立模型；
- *   · `hy4free` —— 上游答 MODEL_NOT_IN_LIST，这个名字不存在；
- *   · `glm-5.4` / `glm-5.3` —— VIP 档，当前账号用不了。
- *
- * `glm-5.3-flashx` 后来在部分组织开放（MODEL_NOT_AVAILABLE_FOR_ORG 只在个别组织报），
- * 所以重新列为可选，rate 为 null（面板未单列）。
- *
- * 这个套件钉住的就是这些结论，防止有人把别名或 VIP 又加回来。
+ * 2026-12-27 对齐 CNB 模型选择面板：当前可用的 6 个模型是
+ * hy4 / hy4.1-flash / deepseek-v4.1-flash / glm-5.3-flash / glm-5.3-flashx /
+ * mimo-v2.6-pro。旧表中的 hy4-flash / deepseek-v4-flash / space-bunny / step-5 /
+ * minimax-m4 已下架或改由别名处理：hy4std 与 hy4-flash 归一到 hy4 / hy4.1-flash，
+ * 不再作为独立入口单列。
  */
 import assert from 'node:assert/strict'
 
@@ -39,9 +30,14 @@ import { MODEL_CHOICES } from '../lib/model-catalog.js'
   assert.ok(!ids.includes('hy4flash'), '限时活动已结束，移除无连字符的 hy4flash')
   assert.ok(!ids.includes('hy4std'), 'hy4std 是 hy4 的别名（实测返回 model=hy4），不能算独立模型')
   assert.ok(!ids.includes('hy4free'), 'hy4free 这个模型不存在（MODEL_NOT_IN_LIST）')
-  // hy4 与 hy4-flash 是两个真实独立的模型，都要在。
+  // hy4 与 hy4.1-flash 是当前面板里的独立模型，hy4-flash 只作为旧别名保留。
   assert.ok(ids.includes('hy4'), 'hy4 应当在')
-  assert.ok(ids.includes('hy4-flash'), 'hy4-flash 是独立模型，应当在')
+  assert.ok(ids.includes('hy4.1-flash'), 'hy4.1-flash 应当在')
+  assert.ok(!ids.includes('hy4-flash'), 'hy4-flash 已归一到 hy4.1-flash，不应单列')
+  assert.ok(!ids.includes('deepseek-v4-flash'), 'deepseek-v4-flash 已下架')
+  assert.ok(!ids.includes('space-bunny'), 'space-bunny 已下架')
+  assert.ok(!ids.includes('step-5'), 'step-5 已下架')
+  assert.ok(!ids.includes('minimax-m4'), 'minimax-m4 已下架')
 }
 
 // --- 3. VIP 档必须剔除（`glm-5.3-flashx` 已在部分组织开放，不在此列）----
@@ -80,4 +76,4 @@ import { MODEL_CHOICES } from '../lib/model-catalog.js'
   assert.equal(new Set(ids).size, ids.length, '模型 id 不能重复')
 }
 
-console.log('model choices OK · 10 个独立模型、无别名无 VIP、倍率格式正确')
+console.log('model choices OK · 6 个独立模型、旧别名已归一、倍率格式正确')

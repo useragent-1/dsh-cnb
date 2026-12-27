@@ -36,7 +36,7 @@
 
 - 分类条最前面是 **Agent** 分类（53 条）：它把散落在各标签下的智能体模板聚合到一起 —— CNB 探索页的 AI-Agent 仓库、带 Agent/AI 助手标签的镜像模板、名字或描述里明确是 Agent 框架/运行时的条目（OpenClaw、Hermes Agent、Nanobot、LangFlow、CrewAI Studio 等），以及内置的 DSH Agent 模板。这是筛选分类，不会恢复已移除的 Agent 面板与 `agent.*` 接口；Agent 卡片上带绿色「Agent」徽标。
 - **CNB** 分类（62 条）除 61 个 CNB 探索页源码仓库外，也包含带 CNB 标签的 DSH Agent 模板。
-- **DSH Agent 模板**：内置的 `DSH-AGENT` 模板（在模板市场列表与 Agent 分类里置顶）可一键部署一个预配置好的 DSH Web。云环境内运行 CNB 网关（`127.0.0.1:8794`），模型请求经 CNB AI 网关转发；网关令牌由平台注入的 `CNB_TOKEN` 提供，不落盘、不写进仓库配置。模板内置 10 个模型，每个模型各自列出可用的推理档位（例如 `deepseek-v4.1-flash: off/low/high/max`），图片输入开启，默认模型 `deepseek-v4.1-flash`、默认档位 `max`。部署完成后直接给出免 token 的 DSH Web 登录链接；链接内含 token，可随时用「刷新地址」重新采集，云环境重启后地址变化时也请刷新地址。列表卡片上显示「DSH · 10 模型」标签，详情页可预览将要写入仓库的 `.cnb.yml`（含 DSH 安装步骤），并展示预配置说明与模型档位标签。
+- **DSH Agent 模板**：内置的 `DSH-AGENT` 模板（在模板市场列表与 Agent 分类里置顶）可一键部署一个预配置好的 DSH Web（DSH `0.3.0-rc.5`）。部署启动时先清理旧 profile/会话/凭证/插件记录，不继承旧 provider 或历史会话；环境里同时装好 pnpm，DSH 自带的「添加插件」/插件管理可直接使用，不再报 `spawn pnpm ENOENT`。云环境内运行本机 CNB 网关（`127.0.0.1:8794`），模型请求经 CNB AI 网关转发；网关令牌由平台注入的 `CNB_TOKEN` 提供，不落盘、不写进仓库配置。模板内置 6 个模型（hy4 / hy4.1-flash / deepseek-v4.1-flash / glm-5.3-flash / glm-5.3-flashx / mimo-v2.6-pro），每个模型各自列出可用的推理档位（例如 `deepseek-v4.1-flash: off/low/high/max`），图片输入开启，默认模型 `deepseek-v4.1-flash`、默认档位 `max`。部署完成后直接给出免 token 的 DSH Web 登录链接；链接内含 token，可随时用「刷新地址」重新采集，云环境重启后地址变化时也请刷新地址。列表卡片上显示「DSH · 6 模型」标签，详情页可预览将要写入仓库的 `.cnb.yml`（含 DSH 与 pnpm 安装步骤），并展示预配置说明与模型档位标签。
 - 模板缺少应用代码、镜像拒绝匿名访问或明确不支持 Linux/amd64 时，插件会在建仓前暂停部署。遇到限流或网络超时会提示无法核实。
 - 网页模板先检查本地端口，再由 DSH 请求 CNB 公网入口，收到 HTTP 2xx 才标记为通过。未确认的入口可以手动验证。纯 TCP、UDP 服务单独标注，只检查容器状态。
 - 运行 `node test/market.test.mjs`、`node test/market-recovery.test.mjs` 和 `node test/market-memory.test.mjs` 可离线批量检查目录、脚本和故障恢复。通过检查仍可能需要应用专用配置。

@@ -16,32 +16,26 @@ import { DEFAULT_CANDIDATES } from '../lib/provision.js'
 import { discoverModels, wideProbeIds } from '../lib/model-catalog.js'
 
 /**
- * 实测可用全集（2026-11，api.cnb.cool，`/-/ai-ide/v2` 逐个真调用）。
+ * 实测可用全集（2026-12-27，api.cnb.cool，`/-/ai-ide/v2` 逐个真调用）。
  *
- * 这份清单是**证据**，不是愿望：每一条都真跑通过。上游加了新模型时，宽探测会
- * 自动捞到（见下面的模拟用例），不必改这张表；但如果这里列出的模型从候选表里
- * 消失了，那就是回归。
+ * 当前可用 6 个；已下架的 id 被放进了 VERIFIED_ABSENT，防止它们重新进入候选表。
  */
 const VERIFIED_AVAILABLE = [
   'deepseek-v4.1-flash',
-  'deepseek-v4-flash',
+  'hy4',
+  'hy4.1-flash',
   'glm-5.3-flash',
   'glm-5.3-flashx',
-  'step-5',
-  'space-bunny',
   'mimo-v2.6-pro',
-  'minimax-m4',
-  'hy4',
-  'hy4-flash',
 ]
 
 /**
- * 实测**不存在**的名字：配了只会得到 model-unknown。
- *
- * `step-5-preview` / `minimax-m3.1-flash` 也归到这里 —— 它们曾经可用，2026-12
- * 复核时上游已经不认了。留在候选表里只会让云端探测刷 `MODEL_NOT_IN_LIST`。
+ * 实测**不存在或已下架**的名字：配了只会得到 model-unknown。
  */
-const VERIFIED_ABSENT = ['hy4free', 'hy3', 'hy3free', 'deepseek-v3.2', 'step-5-preview', 'minimax-m3.1-flash']
+const VERIFIED_ABSENT = [
+  'hy4free', 'hy4-flash', 'hy4std', 'deepseek-v4-flash', 'step-5', 'space-bunny',
+  'minimax-m4', 'hy3', 'hy3free', 'deepseek-v3.2', 'step-5-preview', 'minimax-m3.1-flash',
+]
 
 // --- 1. 每个实测可用的模型都在候选表里 --------------------------------
 {
@@ -83,8 +77,7 @@ const VERIFIED_ABSENT = ['hy4free', 'hy3', 'hy3free', 'deepseek-v3.2', 'step-5-p
   assert.ok(extra.length > 50, 'the wide pool probes well beyond the candidate list')
   // 实测捞到过静态表没有的变体 —— 池子必须能覆盖这种形状。
   //
-  // 这里用 `hy4-flashx` 而不再用 `hy4-flash`：后者已经进候选表了（实测可用），
-  // 不再算「候选表之外的 id」。样本要挑一个当前确实只在宽池里的。
+  // 这里用 `hy4-flashx`，它在候选表之外，仍应由宽探测作为家族变体枚举出来。
   assert.ok(extra.includes('hy4-flashx'), 'family-suffix combinations are what find models added upstream')
   assert.ok(extra.includes('deepseek-v4.2-flash'), 'and future versions of a known family')
 }
