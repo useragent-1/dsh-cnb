@@ -393,7 +393,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           // fall through
         }
       }
-      return '/dsh-cnb/api'
+      return '/api/dsh-cnb.api'
     }
 
     function legacyApiBase() {
@@ -407,21 +407,13 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       return '/dsh-cnb/api'
     }
 
-    /** 把 op 请求发到 Connection 的 exact route：/api/dsh-cnb.api?op=<op>&... */
-    function exactApiUrl(op, input) {
-      let base = '/api/dsh-cnb.api'
-      try {
-        if (typeof document !== 'undefined' && document.baseURI) base = new URL('api/dsh-cnb.api', document.baseURI).pathname
-      } catch {}
-      const query = []
-      // Allow callers that embed a query in the op string (e.g. market.job?id=...).
-      const rawOp = String(op)
-      const qIndex = rawOp.indexOf('?')
-      const opName = qIndex >= 0 ? rawOp.slice(0, qIndex) : rawOp
-      const opQuery = qIndex >= 0 ? rawOp.slice(qIndex + 1) : ''
-      query.push(`op=${encodeURIComponent(opName)}`)
-      if (opQuery !== '') query.push(opQuery)
-      return `${base}?${query.join('&')}`
+    // Keep job IDs in the query on both transports, including prefix mounts.
+    function apiUrl(base, op, exact) {
+      const index = op.indexOf('?')
+      const name = encodeURIComponent(index < 0 ? op : op.slice(0, index))
+      const query = index < 0 ? '' : op.slice(index + 1)
+      const path = exact ? base + '?op=' + name : base + '/' + name
+      return query ? path + (exact ? '&' : '?') + query : path
     }
 
     const AUTH_EXPIRED_EVENT = 'dcnb-auth-expired'
@@ -437,7 +429,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             : { accept: 'application/json', 'content-type': 'application/json' },
           body: input === undefined ? undefined : JSON.stringify(input),
         }
-        return fetch(asExact ? exactApiUrl(op, input) : `${url}/${encodeURIComponent(op)}`, opts)
+        return fetch(apiUrl(url, op, asExact), opts)
       }
       let response
       try {
@@ -7109,20 +7101,53 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       )
     }
 
-    const inject = ['slots']
+    // DSH 0.1 exposes sidebar actions before it supports main panels.
+    function LegacyPanelButton({ wide }) {
+      const dialog = useRef(null)
+      const [open, setOpen] = useState(false)
+      return h(React.Fragment, null,
+        h('button', {
+          type: 'button', title: 'CNB', 'aria-label': 'CNB',
+          style: { display: 'flex', alignItems: 'center', gap: 6, padding: 8, cursor: 'pointer', color: 'inherit' },
+          onClick: () => { dialog.current.showModal(); setOpen(true) },
+        }, h(Glyph), wide ? 'CNB' : null),
+        h('dialog', {
+          ref: dialog, 'aria-label': 'CNB', onClose: () => setOpen(false),
+          style: {
+            position: 'fixed', inset: 0, margin: 'auto', padding: 0, border: 0, borderRadius: 12,
+            width: 'min(1180px, 96vw)', height: '92dvh',
+            background: 'var(--dsw-alias-bg-base, Canvas)', color: 'var(--dsw-alias-label-primary, CanvasText)',
+          },
+        }, open && h('div', { style: { height: '100%', display: 'flex', flexDirection: 'column' } },
+          h('button', {
+            type: 'button', style: { alignSelf: 'flex-end', padding: '8px 16px', cursor: 'pointer', color: 'inherit' },
+            onClick: () => dialog.current.close(),
+          }, '关闭'),
+          h('div', { style: { minHeight: 0, flex: 1 } }, h(Panel)),
+        )),
+      )
+    }
+
+    const inject = ['slots', 'layout']
 
     function apply(ctx) {
-      ctx.slots.inject('sidebar.panellist', () =>
-        ctx.slots.register(
-          { name: 'sidebar.panellist', id: PANEL_ID, order: 31, label: 'CNB' },
-          Glyph,
-        ),
-      )
+      if (typeof ctx.layout.selectPanel === 'function') {
+        ctx.slots.inject('sidebar.panellist', () =>
+          ctx.slots.register(
+            { name: 'sidebar.panellist', id: PANEL_ID, order: 31, label: 'CNB' },
+            Glyph,
+          ),
+        )
+        ctx.slots.inject('main', () =>
+          ctx.slots.register({ name: 'main', key: PANEL_ID }, Panel),
+        )
+      } else {
+        ctx.slots.inject('sidebar.footer.action', () =>
+          ctx.slots.register({ name: 'sidebar.footer.action', id: PANEL_ID, order: 31 }, LegacyPanelButton),
+        )
+      }
       ctx.slots.inject('conversation.input.right', () =>
         ctx.slots.register({ name: 'conversation.input.right', id: 'dsh-cnb-credits', order: 100, label: 'CNB AI 用量' }, ComposerCredits),
-      )
-      ctx.slots.inject('main', () =>
-        ctx.slots.register({ name: 'main', key: PANEL_ID }, Panel),
       )
     }
 

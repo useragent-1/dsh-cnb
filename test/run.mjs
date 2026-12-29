@@ -25,6 +25,7 @@ const suites = [
   ['start-links', 'start-links.test.mjs', false],
   ['environment-links', 'environment-links.test.mjs', false],
   ['address-cache', 'address-cache.test.mjs', false],
+  ['client-compat', 'client-compat.test.mjs', false],
   ['client-links', 'client-links.test.mjs', false],
   ['login-days', 'login-days.test.mjs', false],
   ['logout', 'logout.test.mjs', false],

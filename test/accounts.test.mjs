@@ -18,7 +18,7 @@ const originalFetch = globalThis.fetch
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 /** A store with the real seam's semantics, recording every write. */
-function harness(seed) {
+function harness(seed, provider) {
   const records = new Map(Object.entries(seed ?? {}))
   const writes = []
   const credentials = {
@@ -43,7 +43,7 @@ function harness(seed) {
   }
   const ctx = {
     effect: (fn) => { fn(); return () => {} },
-    get: (name) => (name === 'credentials' ? credentials : undefined),
+    get: (name) => (name === 'credentials' ? provider ?? credentials : undefined),
     inject() {},
   }
   return { api: apply(ctx, {}), records, writes }
@@ -77,6 +77,38 @@ function identityServer(accounts) {
 const ACCOUNTS = {
   'token-a': { username: 'alpha', nickname: '阿尔法' },
   'token-b': { username: 'beta', nickname: '贝塔' },
+}
+
+// Early DSH has only a POSIX-keyed secret store. Simulate a restart too.
+{
+  const secrets = new Map()
+  const provider = {
+    async resolve(ref) { return secrets.has(ref) ? { value: secrets.get(ref) } : undefined },
+    async set(ref, value) {
+      assert.match(ref, /^[A-Za-z_][A-Za-z0-9_]*$/)
+      assert.equal(typeof value, 'string')
+      secrets.set(ref, value)
+    },
+    async unset(ref) { secrets.delete(ref) },
+  }
+  identityServer(ACCOUNTS)
+  try {
+    const first = harness({}, provider).api
+    await first.runOperation('login.importToken', { token: 'token-a' })
+    await first.runOperation('login.importToken', { token: 'token-b' })
+    const { api } = harness({}, provider)
+    const vault = await api.runOperation('accounts.list', {})
+    assert.equal(vault.count, 2)
+    assert.doesNotMatch(JSON.stringify(vault), /token-[ab]/)
+    for (const entry of [...vault.accounts].reverse()) {
+      const result = await api.runOperation('accounts.switch', { id: entry.id })
+      assert.equal(result.status.loggedIn, true)
+      assert.equal((await api.runOperation('login.logout', {})).loggedIn, false)
+    }
+    assert.equal(secrets.size, 0)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
 }
 
 // --- case 1: a second sign-in joins the list instead of replacing the first -----
