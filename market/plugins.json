@@ -2,7 +2,7 @@
  "name": "我的插件目录",
  "url": "https://github.com/useragent-1/dsh-cnb",
  "source": "https://github.com/useragent-1/dsh-cnb",
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "count": 1,
  "categories": {
   "model": {
@@ -24,11 +24,11 @@
    "npm": "dsh-cnb",
    "version": "0.29.0",
    "stars": 3,
-   "starsCheckedAt": "2026-12-28T11:25:24.725Z",
-   "downloads": 4805,
-   "downloadsStart": "2026-11-28",
-   "downloadsEnd": "2026-12-27",
-   "downloadsCheckedAt": "2026-12-28T11:25:24.725Z",
+   "starsCheckedAt": "2026-12-29T10:55:26.514Z",
+   "downloads": 4101,
+   "downloadsStart": "2026-11-29",
+   "downloadsEnd": "2026-12-28",
+   "downloadsCheckedAt": "2026-12-29T10:55:26.514Z",
    "capabilities": [
     "network",
     "fs-write",
