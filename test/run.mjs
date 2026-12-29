@@ -54,8 +54,10 @@ const suites = [
   ['neutralize', 'neutralize.test.mjs', false],
   ['image-guard', 'image-guard.test.mjs', false],
   ['market', 'market.test.mjs', false],
+  ['market-gateway', 'market-gateway.test.mjs', false],
   ['market-recovery', 'market-recovery.test.mjs', false],
-  ['market-memory', 'market-memory.test.mjs', false],
+  ['market-repair', 'market-repair.test.mjs', false],
+  ['assistant', 'assistant.test.mjs', false],
   ['scaffold-imports', 'scaffold-imports.test.mjs', false],
   ['provider-input', 'provider-input.test.mjs', false],
   ['onboarding', 'onboarding.test.mjs', false],
@@ -79,6 +81,7 @@ const suites = [
   ['workspace-guard', 'workspace-guard.test.mjs', false],
   ['dsh-template', 'dsh-template.test.mjs', false],
   ['npc-list', 'npc-list.test.mjs', false],
+  ['npc-progress', 'npc-progress.test.mjs', false],
   ['host-smoke', 'host-smoke.mjs', true],
 ]
 

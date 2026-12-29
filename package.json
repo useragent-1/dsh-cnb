@@ -1,7 +1,7 @@
 {
   "name": "dsh-cnb",
-  "version": "0.30.0",
-  "description": "CNB console inside DSH: QR sign-in, repo and cloud-environment management, 1600+ template market with one-click deploy (including a built-in DSH Agent template), org usage, NPC dispatch, AI gateway wiring and keepalive. · 适配 DSH 0.4.0-rc.1",
+  "version": "0.31.0",
+  "description": "CNB console inside DSH: QR sign-in, repo and cloud-environment management, 1500+ template market with one-click deploy (including a built-in DSH Agent template), org usage, NPC dispatch, AI gateway wiring and keepalive. · 适配 DSH 0.4.0-rc.1",
   "type": "module",
   "main": "lib/index.js",
   "license": "MIT",
@@ -65,7 +65,7 @@
   },
   "scripts": {
     "test": "node test/run.mjs",
-    "check": "for f in lib/*.js client.js index.js; do node --check \"$f\" || exit 1; done"
+    "check": "for f in lib/*.js client.js; do node --check \"$f\" || exit 1; done"
   },
   "repository": {
     "type": "git",

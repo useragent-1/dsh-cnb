@@ -120,7 +120,7 @@ function stub(table) {
 // 又会让 deepseek-v4.1-flash 的 off/max 消失。
 {
   const ds = describeModel("deepseek-v4.1-flash")
-  assert.equal(ds.contextWindow, 1_000_000)
+  assert.equal(ds.contextWindow, 1_048_576)
   assert.equal(ds.maxTokens, 128_000)
   assert.deepEqual(ds.efforts, ["off", "low", "high", "max"], "deepseek-v4.1 has an off switch and max")
 

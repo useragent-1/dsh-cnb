@@ -15,34 +15,23 @@ import assert from 'node:assert/strict'
 import { DEFAULT_CANDIDATES } from '../lib/provision.js'
 import { discoverModels, wideProbeIds } from '../lib/model-catalog.js'
 
-/**
- * 实测可用全集（2026-12-27，api.cnb.cool，`/-/ai-ide/v2` 逐个真调用）。
- *
- * 当前可用 6 个；已下架的 id 被放进了 VERIFIED_ABSENT，防止它们重新进入候选表。
- */
-const VERIFIED_AVAILABLE = [
-  'deepseek-v4.1-flash',
-  'hy4',
-  'hy4.1-flash',
-  'glm-5.3-flash',
-  'glm-5.3-flashx',
-  'mimo-v2.6-pro',
+// CNB 面板中的独立调用 ID。组织是否开通由网关探测。
+const PANEL_IDS = [
+  'deepseek-v4.1-flash', 'hy4', 'hy4.1-flash', 'step-5', 'kimi-k3.2-flash',
+  'minimax-m4', 'glm-5.4', 'glm-5.3-flash', 'glm-5.3-flashx', 'mimo-v2.6-pro', 'qwen4-max',
 ]
 
-/**
- * 实测**不存在或已下架**的名字：配了只会得到 model-unknown。
- */
 const VERIFIED_ABSENT = [
-  'hy4free', 'hy4-flash', 'hy4std', 'deepseek-v4-flash', 'step-5', 'space-bunny',
-  'minimax-m4', 'hy3', 'hy3free', 'deepseek-v3.2', 'step-5-preview', 'minimax-m3.1-flash',
+  'hy4free', 'hy4-flash', 'hy4std', 'deepseek-v4-flash', 'space-bunny',
+  'hy3', 'hy3free', 'deepseek-v3.2', 'step-5-preview', 'minimax-m3.1-flash',
 ]
 
-// --- 1. 每个实测可用的模型都在候选表里 --------------------------------
+// --- 1. 每个面板模型都在候选表里 --------------------------------
 {
-  for (const id of VERIFIED_AVAILABLE) {
+  for (const id of PANEL_IDS) {
     assert.ok(
       DEFAULT_CANDIDATES.includes(id),
-      `${id} is measured available but missing from DEFAULT_CANDIDATES — the cloud gateway would never offer it`,
+      `${id} is on the panel but missing from DEFAULT_CANDIDATES — the cloud gateway would never offer it`,
     )
   }
 }
@@ -107,7 +96,7 @@ const VERIFIED_ABSENT = [
   const ids = [...wideProbeIds(DEFAULT_CANDIDATES), 'newmodel-x-flash']
   const result = await discoverModels({ token: 't', repo: 'a/b', ids, concurrency: 8, fetchImpl: fakeFetch })
   assert.ok(result.available.includes('newmodel-x-flash'), 'a model outside the candidate list is discovered')
-  for (const id of VERIFIED_AVAILABLE) {
+  for (const id of PANEL_IDS) {
     assert.ok(result.available.includes(id), `${id} is discovered too`)
   }
   // 不存在的那些必须落在 unknown 里，而不是混进可用清单。

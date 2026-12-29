@@ -65,8 +65,8 @@ market_run() {
         # 只在 Docker 尚未创建容器时重试同一个镜像，避免重复执行初始化。
         if [ "$_pulls" -lt 2 ] && ! docker inspect "$_name" >/dev/null 2>&1; then
           _pulls=$((_pulls + 1))
-          echo "MARKET_REPAIR=retry-pull:$_name$_pull_mode"
-          sleep $((_pulls * _pull_delay))
+          echo "MARKET_REPAIR=retry-pull:$_name"
+          sleep $((_pulls * 2))
           continue
         fi;;
       *) _why=start;;
@@ -85,7 +85,6 @@ market_reconnect() {
     *ECONNREFUSED*|*"connection refused"*|*"Connection refused"*|*EAI_AGAIN*|*"database system is starting up"*|*"LOADING Redis"*) ;;
     *) return 1;;
   esac
-  echo "MARKET_REPAIR=reconnect:$1$_reconnect_mode"
-  if [ "$_reconnect_mode" = :slow ]; then sleep 8; fi
+  echo "MARKET_REPAIR=reconnect:$1"
   docker restart -t 5 "$1" >/dev/null 2>&1 || return 1
 }

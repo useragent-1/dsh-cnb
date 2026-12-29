@@ -107,7 +107,7 @@ assert.equal(configured.written, true)
 const provider = entries[0].options.config.providers['cnb-gateway']
 assert.equal(provider.api, 'openai-completions')
 assert.equal(provider.apiKeyEnv, 'CNB_TOKEN')
-assert.deepEqual(entries[1].options.config, { provider: 'cnb-gateway', model: 'deepseek-v4.1-flash' })
+assert.deepEqual(entries[1].options.config, { provider: 'cnb-gateway', model: 'deepseek-v4.1-flash', reasoningEffort: 'max' })
 
 // Every documented tool must register. The count is asserted against the names below
 // rather than a hard-coded total: the exact number moved three times as features landed,

@@ -94,7 +94,7 @@ const PROFILE_ARGS = {
   // 早先 hy4.1-flash 走了兜底 128k/32k 的画像。
   assert.notEqual(MODEL_CATALOG['hy4.1-flash'], undefined, 'hy4.1-flash 必须有实测画像')
   const entry = describeModel('hy4.1-flash')
-  assert.ok(entry.contextWindow >= 960_000, `hy4.1-flash 的 contextWindow 应 >= 960k，实际 ${entry.contextWindow}`)
+  assert.equal(entry.contextWindow, 1_048_576)
 }
 
 console.log('provider defaults OK · 图片默认开、上限用实测值、兜底不再过小')

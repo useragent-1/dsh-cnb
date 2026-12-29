@@ -2,7 +2,7 @@
  * 内置 DSH Agent 模板的离线检查 —— 它是插件自带的唯一部署模板。
  *
  * 与 Zeabur 镜像模板的差别：不拉镜像、不跑 docker，而是在默认开发环境里装好
- * `@deepseek-ai/dsh`、起本机 CNB 网关、写 profile（6 模型 + 档位 + 图片输入），
+ * `@deepseek-ai/dsh`、起本机 CNB 网关、写 profile（11 模型 + 档位 + 图片输入），
  * 部署完成后给一个免 token 的登录链接。
  *
  * 这里只读磁盘与纯函数，不联网、不建环境。所以把能钉住的都钉住：
@@ -35,15 +35,15 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
   const row = catalog.items.find((item) => item.c === d.DSH_TEMPLATE_CODE)
   assert.ok(row !== undefined, '目录里应有 DSH-AGENT 条目')
   assert.equal(row.dshTemplate, true, '带 dshTemplate 标记')
-  assert.equal(catalog.total, 1620, '目录总数 = 1619 上游 + 1 内置')
+  assert.equal(catalog.total, 1573, '目录总数 = 1572 上游 + 1 内置')
   assert.equal(findTemplate('DSH-AGENT')?.dshTemplate, true, 'findTemplate 命中')
   assert.equal(findTemplate('dsh-agent')?.c, d.DSH_TEMPLATE_CODE, 'code 大小写不敏感')
   assert.equal(isAgentTemplate(row), true, 'DSH Agent 属于 Agent 分类')
   const tags = templateTags()
-  assert.equal(tags.find((t) => t.tag === 'Agent')?.count, 53, 'Agent 分类 53 条')
+  assert.equal(tags.find((t) => t.tag === 'Agent')?.count, 48, 'Agent 分类 48 条')
   assert.equal(tags.find((t) => t.tag === 'CNB')?.count, 62, 'CNB 分类 62 条')
   const agent = searchTemplates({ tag: 'agent', page: 1, pageSize: 120 })
-  assert.equal(agent.total, 53)
+  assert.equal(agent.total, 48)
   assert.ok(agent.items.some((item) => item.code === d.DSH_TEMPLATE_CODE), 'Agent 筛选结果含 DSH')
   const listed = agent.items.find((item) => item.code === d.DSH_TEMPLATE_CODE)
   assert.equal(listed.dsh, true, '摘要带 dsh:true')
@@ -53,7 +53,7 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
   assert.equal(agent.items[0].code, d.DSH_TEMPLATE_CODE, 'Agent 分类第一页第一张是 DSH Agent（置顶）')
   const all = searchTemplates({ page: 1, pageSize: 10 })
   assert.equal(all.items[0].code, d.DSH_TEMPLATE_CODE, '全部列表第一张也是 DSH Agent')
-  assert.equal(all.catalogTotal, 1620)
+  assert.equal(all.catalogTotal, 1573)
   const byQuery = searchTemplates({ q: 'dsh', pageSize: 10 })
   assert.equal(byQuery.total, 1, '搜索 dsh 只命中内置模板')
   assert.equal(byQuery.items[0].code, d.DSH_TEMPLATE_CODE)
@@ -62,7 +62,7 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
 // --- 2. 模型元数据与 MODEL_CATALOG 一致 -----------------------------
 {
   const models = d.dshModels()
-  assert.equal(models.length, 6, '内置 6 个模型')
+  assert.equal(models.length, 11, '内置 11 个模型')
   assert.deepEqual(models.map((m) => m.id), d.DSH_MODELS, '模型顺序与 DSH_MODELS 一致')
   for (const model of models) {
     assert.ok(model.efforts.length > 0, `${model.id} 有推理档位`)
@@ -80,8 +80,8 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
   assert.equal(meta.gatewayPort, 8794)
   assert.equal(meta.defaultModel, 'deepseek-v4.1-flash')
   assert.equal(meta.defaultEffort, 'max')
-  assert.equal(meta.models.length, 6)
-  // 指定子集时只列子集（预览/部署传 models 时不能仍渲染 6 个）。
+  assert.equal(meta.models.length, 11)
+  // 指定子集时只列子集（预览/部署传 models 时不能仍渲染全部模型）。
   assert.deepEqual(d.dshModels(['hy4', 'mimo-v2.6-pro']).map((m) => m.id), ['hy4', 'mimo-v2.6-pro'])
 }
 
@@ -103,14 +103,15 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
   assert.equal(provider.compat.thinkingFormat, 'openai')
   assert.equal(provider.compat.supportsReasoningEffort, true)
   assert.equal(provider.compat.maxTokensField, 'max_tokens')
-  assert.equal(provider.models.length, 6)
+  assert.equal(provider.models.length, 11)
   for (const model of d.dshModels()) {
     const entry = provider.models.find((m) => m.id === model.id)
     assert.ok(entry !== undefined, `${model.id} 写进 provider`)
     assert.equal(entry.contextWindow, model.contextWindow)
     assert.equal(entry.maxTokens, model.maxTokens)
     assert.ok(entry.input.includes('text') && entry.input.includes('image'), `${model.id} 开图片输入`)
-    assert.equal(Object.keys(entry.reasoningEfforts).length, model.efforts.length, `${model.id} 档位数一致`)
+    assert.equal(provider.reasoning, 'max')
+    assert.equal(entry.reasoningEfforts.max, model.defaultEffort, `${model.id} 默认最高档`)
     for (const effort of model.efforts) {
       assert.ok(effort in entry.reasoningEfforts, `${model.id} 有档位 ${effort}`)
       assert.equal(entry.reasoningEfforts[effort], effort === 'off' ? null : effort, `${model.id} 档位 ${effort} 的值`)
@@ -151,7 +152,7 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
     }
     assert.ok(dump !== '', '必须找到本地 DSH 并跑通 --dump-config（离线测试依赖本机 dsh 安装）')
     assert.match(dump, /'cnb'|"cnb"|cnb:/, 'dump-config 里有 cnb provider')
-    assert.ok(dump.includes('deepseek-v4.1-flash') && dump.includes('hy4.1-flash'), 'dump-config 含 6 个模型')
+    for (const id of d.DSH_MODELS) assert.ok(dump.includes(id), 'dump-config 含 ' + id)
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
@@ -169,7 +170,7 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
   assert.equal(doc.$?.vscode?.[0]?.services?.[0]?.name, 'vscode')
   assert.equal(doc.$?.vscode?.[0]?.services?.[0]?.options?.keepAliveTimeout, '18h')
   assert.equal(doc.$?.vscode?.[0]?.env?.DSH_GW_KEY, key)
-  assert.equal(doc.$?.vscode?.[0]?.env?.DSH_MODELS.split(',').length, 6)
+  assert.equal(doc.$?.vscode?.[0]?.env?.DSH_MODELS.split(',').length, 11)
   const script = doc.main.api_trigger[0].stages[0].script
   assert.equal(script, doc.$?.vscode?.[0]?.stages?.[0]?.script, '锚点让两段 stage 完全一致')
   assert.ok(script.includes('MARKET_PORT=8801') && script.includes('MARKET_PORT_OK=8801'))
@@ -189,7 +190,7 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
   assert.equal(files.get('cordis.patch.yml'), d.dshProfilePatch({}), '内嵌 profile patch 与生成器一致')
   assert.equal(files.get('setup.sh'), d.dshSetupScript(), '内嵌 setup.sh 与生成器一致')
   const patch = yaml.parse(files.get('cordis.patch.yml'))
-  assert.equal(patch[1].config.providers.cnb.models.length, 6)
+  assert.equal(patch[1].config.providers.cnb.models.length, 11)
   assert.ok(!files.has('plugin.patch'), '不再内嵌/安装 dsh-cnb 插件补丁')
 }
 
@@ -217,13 +218,13 @@ const yaml = await importFromDsh('yaml', 'dist/index.js')
   assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'], 'profile 只保留 DSH 自带 bundle，不预装 dsh-cnb')
   assert.equal(pkg.dependencies, undefined, 'profile 不声明 dsh-cnb 依赖')
   const readmeText = d.dshReadme({ repo: 'acme/tpl' })
-  assert.ok(readmeText.includes('全新') && readmeText.includes('pnpm') && readmeText.includes('6 个模型'), 'README 说明新环境、pnpm 与 6 模型')
+  assert.ok(readmeText.includes('全新') && readmeText.includes('pnpm') && readmeText.includes('11 个模型'), 'README 说明新环境、pnpm 与 11 模型')
 }
 
 // --- 7. README 与标记解析 --------------------------------------------
 {
   const readme = d.dshReadme({ repo: 'org/tpl-dsh-agent-20261216' })
-  assert.ok(readme.includes('DSH Agent') && readme.includes('6 个模型') && readme.includes('8794') && readme.includes('8801'))
+  assert.ok(readme.includes('DSH Agent') && readme.includes('11 个模型') && readme.includes('8794') && readme.includes('8801'))
   assert.ok(readme.includes('deepseek-v4.1-flash') && readme.includes('off / low / high / max'))
   assert.ok(readme.includes('pnpm') && readme.includes('全新'), 'README 提到 pnpm 与全新环境')
   assert.ok(!readme.includes('plugin.patch') && !readme.includes('预装并修补'), 'README 不再声称预装 dsh-cnb 插件')

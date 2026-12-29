@@ -84,7 +84,7 @@ assert.equal(piAiRow.config.providers['cnb-gateway'].baseURL, 'https://api.cnb.c
 assert.equal(piAiRow.config.providers['cnb-gateway'].apiKeyEnv, 'CNB_GATEWAY_TOKEN')
 
 const defaultRow = rows.find((row) => row.id === 'agent-default-model')
-assert.deepEqual(defaultRow.config, { provider: 'cnb-gateway', model: 'deepseek-v4.1-flash' })
+assert.deepEqual(defaultRow.config, { provider: 'cnb-gateway', model: 'deepseek-v4.1-flash', reasoningEffort: 'max' })
 
 console.log('overlay fallback OK; snippet validated by the real llm-pi-ai schema')
 console.log('---- snippet ----')

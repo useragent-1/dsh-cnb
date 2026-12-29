@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os'
 import { deployScript, planDeployment, parseDeployMarkers, findTemplate, deploymentVerdict } from '../lib/market.js'
 import { checkPreview, previewCandidates, previewHistory } from '../lib/market-preview.js'
 
-function run(mode, image = 'example/web', policy = {}) {
+function run(mode, image = 'example/web') {
   const template = { c: 'TEST', n: 'web', v: [{ k: 'PUBLIC_DOMAIN', y: 'DOMAIN' }], s: [{ n: 'svc', i: image, p: [{ p: 8080, t: 'HTTP' }] }] }
   if (mode.startsWith('migration')) template.s.push({ n: 'migrate', i: 'example/migrate', p: [] })
   const plan = planDeployment(template, { env: { SOME_VALUE: "a b'c $HOME" } })
-  const stage = deployScript(plan, template, policy).replace('cd /workspace', 'cd "$TMP"').replace('mkdir -p /workspace/.data', ':')
+  const stage = deployScript(plan, template).replace('cd /workspace', 'cd "$TMP"').replace('mkdir -p /workspace/.data', ':')
   const tmp = mkdtempSync(join(tmpdir(), 'market-recovery-'))
   try {
     const result = spawnSync('sh', ['-e'], {
@@ -57,8 +57,7 @@ ${stage}`,
     const events = parseDeployMarkers(result.stdout.split('\n'))
     const runs = readFileSync(join(tmp, 'runs'), 'utf8').trim().split('\n')
     if (mode === 'slow' || mode === 'reconnect') assert.equal(readFileSync(join(tmp, 'restarted'), 'utf8'), 'restart\n')
-    if (policy['retry-pull']) assert.equal(readFileSync(join(tmp, 'delays'), 'utf8'), '5\n10\n')
-    if (policy.reconnect) assert.equal(readFileSync(join(tmp, 'delays'), 'utf8'), '8\n')
+    if (mode === 'offline') assert.equal(readFileSync(join(tmp, 'delays'), 'utf8'), '2\n4\n')
     return { events, runs }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
@@ -81,11 +80,6 @@ const failed = run('auth')
 assert.equal(failed.runs.length, 1)
 assert.match(failed.events.blocker, /权限/)
 assert.equal(failed.events.ready, undefined)
-for (const [mode, issue] of [['offline', 'retry-pull'], ['reconnect', 'reconnect']]) {
-  const learned = run(mode, undefined, { [issue]: true })
-  assert.deepEqual(learned.events.actions[0], { issue, slow: true })
-  assert.match(learned.events.repairs[0], /按经验/)
-}
 const offline = run('offline')
 assert.equal(offline.runs.length, 3)
 assert.equal(offline.events.repairs.length, 2)
@@ -128,7 +122,9 @@ assert.equal((await checkPreview(url, async () => { throw Error('offline') }, pa
 const old = { ready: true, urls: [url], harvest: { portPending: ['51821', '51820'], portOk: [] } }
 assert.deepEqual(previewHistory(old, null, true).urls, [])
 for (const code of ['PB14XB', 'WNSZA0']) {
-  const wg = planDeployment(findTemplate(code), { env: { PASSWORD_HASH: 'test' } })
+  assert.equal(findTemplate(code), undefined)
+  const raw = JSON.parse(readFileSync(new URL('../lib/market/catalog.json', import.meta.url))).items.find(row => row.c === code)
+  const wg = planDeployment(raw, { env: { PASSWORD_HASH: 'test' } })
   assert.match(deploymentVerdict(wg).reason, /UDP/)
   assert.doesNotMatch(wg.primary.command, /PASSWORD_HASH/)
 }

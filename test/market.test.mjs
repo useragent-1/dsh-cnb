@@ -21,7 +21,8 @@ const counts = { web: 0, service: 0, incomplete: 0, source: 0 }
 for (const template of readCatalog().items) {
   if (template.kind === 'cnb-repo') { counts.source++; continue }
   const plan = planDeployment(template)
-  if (deploymentVerdict(plan).blocked) { counts.incomplete++; continue }
+  if (template.dshTemplate) continue
+  assert.equal(deploymentVerdict(plan).blocked, false, template.c)
   const script = deployScript(plan, template)
   batch.push(script)
   if (plan.serviceOnly) {
@@ -154,7 +155,7 @@ try {
     assert.fail('unexpected long-running job')
   }
   const blocked = await job('deploy', { code: '0KU523' })
-  assert.match(blocked.error, /基础运行时/)
+  assert.match(blocked.error, /模板目录里没有 0KU523/)
   assert.equal(requests.length, 0)
   const detail = await op('detail', { code: 'SX7RWH' })
   assert.equal(detail.deployable, false)

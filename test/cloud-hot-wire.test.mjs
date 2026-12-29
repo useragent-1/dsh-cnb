@@ -115,8 +115,8 @@ function harness(options = {}) {
   assert.equal(provider.apiKeyEnv, 'DSH_CLOUD_GW_KEY')
   assert.equal(provider.models.length, 2)
   assert.equal(provider.models[0].id, 'deepseek-v4.1-flash')
-  // 来自 MODEL_CATALOG：deepseek-v4.1-flash 是 1M 窗口 128k 输出（本地网关那份实测画像）。
-  assert.equal(provider.models[0].contextWindow, 1_000_000)
+  // 来自 MODEL_CATALOG：deepseek-v4.1-flash 是 1M 窗口 128k 输出。
+  assert.equal(provider.models[0].contextWindow, 1_048_576)
   assert.equal(provider.models[0].maxTokens, 128_000)
   // 推理档位按模型自己的画像，不是统一模板。
   assert.deepEqual(Object.keys(provider.models[0].reasoningEfforts), ['off', 'low', 'high', 'max'])
@@ -124,6 +124,8 @@ function harness(options = {}) {
   const def = parsed.find((row) => row.id === 'agent-default-model')
   assert.equal(def.config.provider, 'cnb-gateway')
   assert.equal(def.config.model, 'deepseek-v4.1-flash')
+  assert.equal(def.config.reasoningEffort, 'max')
+  assert.equal(provider.reasoning, 'max')
 }
 
 // --- 2. 重写是幂等的：不会越写越长 --------------------------------
@@ -233,7 +235,7 @@ function harness(options = {}) {
   // 推理档位按模型各自的画像：hy4std 只有 high，deepseek-v4.1 有 off/low/high/max。
   const hy4 = models.find((model) => model.id === 'hy4std')
   assert.ok(hy4.reasoningEfforts !== undefined, 'a reasoning model declares its efforts')
-  assert.deepEqual(Object.keys(hy4.reasoningEfforts), ['high'], 'hy4std offers exactly one level')
+  assert.deepEqual(hy4.reasoningEfforts, { high: 'high', max: 'high' }, 'Hy4 maps Max to its highest wire effort')
   assert.equal(hy4.reasoning, undefined, 'and not a field nobody reads')
   const ds = models.find((model) => model.id === 'deepseek-v4.1-flash')
   assert.equal(ds.reasoningEfforts.off, null, 'off serialises as null (no thinking parameter)')
