@@ -5567,7 +5567,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [sending, setSending] = useState(false)
       const [error, setError] = useState(null)
       const [pollRun, setPollRun] = useState(0)
-      const finished = ['verified', 'failed', 'canceled'].includes(repair?.phase)
+      const finished = ['verified', 'answered', 'failed', 'canceled'].includes(repair?.phase)
 
       useEffect(() => {
         let stopped = false
@@ -5615,6 +5615,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           repair.feedback ? h('div', { style: { overflowWrap: 'anywhere' } }, '问题反馈 · ', repair.feedback) : null,
           repair.reply ? h('div', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }, repair.reply) : null,
           h('div', { className: 'dcnb-row' },
+            repair.canRecheck ? h('button', { className: 'dcnb-btn', disabled: sending, onClick: event => void submit(event, true) }, '重新跟踪原任务') : null,
             repair.npcBuildUrl ? h('a', { className: 'dcnb-link', href: repair.npcBuildUrl, target: '_blank', rel: 'noreferrer' }, 'NPC 日志 ↗') : null,
             repair.buildLogUrl ? h('a', { className: 'dcnb-link', href: repair.buildLogUrl, target: '_blank', rel: 'noreferrer' }, '部署验证日志 ↗') : null,
             repair.phase === 'verified' ? (row.urls ?? []).map(url =>

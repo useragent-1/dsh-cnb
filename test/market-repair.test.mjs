@@ -31,6 +31,7 @@ try {
   let branch
   let launchBranch
   let sameBuild = false
+  let missingBranch = false
   globalThis.fetch = async (url, init) => {
     const parsed = new URL(url)
     const path = parsed.pathname
@@ -47,6 +48,7 @@ try {
     }
     if (path.includes('/git/contents/')) {
       assert.equal(parsed.searchParams.get('ref'), branch)
+      if (missingBranch) return Response.json({}, { status: 404 })
       return Response.json({ content: '$:\n  vscode:\n    - stages: # MARKET_READY' })
     }
     if (path === `/${repo}/-/workspace/start`) {
@@ -105,6 +107,31 @@ try {
   assert.equal(unsuccessful.phase, 'failed', unsuccessful.message)
   assert.match(unsuccessful.message, /新构建号/)
   assert.equal(JSON.parse(readFileSync(book, 'utf8')).items[0].sn, 'repaired')
+  const saved = JSON.parse(readFileSync(book, 'utf8'))
+  const repair = saved.items[0].repair
+  Object.assign(repair, { phase: 'failed', sn: null, message: 'NPC 任务失败，请查看 NPC 构建日志' })
+  writeFileSync(book, JSON.stringify(saved))
+  const taskFile = join(dir, 'npc-tasks.json')
+  const records = JSON.parse(readFileSync(taskFile, 'utf8'))
+  const old = records.items.find(item => item.id === repair.taskId)
+  old.status = 'failed'
+  old.failureConfirmed = true
+  writeFileSync(taskFile, JSON.stringify(records))
+  api = open()
+  assert.equal((await status()).canRecheck, true)
+  missingBranch = true
+  await op('repair.resume', { repo })
+  const answered = await waitForRepair()
+  assert.equal(answered.phase, 'answered')
+  assert.ok(answered.reply)
+  assert.equal(answered.canRecheck, true)
+  assert.equal(dispatches, 2)
+  missingBranch = false
+  await op('repair.resume', { repo })
+  const retried = await waitForRepair()
+  assert.equal(retried.taskId, old.id)
+  assert.match(retried.message, /新构建号/)
+  assert.equal(dispatches, 2)
   owner = 'acc-12345678'
   await assert.rejects(op('repair', { repo, feedback: '无权派单' }), /当前账号/)
   assert.equal((await op('deployments')).total, 0)

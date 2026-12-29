@@ -38,6 +38,7 @@ try {
     }
     if (path.includes('/build/status/')) {
       if (state === 'fallback' || state === 'offline') return Response.json({ message: 'status unavailable' }, { status: 403 })
+      if (state === 'early' || state === 'conflict') return Response.json({ status: 'error', pipelinesStatus: {} })
       if (state === 'failure') return Response.json({ status: 'failed', stages: [{ id: 'prepare', status: 'error', error: 'quota' }] })
       return Response.json({
         status: state === 'running' || state === 'delayed' ? 'running' : 'success',
@@ -47,6 +48,9 @@ try {
         ] } },
       })
     }
+    if (path.endsWith('/build/logs') && state === 'conflict') return Response.json({ data: [
+      { sn: 'other', status: 'success' }, { sn: 'build-' + launched, status: 'pending' },
+    ] })
     if (path.endsWith('/build/logs')) return Response.json({ data: state === 'fallback' ? [{ sn: 'build-' + launched, status: 'success' }] : [] })
     if (path.includes('/build/logs/stage/')) {
       logs++
@@ -118,6 +122,29 @@ try {
   await op('cancel', { id: task3.id })
   pendingResolve()
   assert.equal((await pending).status, 'canceled')
+  state = 'early'
+  const early = await dispatch()
+  const waiting = await op('progress', { id: early.id })
+  assert.equal(waiting.status, 'unknown')
+  assert.equal(waiting.finishedAt, null)
+  state = 'conflict'
+  assert.equal((await op('progress', { id: early.id })).status, 'queued')
+  state = 'running'
+  assert.equal((await op('progress', { id: early.id })).status, 'running')
+  const old = store.get(early.id)
+  store.update(old.id, { status: 'failed', error: '旧错误', finishedAt: old.createdAt, failureConfirmed: undefined,
+    result: { ...old.result, summary: '任务失败，NPC 没有正常完成' } })
+  const recovered = (await op('tasks', { selectedId: old.id })).items.find(item => item.id === old.id)
+  assert.equal(recovered.status, 'running')
+  assert.equal(recovered.error, null)
+  assert.equal(recovered.finishedAt, null)
+  assert.doesNotMatch(recovered.result.summary, /任务失败/)
+  state = 'late'
+  store.update(old.id, { status: 'failed', failureConfirmed: true })
+  assert.equal((await op('progress', { id: old.id, force: true })).status, 'succeeded')
+  assert.equal(normalizeBuildStatusResponse({ status: 'error', pipelinesStatus: {
+    pipeline: { status: 'pending', stages: [{ id: 'stage-1', name: 'run with npc', status: 'start' }] },
+  } }).status, 'running')
   owner = 'acc-00000000'
   assert.equal((await op('tasks', { selectedId: id, force: true })).total, 0)
   console.log('NPC progress OK · stages, late replies, fallback, cancellation, account isolation')
