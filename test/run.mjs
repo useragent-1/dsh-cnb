@@ -59,6 +59,8 @@ const suites = [
   ['market-recovery', 'market-recovery.test.mjs', false],
   ['market-repair', 'market-repair.test.mjs', false],
   ['assistant', 'assistant.test.mjs', false],
+  ['octop', 'octop.test.mjs', false],
+  ['octop-workspace', 'octop-workspace.test.mjs', false],
   ['scaffold-imports', 'scaffold-imports.test.mjs', false],
   ['provider-input', 'provider-input.test.mjs', false],
   ['onboarding', 'onboarding.test.mjs', false],

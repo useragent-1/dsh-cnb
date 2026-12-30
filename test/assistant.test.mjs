@@ -71,7 +71,7 @@ try {
   assert.equal(initial.org, null)
   assert.equal(initial.defaults.model, 'deepseek-v4.1-flash')
   assert.ok(initial.models.some(item => item.id === initial.defaults.model))
-  const settings = { ...initial.defaults, cpus: 4, hours: 6 }
+  const settings = { ...initial.defaults, cpus: 4, hours: 6, octop: false }
   async function wait(org = 'team') {
     for (let i = 0; i < 100; i++) {
       await setImmediate()

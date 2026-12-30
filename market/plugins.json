@@ -2,7 +2,7 @@
  "name": "我的插件目录",
  "url": "https://github.com/useragent-1/dsh-cnb",
  "source": "https://github.com/useragent-1/dsh-cnb",
- "updated": "2026-12-29",
+ "updated": "2026-12-30",
  "count": 1,
  "categories": {
   "model": {
@@ -18,11 +18,11 @@
    "page": "https://github.com/useragent-1/dsh-cnb",
    "category": "model",
    "description": {
-    "en": "Manage CNB accounts, repositories and cloud workspaces in DSH. Deploy templates with automatic recovery, monitor workspace addresses, connect a cloud model gateway and track organization AI usage.",
-    "zh": "在 DSH 中管理 CNB 多账号、仓库和云开发环境。支持模板部署与自动修复、环境地址自愈、云模型网关接入和组织 AI 用量查询。"
+    "en": "Manage CNB accounts, repositories and cloud workspaces in DSH. Deploy templates with automatic recovery, monitor workspace addresses, connect a cloud model gateway and track organization AI usage. Run the Octop assistant with the local model gateway or NPC.",
+    "zh": "在 DSH 中管理 CNB 多账号、仓库和云开发环境。支持模板部署与自动修复、环境地址自愈、云模型网关接入和组织 AI 用量查询。Octop 助理可通过本地模型网关或 NPC 运行。"
    },
    "npm": "dsh-cnb",
-   "version": "0.29.0",
+   "version": "0.32.0",
    "stars": 3,
    "starsCheckedAt": "2026-12-29T10:55:26.514Z",
    "downloads": 4101,

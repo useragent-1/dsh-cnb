@@ -33,43 +33,107 @@ window.__ModuleLoader__.load({
     }))
 
     const CSS = `
-.dcnb-assist{--accent:#0b8274;--line:var(--dsw-alias-border-l1);--wash:color-mix(in srgb,var(--accent) 9%,transparent);display:grid;grid-template-columns:195px minmax(0,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:480px;flex:1;container-type:inline-size}
-.dcnb-assist button,.dcnb-assist a{cursor:pointer}
-.dcnb-assist button:disabled{cursor:default;opacity:.5}
-.dcnb-assist aside{background:var(--dsw-alias-bg-layer-1);border-right:1px solid var(--line);padding:16px 10px;overflow:auto;min-width:0}
-.dcnb-assist aside .dcnb-select{width:100%;margin:8px 0}
-.dcnb-assist-item{display:block;border:0;background:transparent;text-align:left;color:inherit;font:inherit;width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:9px 10px;border-radius:8px}
-.dcnb-assist-item:hover,.dcnb-assist-item[data-active=true]{background:var(--wash)}
-.dcnb-assist-label{font-size:11px;color:var(--dsw-alias-label-secondary);padding:6px 8px}
-.dcnb-assist-main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
-.dcnb-assist-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
-.dcnb-assist-dot{height:8px;width:8px;border-radius:50%;background:currentColor;opacity:.45}
-.dcnb-assist-dot[data-live=true]{background:#16ab84;box-shadow:0 0 0 4px var(--wash);opacity:1}
-.dcnb-assist-scroll{flex:1;min-height:230px;overflow:auto;scrollbar-gutter:stable;padding:10px clamp(14px,4%,40px)}
-.dcnb-assist-center{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;max-width:640px;min-height:100%;margin:auto;box-sizing:border-box;padding:14px 0;gap:14px}
-.dcnb-assist-center h2{font-size:clamp(20px,3cqw,28px);line-height:1.35;margin:0;letter-spacing:-.025em}
-.dcnb-assist-start{background:var(--accent);color:white;font:inherit;font-weight:550;border:0;border-radius:10px;padding:10px 16px}
-.dcnb-assist-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:14px;width:100%}
-.dcnb-assist-fields label{display:grid;gap:6px;min-width:0}
-.dcnb-assist-fields .dcnb-input,.dcnb-assist-fields .dcnb-select{width:100%;font-size:13px;padding:10px}
-.dcnb-assist-composer{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px clamp(12px,3%,28px) 16px;background:var(--dsw-alias-bg-layer-1)}
-.dcnb-assist-composer:focus-within{border-color:var(--accent)}
-.dcnb-assist-composer textarea{resize:vertical;min-height:44px;max-height:170px;width:100%;padding:0;font:inherit;color:inherit;background:transparent;border:none;outline:none;line-height:1.6}
-.dcnb-assist-turn{max-width:780px;margin:10px auto 26px;line-height:1.65;overflow-wrap:anywhere}
-.dcnb-assist-user{width:fit-content;max-width:85%;white-space:pre-wrap;padding:10px 15px;background:var(--wash);border-radius:14px 14px 4px 14px;margin:0 0 18px auto}
-.dcnb-assist-turn progress{width:100%;height:5px;accent-color:var(--accent)}
-.dcnb-assist-turn summary{cursor:pointer}
-.dcnb-assist-prompt{border:1px solid var(--line);padding:12px;border-radius:10px;color:inherit;text-align:left;font:inherit;background:var(--dsw-alias-bg-layer-1)}
-.dcnb-assist-prompt:hover{border-color:var(--accent)}
-.dcnb-assist-mobile{display:none}
-@media(max-width:780px){
-  .dcnb-assist{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;overflow:visible;min-height:570px}
-  .dcnb-assist aside{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);border-right:0}
-  .dcnb-assist aside .dcnb-select{flex:1;margin:0;min-width:0}
-  .dcnb-assist aside .dcnb-assist-item{width:auto;flex:none}
-  .dcnb-assist-wide{display:none}
-  .dcnb-assist-mobile{display:block}
+.dcnb-page:has(.dcnb-assist) .dcnb-head{display:none}
+.dcnb-page:has(.dcnb-assist) .dcnb-body{padding:0;gap:0}
+.dcnb-assist{--accent:#183dcc;--line:color-mix(in srgb,currentColor 9%,transparent);--soft:color-mix(in srgb,currentColor 5.5%,transparent);--muted:var(--dsw-alias-label-secondary,#777);--paper:var(--dsw-alias-bg-base,#fafafa);position:relative;display:flex;flex:1;min-height:400px;isolation:isolate;overflow:hidden;container-type:inline-size;font-size:15px;line-height:1.55;color:var(--dsw-alias-label-primary,#242426);background:var(--paper)}
+.dcnb-assist *{box-sizing:border-box}
+.dcnb-assist :is(.dcnb-dot-tick,.dcnb-dot-icon){border-radius:50%!important;clip-path:circle(50%)}
+.dcnb-assist .dcnb-dot-avatar{border-radius:53% 45% 54% 38% / 54% 52% 45% 45%!important}
+.dcnb-assist :is(.dcnb-dot-pill,.dcnb-dot-tab,.dcnb-dot-input,.dcnb-dot-bubble){border-radius:22px!important}
+.dcnb-assist button,.dcnb-assist a,.dcnb-assist select{cursor:pointer}
+.dcnb-assist button:disabled{cursor:default;opacity:.45}
+.dcnb-assist button:focus-visible,.dcnb-assist a:focus-visible{outline:2px solid #5378f4;outline-offset:2px}
+.dcnb-assist .dcnb-link{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.dcnb-assist :is(.dcnb-muted,.dcnb-btn){font-size:13px}
+.dcnb-assist-main{display:flex;flex-direction:column;flex:1;min-width:0;position:relative}
+.dcnb-dot-toolbar{display:flex;gap:4px;justify-content:flex-end;align-items:center;padding:10px 14px;position:absolute;inset:0 0 auto;z-index:2;pointer-events:none;background:linear-gradient(var(--paper),transparent)}
+.dcnb-dot-toolbar>*{pointer-events:auto}
+.dcnb-dot-icon,.dcnb-dot-pill,.dcnb-dot-line,.dcnb-dot-jump,.dcnb-dot-tab,.dcnb-dot-activity{appearance:none;border:0;font:inherit;color:inherit;background:transparent;padding:0}
+.dcnb-dot-icon{width:34px;height:34px;display:inline-grid;place-items:center;border-radius:50%;flex:none}
+.dcnb-dot-icon svg,.dcnb-dot-line svg{width:18px;height:18px;flex:none}
+.dcnb-dot-icon:hover,.dcnb-dot-line:hover,.dcnb-dot-tab:hover,.dcnb-dot-activity:hover,.dcnb-dot-pill:hover,.dcnb-dot-icon[aria-expanded=true]{background:var(--soft)}
+.dcnb-dot-pill{font-size:13px;padding:5px 11px;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:22px;line-height:1.4}
+.dcnb-dot-avatar{display:inline-block;position:relative;width:50px;height:50px;flex:none;background:radial-gradient(circle at 32% 24%,#599ffd 2%,transparent 55%),linear-gradient(130deg,#3c8aff,#165ccb 84%);border-radius:53% 45% 54% 38% / 54% 52% 45% 45%;box-shadow:inset 0 -7px 12px #084daf55,inset 2px 1px 3px #86b7ff9c,0 3px 5px #0048a31c;transform:rotate(-8deg);margin:11px auto 6px}
+.dcnb-dot-avatar:before{content:'';position:absolute;width:80%;height:26%;left:6%;top:-3%;border-radius:60% 60% 32% 22% / 85% 90% 30% 35%;background:radial-gradient(ellipse at 35% 33%,#4c5260,transparent 48%),linear-gradient(#20242b,#080a0d);transform:rotate(-10deg);box-shadow:0 1px 2px #0006}
+.dcnb-dot-avatar:after{content:'';position:absolute;width:4px;height:6px;border-radius:50%;left:36%;top:36%;box-shadow:13px 1px 1px #071125;background:#071125}
+.dcnb-dot-avatar i{position:absolute;width:3px;height:5px;left:40%;top:-10%;background:#22252b;border-radius:100%}
+.dcnb-dot-avatar[data-busy=true]{animation:dcnb-nod 2.2s ease-in-out infinite}
+@keyframes dcnb-nod{50%{transform:translateY(-3px) rotate(7deg)}}
+@media(prefers-reduced-motion:reduce){.dcnb-dot-avatar[data-busy=true]{animation:none}}
+.dcnb-dot-person{display:flex;align-items:center;flex-direction:column;margin:0 auto 32px;padding-top:17px}
+.dcnb-dot-person .dcnb-dot-pill{font-weight:600;font-size:16px;padding:2px 10px}
+.dcnb-dot-person b{font-size:27px;font-weight:550;letter-spacing:-.6px;margin-top:2px}
+.dcnb-assist-scroll{flex:1;overflow:auto;overscroll-behavior:contain;min-height:0;padding:20px clamp(14px,3%,36px) 28px}
+.dcnb-dot-conversation{max-width:790px;margin:0 auto;display:flex;flex-direction:column;gap:6px;min-width:0}
+.dcnb-dot-welcome{font-size:13px;text-align:center;max-width:625px;align-self:center;color:var(--muted);margin:10px 15px 4px}
+.dcnb-dot-bubble{background:var(--soft);max-width:88%;width:fit-content;border-radius:21px;padding:8px 16px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+.dcnb-dot-bubble.dcnb-dot-answer{white-space:normal}
+.dcnb-dot-bubble.dcnb-dot-question{align-self:flex-end;color:white;background:var(--accent);margin:10px 0}
+.dcnb-dot-answer .dcnb-md-p{font:inherit;margin:0 0 9px;white-space:pre-wrap}
+.dcnb-dot-answer>:last-child{margin-bottom:0}
+.dcnb-dot-answer pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.dcnb-dot-jump{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;max-width:90%;text-align:left;padding:4px 2px}
+.dcnb-dot-jump span,.dcnb-dot-line>span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcnb-dot-jump:hover{text-decoration:underline}
+.dcnb-dot-compose{flex:none;z-index:1;width:min(790px,94%);margin:0 auto;padding:0 0 12px}
+.dcnb-dot-input{border-radius:25px;border:1px solid var(--line);padding:7px;display:flex;gap:5px;align-items:flex-end;background:var(--paper);box-shadow:0 2px 7px #0000000b,0 -12px 48px #00000006}
+.dcnb-dot-input:focus-within{border-color:#6d8bec80}
+.dcnb-dot-input textarea{flex:1;min-width:0;max-height:160px;min-height:34px;padding:5px 0;resize:none;field-sizing:content;border:0;outline:0;color:inherit;background:transparent;font:inherit;line-height:24px}
+.dcnb-dot-input .dcnb-dot-send{background:var(--accent);color:white;width:31px;height:31px;margin:1px}
+.dcnb-dot-input .dcnb-dot-send:hover{background:#214ddd}
+.dcnb-dot-compose-note{display:flex;align-items:center;justify-content:center;gap:10px;min-height:26px;margin:4px 0;color:var(--muted);font-size:12px}
+.dcnb-dot-compose-note button{font:inherit;color:inherit;border:0;background:transparent;max-width:90%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.dcnb-dot-compose-note button:hover{text-decoration:underline}
+.dcnb-dot-panel{position:relative;display:flex;flex-direction:column;flex:0 0 min(425px,43%);min-width:0;background:var(--paper);border-left:1px solid var(--line);z-index:4;overflow:hidden}
+.dcnb-dot-panel .dcnb-dot-person{margin-bottom:14px;padding-top:0}
+.dcnb-dot-panel .dcnb-dot-avatar{width:54px;height:54px}
+.dcnb-dot-panel-header{display:flex;align-items:center;gap:4px;padding:10px 13px 2px;flex:none}
+.dcnb-dot-tabs{display:flex;justify-content:center;gap:3px;margin-bottom:18px}
+.dcnb-dot-tab{font-size:16px;color:var(--muted);border-radius:32px;padding:7px 14px}
+.dcnb-dot-tab[aria-selected=true]{background:var(--soft);color:inherit;font-weight:520}
+.dcnb-dot-content{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain;padding:0 15px 26px}
+.dcnb-dot-line,.dcnb-dot-activity{width:100%;text-align:left;display:flex;align-items:center;gap:11px;border-radius:10px;padding:9px 10px;min-height:39px;text-decoration:none;color:inherit}
+.dcnb-dot-line small{margin-left:auto;color:var(--muted);font-size:13px;max-width:54%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.dcnb-dot-section{font-size:15px;font-weight:500;margin:18px 10px 9px;color:var(--muted)}
+.dcnb-dot-section:first-child{margin-top:6px}
+.dcnb-dot-activity{align-items:flex-start;padding:10px}
+.dcnb-dot-activity strong,.dcnb-dot-activity small{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.dcnb-dot-activity strong{font-weight:600;line-height:1.5}
+.dcnb-dot-activity small{color:var(--muted);font-size:14px;margin-top:2px}
+.dcnb-dot-tick{flex:none;display:inline-grid;place-items:center;color:var(--paper);background:#aaa;width:16px;height:16px;font-weight:600;font-size:11px;border-radius:50%;margin-top:4px}
+.dcnb-dot-tick[data-state=running]{background:#3866dc;color:white}
+.dcnb-dot-tick[data-state=failed]{background:#c7403c;color:white}
+.dcnb-dot-detail{padding:13px 6px;overflow-wrap:anywhere}
+.dcnb-dot-detail h3{font-weight:600;font-size:16px;margin:5px 0 9px}
+.dcnb-dot-detail>p{color:var(--muted);margin:0 0 16px;white-space:pre-wrap}
+.dcnb-dot-timeline{border-top:1px solid var(--line);margin:28px 0 12px;padding:24px 0 0}
+.dcnb-dot-step{display:flex;position:relative;gap:13px;padding:9px 0;align-items:flex-start}
+.dcnb-dot-step:not(:last-child):after{content:'';position:absolute;left:7px;top:34px;bottom:-8px;width:2px;background:var(--line)}
+.dcnb-dot-step .dcnb-dot-tick[data-state=succeeded]{background:var(--dsw-alias-label-primary,#282828)}
+.dcnb-dot-step small{display:block;font-size:13px;color:var(--muted);white-space:pre-wrap}
+.dcnb-dot-detail textarea{width:100%;min-height:220px;resize:vertical;font:inherit;border-radius:12px;border:1px solid var(--line);color:inherit;background:transparent;padding:12px}
+.dcnb-dot-detail pre{white-space:pre-wrap;font-size:13px;word-break:break-word}
+.dcnb-dot-detail .dcnb-select,.dcnb-dot-content .dcnb-select{max-width:100%;width:100%;min-width:0;padding:9px;margin:5px 0 12px;font-size:14px}
+.dcnb-assist-start{background:var(--accent);color:white;border-radius:18px;padding:8px 14px;text-decoration:none;border:0;font:inherit;font-size:14px}
+.dcnb-assist-center,.dcnb-assist-fields{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.dcnb-assist-center h2{font-size:17px;margin:0}
+.dcnb-assist-fields{gap:0}
+.dcnb-dot-route{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;padding:13px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
+.dcnb-dot-route:has(input:checked){background:color-mix(in srgb,#355de4 6%,transparent);border-color:#365fe090}
+.dcnb-dot-route input{margin:5px 3px;accent-color:var(--accent)}
+.dcnb-dot-route small{display:block;color:var(--muted);font-size:13px}
+@container(max-width:760px){
+ .dcnb-dot-panel{position:absolute;inset:0 0 0 auto;width:min(100%,500px);box-shadow:-20px 0 40px #0001}
+ .dcnb-dot-person{padding-top:33px;margin-bottom:18px}
+ .dcnb-dot-tab{font-size:15px;padding:7px 11px}
+ .dcnb-dot-bubble{font-size:14px;max-width:94%}
+ .dcnb-dot-content{padding-inline:11px}
+ .dcnb-dot-welcome{font-size:12px}
 }
+
+.dcnb-dot-file-row{display:flex;align-items:center}.dcnb-dot-file-row .dcnb-dot-line{min-width:0;flex:1}
+.dcnb-dot-feature{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dcnb-dot-feature>div{flex:1;min-width:0}.dcnb-dot-feature small{display:block;color:var(--muted);overflow-wrap:anywhere}.dcnb-dot-feature input{accent-color:var(--accent);width:17px;height:17px}
 .dcnb-page{box-sizing:border-box;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:13px}
 .dcnb-head{display:flex;align-items:center;gap:10px;padding:16px 20px 12px}
 .dcnb-head h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.2px}
@@ -6755,11 +6819,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
     function AssistantSettings({ data, busy, submit, close }) {
       const { space, defaults, models, org } = data
       const [settings, setSettings] = useState(() => {
-        const { cpus, hours, keepAlive, model } = space ?? defaults
-        return { cpus, hours, keepAlive, model }
+        const { cpus, hours, keepAlive, model, octop = false } = space ?? defaults
+        return { cpus, hours, keepAlive, model, octop }
       })
       const update = (key, value) => setSettings(current => ({ ...current, [key]: value }))
-      const changed = space?.configured && (Number(settings.cpus) !== space.cpus || Number(settings.hours) !== space.hours)
+      const changed = space?.configured && (Number(settings.cpus) !== space.cpus || Number(settings.hours) !== space.hours || settings.octop !== Boolean(space.octop))
       return h('form', {
         className: 'dcnb-assist-center',
         onSubmit: event => {
@@ -6769,7 +6833,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       },
         h('h2', null, space?.configured ? '工作区设置' : '给助理一个固定的工作区'),
         h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } },
-          space?.created ? space.repo : '点击「创建并启动」后，助理会在所选组织创建私有仓库。NPC 在独立构建中执行任务，云环境每分钟尝试同步 main 分支上的新提交。'),
+          space?.created ? space.repo : '将在所选组织创建私有仓库和专用工作区。默认开启 Octop，首次拉取镜像需要几分钟。'),
         h('div', { className: 'dcnb-assist-fields' },
           h('label', null, '处理器与内存',
             h('select', { className: 'dcnb-select', value: settings.cpus, onChange: e => update('cpus', e.target.value) },
@@ -6784,9 +6848,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         h('label', { className: 'dcnb-row' },
           h('input', { type: 'checkbox', checked: settings.keepAlive, onChange: e => update('keepAlive', e.target.checked) }),
           '自动保活，到期后重新启动'),
+        h('label', { className: 'dcnb-row' },
+          h('input', { type: 'checkbox', checked: settings.octop, onChange: e => update('octop', e.target.checked) }),
+          '在云环境运行 Octop，支持本地网关和 NPC'),
+        settings.octop ? h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } },
+          '聊天时可切换本地网关与 NPC。NPC 会收到对话上下文，生成标题和回答可能分别触发构建。DSH 需保持在线。重建前请备份 Octop 数据。') : null,
         h('div', { className: 'dcnb-muted', style: { fontSize: 12, lineHeight: 1.75 } },
           'DSH 在线且当前账号已登录时，每 5 分钟巡检一次。运行环境、构建和调用模型会消耗所选组织的额度。切换组织后，已启动的工作区会继续运行。'),
-        changed ? h(Banner, { tone: 'warn' }, '核数和时长在下一次启动时生效。需要立即生效时，请先保存、停止工作区，再启动。') : null,
+        changed ? h(Banner, { tone: 'warn' }, '云环境配置在下一次启动时生效。需要立即生效时，请先保存、停止工作区，再启动。') : null,
         h('div', { className: 'dcnb-row' },
           h('button', { className: 'dcnb-assist-start', type: 'submit', disabled: busy || !org },
             busy ? '处理中…' : !org ? '请先选择组织' : !space?.created ? '创建并启动' : space.status === 'running' ? '保存设置' : '保存并启动'),
@@ -6794,47 +6863,248 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       )
     }
 
-    function AssistantTurn({ turn, cancel, busy }) {
-      const states = { queued: '排队中', running: '执行中', failed: '执行失败', canceled: '已取消', succeeded: '已完成' }
-      const pending = !['failed', 'canceled', 'succeeded'].includes(turn.status)
-      return h('article', { className: 'dcnb-assist-turn' },
-        h('div', { className: 'dcnb-assist-user' }, turn.text),
-        h('div', { className: 'dcnb-row', style: { marginBottom: 8 } },
-          h('strong', null, '助理'),
-          h('span', { className: 'dcnb-muted' }, turn.model),
-          h('span', { className: 'dcnb-tag' }, states[turn.status] ?? '执行中'),
+    function OctopBar({ space, owner }) {
+      const [login, setLogin] = useState(null)
+      const [error, setError] = useState('')
+      useEffect(() => {
+        if (!login) return
+        const timer = window.setTimeout(() => setLogin(null), 30000)
+        return () => window.clearTimeout(timer)
+      }, [login])
+      const phase = {
+        starting: '正在启动', installing: '正在安装依赖', initializing: '正在初始化',
+        loading: '正在加载面板', connecting: '正在连接',
+      }
+      const job = space.octopJob
+      const state = { queued: '排队中', running: '运行中', succeeded: '已完成', failed: '失败', canceled: '已取消' }
+      async function show() {
+        if (login) { setLogin(null); return }
+        setError('')
+        try {
+          setLogin(await callApi('assistant.octopLogin', { owner, org: space.org }))
+        } catch (failure) { setError(failure.message) }
+      }
+      return h('div', { style: { padding: '10px 16px', background: 'var(--wash)', borderBottom: '1px solid var(--line)' } },
+        h('div', { className: 'dcnb-row' },
+          h('strong', null, 'Octop'),
+          h('span', { className: 'dcnb-muted' }, 'NPC · ' + space.model),
+          job?.log ? h('a', { className: 'dcnb-link', href: job.log, target: '_blank', rel: 'noreferrer' },
+            (state[job.state] || '查看任务') + (job.state === 'running' ? ' ' + (job.percent ?? 0) + '%' : '') + ' ↗') : null,
           h('span', { className: 'dcnb-spacer' }),
-          h('a', { className: 'dcnb-link', href: turn.log, target: '_blank', rel: 'noreferrer' }, '执行日志 ↗'),
-          pending ? h('button', { className: 'dcnb-btn', disabled: busy, onClick: () => cancel(turn.taskId) }, '取消任务') : null),
-        pending ? h('progress', { 'aria-label': '当前任务进度', max: 100, value: turn.percent }) : null,
-        turn.steps?.length ? h('details', { style: { marginBottom: 8 } },
-          h('summary', { className: 'dcnb-muted' }, pending ? turn.steps.at(-1) : '执行过程'),
-          turn.steps.map((step, index) => h('div', { className: 'dcnb-mono', key: index }, step))) : null,
-        turn.reply ? renderNpcMarkdown(turn.reply) : h('div', { className: 'dcnb-muted' }, pending ? turn.stage || '正在等待 NPC 回复…' : '请查看执行日志。'),
-        turn.error ? h(Banner, { tone: 'error' }, String(turn.error)) : null,
-      )
+          space.octopUrl ? h(React.Fragment, null,
+            h('button', { className: 'dcnb-btn', onClick: show }, login ? '隐藏密码' : '查看初始密码'),
+            h('a', { className: 'dcnb-assist-start', href: space.octopUrl, target: '_blank', rel: 'noreferrer' }, '打开 Octop ↗'))
+            : h('span', { className: 'dcnb-muted' }, space.sn === space.pendingSn ? '等待重启' :
+              space.octopIssue || phase[space.octopPhase] || '等待云环境启动')),
+        login && space.octopUrl ? h('div', { className: 'dcnb-row', style: { paddingTop: 8, overflowWrap: 'anywhere' } },
+          h('span', null, '账号 ' + login.username), h('code', null, login.password), h(CopyButton, { text: login.password }),
+          h('span', { className: 'dcnb-muted' }, '30 秒后隐藏，首次登录请修改密码')) : null,
+        error ? h(Banner, { tone: 'error' }, error) : null)
     }
 
+    const dotStates = { queued: '排队中', running: '运行中', succeeded: '已完成', failed: '失败', canceled: '已取消' }
+    function DotIcon({ name }) {
+      const paths = {
+        panel: 'M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M13 6h8M13 17h8',
+        new: 'M13 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7M17 4l3 3M10 14l.6-3.6L18 3a2 2 0 0 1 3 3l-7.4 7.4z',
+        back: 'M15 5l-7 7 7 7', send: 'M12 20V4M5 11l7-7 7 7', plus: 'M12 4v16M4 12h16',
+        close: 'M6 6l12 12M18 6 6 18', more: 'M4 12h.2M12 12h.2M20 12h.2',
+        turn: 'M3 6v4a4 4 0 0 0 4 4h13m-5-5 5 5-5 5',
+        mic: 'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4',
+        file: 'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h4',
+        folder: 'M3 5h7l2 2h9v13H3zM3 10h18',
+        download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+        upload: 'M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4',
+        person: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+        brain: 'M12 5C10 1 5 3 5 7 1 8 2 14 4 15c-2 5 6 8 8 4 2 4 10 1 8-4 3-2 3-7-1-8 0-4-5-6-7-2zM12 5v14M5 7l3 3M19 7l-3 3M4 15h3m13 0h-3',
+        box: 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
+        clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
+        team: 'M13 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M3 20a7 6 0 0 1 14 0M17 5a3 3 0 0 1 0 6M18 14q4 1 4 6',
+        settings: 'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+        link: 'M10 14l4-4M9 8l3-3a5 5 0 0 1 7 7l-3 3M15 16l-3 3a5 5 0 0 1-7-7l3-3',
+        screen: 'M3 4h18v13H3zM8 21h8M12 17v4',
+        run: 'M6 3v18l15-9z', key: 'M11 8a4 4 0 1 0 4 4h-4v-4M12 11l9-9m-5 5 3 3m-1-5 3 3',
+        chart: 'M4 20V9m8 11V4m8 16v-7',
+      }
+      return h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: name === 'more' ? 3 : 1.65, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: paths[name] }))
+    }
+    function dotButton(name, title, onClick, props = {}) {
+      return h('button', { type: 'button', className: 'dcnb-dot-icon', 'aria-label': title, title, onClick, ...props }, h(DotIcon, { name }))
+    }
+    function dotLine(icon, label, hint, action, disabled = false) {
+      const link = typeof action === 'string'
+      return h(link ? 'a' : 'button', {
+        key: label, className: 'dcnb-dot-line', ...(link ? { href: action, target: '_blank', rel: 'noreferrer' } : { type: 'button', onClick: action, disabled }),
+      }, h(DotIcon, { name: icon }), h('span', null, label), h('small', null, hint || (link ? '↗' : '')))
+    }
+    function dotSection(title) {
+      return h('div', { className: 'dcnb-dot-section' }, title)
+    }
+    function dotAvatar(busy) {
+      return h('span', { className: 'dcnb-dot-avatar', 'data-busy': busy, 'aria-hidden': true }, h('i'))
+    }
+    function dotTime(at) {
+      return at ? new Date(at).toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : ''
+    }
+    function dotTick(state) {
+      return h('span', { className: 'dcnb-dot-tick', 'data-state': state, 'aria-label': dotStates[state] },
+        state === 'succeeded' ? '✓' : state === 'failed' ? '!' : state === 'canceled' ? '×' : '…')
+    }
+    function dotSource(turn) {
+      return (turn.channel === 'cloud' ? '本地网关' : 'NPC') + ' · ' + turn.model
+    }
+    function dotSummary(turn) {
+      return turn.error || turn.reply || turn.stage || dotStates[turn.status]
+    }
+    function DotActivity({ item, openThread, cancel, blocked }) {
+      const { turn } = item
+      const summary = dotSummary(turn)
+      const pending = ['queued', 'running'].includes(turn.status)
+      const steps = [{ label: '任务已发起', detail: dotTime(turn.createdAt), state: 'succeeded' },
+        { label: dotSource(turn), detail: turn.engine !== 'octop' ? 'WorkBuddyCode' : turn.channel === 'cloud' ? 'Octop · CNB 模型网关' : 'Octop · WorkBuddyCode',
+          state: turn.status === 'queued' ? 'queued' : 'succeeded' },
+        ...(turn.file ? [{ label: '已附加文件', detail: turn.file, state: 'succeeded' }] : []),
+        ...(turn.timeline || []), ...(turn.steps || []).map(label => ({ label })),
+        { label: pending ? (turn.stage || dotStates[turn.status]) : dotStates[turn.status],
+          detail: pending && turn.percent != null ? turn.percent + '%' : dotTime(turn.finishedAt), state: turn.status }]
+      return h('div', { className: 'dcnb-dot-detail' },
+        h('h3', null, turn.text),
+        h('p', null, dotStates[turn.status], ' · ', summary.length > 280 ? summary.slice(0, 280) + '…' : summary),
+        h('div', { className: 'dcnb-dot-timeline' }, h('h3', null, '进度'),
+          steps.map(({ label, detail, state, at }, index) => h('div', { key: index, className: 'dcnb-dot-step' },
+            dotTick(state || 'succeeded'), h('div', null, h('strong', null, label),
+              (detail || at) ? h('small', null, [detail, dotTime(at)].filter(Boolean).join(' · ')) : null)))),
+        dotLine('link', '查看对话', '›', openThread),
+        turn.log ? dotLine('file', '执行日志', '', turn.log) : null,
+        pending ? dotLine('close', '取消任务', '', cancel, blocked) : null)
+    }
+
+    function DotWorkspace({ data, page, navigate, attach }) {
+      const [value, setValue] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      const [text, setText] = useState('')
+      const [pass, setPass] = useState('')
+      const [saved, setSaved] = useState(false)
+      const upload = useRef(null)
+      const { kind, path = '', title } = page
+      const request = (command, args = {}) => callApi('assistant.workspace', { owner: data.owner, org: data.org, command, ...args })
+      async function perform(fn) {
+        setBusy(true)
+        setError('')
+        try { await fn() } catch (err) { setError(err.message) } finally { setBusy(false) }
+      }
+      async function load() {
+        const result = await request(kind === 'guide' ? 'read' : kind, { path })
+        setValue(result)
+        setText(result.text || '')
+      }
+      useEffect(() => { void perform(load) }, [])
+      async function uploadFile(file) {
+        if (!file || !file.size || file.size > 8388608) throw new Error('请选择 8 MB 以内的非空文件')
+        let uploadId
+        for (let offset = 0; offset < file.size; offset += 122880) {
+          const bytes = new Uint8Array(await file.slice(offset, offset + 122880).arrayBuffer())
+          let raw = ''
+          for (let i = 0; i < bytes.length; i += 8192) raw += String.fromCharCode(...bytes.subarray(i, i + 8192))
+          const result = await request('upload', { offset, size: file.size, name: file.name, content: btoa(raw), uploadId })
+          uploadId = result.uploadId
+          if (result.path) {
+            if (path === 'uploads') await load()
+            else navigate({ kind: 'tree', path: 'uploads', title: '已上传' })
+          }
+        }
+      }
+      async function download(file) {
+        const result = await request('download', { path: file })
+        const bytes = Uint8Array.from(atob(result.content), char => char.charCodeAt(0))
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+        link.download = file.split('/').at(-1)
+        link.click()
+        window.setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+      }
+      const items = value?.items || []
+      return h('div', { className: 'dcnb-dot-detail' },
+        kind !== 'tree' ? h('h3', null, title || path.split('/').at(-1)) : null,
+        kind === 'tree' ? h(React.Fragment, null,
+          h('input', { type: 'file', ref: upload, hidden: true, onChange: e => {
+            const file = e.target.files[0]
+            e.target.value = ''
+            if (file) void perform(() => uploadFile(file))
+          } }),
+          h('div', { className: 'dcnb-row' },
+            h('span', { className: 'dcnb-muted', style: { flex: 1 } }, path || '文件'),
+            dotButton('upload', '上传文件', () => upload.current?.click(), { disabled: busy })),
+          value && !items.length ? h('p', null, '暂无文件') : null,
+          items.map(item => {
+            const name = item.path.split('/').at(-1)
+            return h('div', { key: item.path, className: 'dcnb-dot-file-row' },
+              dotLine(item.dir ? 'folder' : 'file', item.path === 'outbound' ? '输出文件' : item.path === 'uploads' ? '已上传' : name,
+                item.dir ? '›' : Math.ceil(item.size / 1024) + ' KB',
+                () => navigate({ kind: item.dir ? 'tree' : 'read', path: item.path, title: name })),
+              item.dir ? null : dotButton('download', '下载 ' + name, () => perform(() => download(item.path)), { disabled: busy }))
+          })) : null,
+        kind === 'read' ? h(React.Fragment, null,
+          dotLine('download', '下载文件', '', () => perform(() => download(path)), busy),
+          value ? dotLine('plus', '附加到对话', text.length > 4800 ? '超过 4800 字' : '', () => attach(path), text.length > 4800) : null,
+          value ? h('pre', null, text, value.truncated ? '…' : '') : null) : null,
+        kind === 'guide' && value ? h(React.Fragment, null,
+          h('textarea', { value: text, 'aria-label': title, maxLength: 48000, disabled: busy || value.truncated,
+            onChange: e => { setText(e.target.value); setSaved(false) } }),
+          h('button', { className: 'dcnb-assist-start', disabled: busy || value.truncated || text === value.text,
+            onClick: () => void perform(async () => {
+              await request('save', { path, text, original: value.text })
+              setValue({ text }); setSaved(true)
+            }) }, saved ? '已保存' : '保存到 Octop')) : null,
+        kind === 'skills' || kind === 'subagents' ? h(React.Fragment, null,
+          value && items.length === 0 ? h('p', null, '暂无内容') : null,
+          items.map(item => h('div', { className: 'dcnb-dot-feature', key: item.slug },
+            h('div', null, h('strong', null, item.name || item.slug), h('small', null, item.description)),
+            kind === 'skills' ? h('input', { type: 'checkbox', 'aria-label': item.name || item.slug, checked: !!item.enabled, disabled: busy,
+              onChange: () => perform(async () => {
+                await request('skill', { slug: item.slug, enabled: !item.enabled })
+                await load()
+              }) }) : null))) : null,
+        busy ? h(Spinner, { label: '正在连接 Octop…' }) : null,
+        error ? h(Banner, { tone: 'error' }, error,
+          h('button', { className: 'dcnb-btn', disabled: busy, onClick: () => perform(load) }, '重新加载')) : null,
+        error.includes('重新连接') ? h('form', { onSubmit: e => {
+          e.preventDefault()
+          void perform(async () => {
+            await request('connect', { password: pass })
+            setPass('')
+            await load()
+          })
+        } }, h('input', { type: 'password', className: 'dcnb-input', placeholder: 'Octop 管理密码', value: pass,
+          onChange: e => setPass(e.target.value) }),
+        h('button', { className: 'dcnb-btn', disabled: busy || !pass }, '连接')) : null)
+    }
     function AssistantTab({ status }) {
       const [data, setData] = useState(null)
       const [orgs, setOrgs] = useState([])
       const [error, setError] = useState('')
       const [pollError, setPollError] = useState('')
       const [busy, setBusy] = useState(false)
-      const [settings, setSettings] = useState(false)
-      const [selected, setSelected] = useState(null)
+      const [selected, setSelected] = useState('')
       const [draft, setDraft] = useState('')
       const scroller = useRef(null)
+      const followReply = useRef(true)
       const compose = useRef(null)
       const generation = useRef(0)
       const running = useRef(false)
       const space = data?.space
       const threads = space?.threads ?? []
       const thread = selected === null ? threads[0] : threads.find(row => row.id === selected)
+      const checkedAt = useRef()
+      checkedAt.current = space?.checkedAt
       const active = threads.find(row => !['succeeded', 'failed', 'canceled'].includes(row.turns.at(-1)?.status))
-      const configuring = settings || !space?.configured
       const live = space?.status === 'running'
-      const ready = live && space.enabled
+      const ready = live && space.enabled && (!space.octop || !!space.octopUrl)
+      const channel = space?.octop ? space.channel ?? 'npc' : 'npc'
+      const cloudModel = space?.cloudModel ?? data?.defaults.model ?? 'deepseek-v4.1-flash'
       const blocked = busy || space?.busy
       const locked = blocked || !!active
       const syncLabel = { synced: '已同步', edited: '有本地修改，已暂停同步', pending: '同步待重试', starting: '正在同步' }
@@ -6864,11 +7134,12 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         try {
           const result = await callApi('assistant.' + op, { owner: data.owner, org: data.org, ...values })
           setData(result)
-          if (op === 'configure') setSettings(false)
+          if (op === 'configure') open(null)
           if (op === 'state' || op === 'send') {
-            setSelected(null)
+            setSelected(op === 'send' ? null : '')
+            open(op === 'state' ? '自定义' : null, op === 'state' ? {kind:'settings'} : undefined)
             setDraft('')
-            setSettings(false)
+            setFile('')
           }
         } catch (failure) {
           setError(failure.message)
@@ -6886,86 +7157,207 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         let timer
         async function poll() {
           if (running.current || version !== generation.current) return
-          const op = space.busy ? 'state' : active ? 'progress' : space.configured ? 'check' : 'state'
+          const op = space.busy ? 'state' : active ? 'progress' :
+            space.octop && live && Date.now() - Date.parse(checkedAt.current) < 55000 ? 'state' : space.configured ? 'check' : 'state'
           try {
             const next = await callApi('assistant.' + op, { owner: data.owner, org: data.org })
             if (alive && version === generation.current) { setData(next); setPollError('') }
           } catch (failure) {
             if (alive && version === generation.current) setPollError(failure.message)
           }
-          if (alive) timer = window.setTimeout(poll, space.busy ? 1800 : active || changing ? 4500 : 60000)
+          if (alive) timer = window.setTimeout(poll, space.busy ? 1800 : active ? 1900 : changing ? 4500 : space.octop ? 8000 : 60000)
         }
         if ((space.configured && (space.enabled || space.status !== 'stopped')) || space.busy) {
-          timer = window.setTimeout(poll, space.busy ? 1400 : active || changing ? 3500 : space.status === 'waiting' ? 15000 : 30000)
+          timer = window.setTimeout(poll, space.busy ? 1400 : active ? 1300 : changing ? 3500 : space.octop ? 5000 : space.status === 'waiting' ? 15000 : 30000)
         }
         return () => { alive = false; window.clearTimeout(timer) }
-      }, [data?.org, space?.busy, space?.configured, space?.enabled, space?.status, active?.id, busy])
+      }, [data?.org, space?.busy, space?.configured, space?.enabled, space?.octop, space?.status, active?.id, busy])
 
       useEffect(() => {
         const element = scroller.current
-        if (element && !configuring) element.scrollTop = element.scrollHeight
-      }, [thread?.id, thread?.turns.length, configuring])
+        followReply.current = true
+        if (element) element.scrollTop = element.scrollHeight
+      }, [thread?.id, thread?.turns.length])
+      useEffect(() => {
+        const element = scroller.current
+        if (element && followReply.current) element.scrollTop = element.scrollHeight
+      }, [thread?.turns.at(-1)?.reply, thread?.turns.at(-1)?.status])
 
+      const [panel, setPanel] = useState(null)
+      const [pages, setPages] = useState([])
+      const [file, setFile] = useState('')
+      const [listening, setListening] = useState(false)
+      const voice = useRef(null)
+      const panelBody = useRef(null)
+      const page = pages.at(-1)
+      const open = (tab, detail) => { setPanel(tab); setPages(detail ? [detail] : []) }
+      const navigate = next => setPages(current => [...current, next])
+      const back = () => setPages(current => current.slice(0, -1))
+      useEffect(() => { if (panelBody.current) panelBody.current.scrollTop = 0 }, [panel, page])
+      useEffect(() => () => { if (voice.current) { voice.current.onresult = null; voice.current.abort() } }, [])
+      function dictate() {
+        if (listening) { voice.current?.stop(); return }
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition
+        if (!Speech) { setError('当前浏览器不支持语音输入'); return }
+        try {
+          const mic = voice.current = new Speech()
+          mic.lang = 'zh-CN'
+          mic.onresult = e => setDraft(last => (last + e.results[0][0].transcript).slice(0, 6000))
+          mic.onend = () => setListening(false)
+          mic.onerror = () => { setListening(false); setError('无法识别语音，请检查麦克风权限或使用文字输入') }
+          mic.start()
+          setListening(true)
+        } catch { setError('无法启动语音输入') }
+      }
       if (!status?.loggedIn) return h(Banner, { tone: 'error' }, '请先在「账号」页登录 CNB')
       if (!data) return error ? h(Banner, { tone: 'error' }, error) : h(Spinner, { label: '正在读取工作区…' })
       const organizations = [...new Set([...orgs.map(item => item.slug), ...data.configured.map(item => item.org)])]
-      const selectThread = id => { setSelected(id); setSettings(false); setDraft('') }
-      const send = () => {
-        if (!locked && ready && draft.trim()) void action('send', { text: draft, thread: thread?.id })
+      const activities = threads.flatMap(thread => thread.turns.map(turn => ({ thread, turn })))
+        .sort((a, b) => Date.parse(b.turn.createdAt) - Date.parse(a.turn.createdAt))
+      const activity = activities.find(item => item.turn.taskId === page?.taskId)
+      const selectThread = (id, taskId) => {
+        open(null); setSelected(id); setDraft(''); setFile('')
+        if (taskId) window.requestAnimationFrame(() => document.getElementById('dot-turn-' + taskId)?.scrollIntoView({ block: 'center' }))
       }
-      return h('section', { className: 'dcnb-assist' },
-        h('aside', null,
-          h('div', { className: 'dcnb-assist-label dcnb-assist-wide' }, '工作区组织'),
-          h('select', { className: 'dcnb-select', 'aria-label': '选择组织', value: data.org ?? '', disabled: busy,
-            onChange: event => void action('state', { org: event.target.value }) },
-            h('option', { value: '', disabled: true }, '请选择组织'),
-            organizations.map(org => h('option', { key: org, value: org }, org + (data.configured.some(item => item.org === org && item.enabled) ? ' · 已启用' : '')))),
-          h('button', { className: 'dcnb-assist-item', disabled: !space?.configured || busy, onClick: () => selectThread('') }, '＋ 新对话'),
-          h('select', { className: 'dcnb-select dcnb-assist-mobile', 'aria-label': '历史会话', value: thread?.id ?? '',
-            onChange: e => selectThread(e.target.value) },
-            h('option', { value: '' }, '历史会话'), threads.map(row => h('option', { key: row.id, value: row.id }, row.title))),
-          h('div', { className: 'dcnb-assist-wide' },
-            h('div', { className: 'dcnb-assist-label', style: { marginTop: 20 } }, '历史会话'),
-            threads.map(row => h('button', { key: row.id, className: 'dcnb-assist-item', 'data-active': thread?.id === row.id,
-              title: row.title, onClick: () => selectThread(row.id) }, row.title)))),
+      const openActivity = turn => open('活动', { kind: 'activity', taskId: turn.taskId })
+      const send = () => {
+        if (!locked && ready && draft.trim()) void action('send', { text: draft, thread: thread?.id, channel, model: cloudModel, file: file || undefined })
+      }
+      const routeName = channel === 'cloud' ? '本地网关' : 'NPC'
+      const activeModel = channel === 'cloud' ? cloudModel : space?.model
+      const routeLabel = routeName + ' · ' + (data.models.find(m => m.id === activeModel)?.label || activeModel || '')
+      const online = !!space?.octopUrl
+      const state = space?.operation || (ready ? (space.octop ? 'Octop 在线' : 'NPC 在线')
+        : live && space.octop ? 'Octop 启动中' : stateLabel[space?.status] || '未配置')
+      const workspace = () => open('自定义', { kind: 'settings' })
+      const showPanel = panel || (!space?.configured ? '自定义' : null)
+      const showSettings = page?.kind === 'settings' || !space?.configured
+      const activityList = () => h(React.Fragment, null,
+        !activities.length ? h('p', { className: 'dcnb-muted' }, '暂无活动，发送一条消息即可开始。') : null,
+        [['进行中', ['queued', 'running']], ['已完成', ['succeeded']], ['未完成', ['failed', 'canceled']]].map(([title, states]) => {
+          const group = activities.filter(({ turn }) => states.includes(turn.status))
+          return group.length ? h(React.Fragment, { key: title }, dotSection(title),
+            group.map(({ turn }) => h('button', { className: 'dcnb-dot-activity', key: turn.taskId, onClick: () => openActivity(turn) },
+              dotTick(turn.status), h('div', null, h('strong', null, turn.text), h('small', null, dotSummary(turn)))))) : null
+        }))
+      const runtime = () => h(React.Fragment, null,
+        dotSection('运行方式'),
+        [['cloud', '本地网关', '使用云环境自带的 CNB 模型网关'], ['npc', 'NPC', '通过 WorkBuddyCode 构建运行，使用组织额度']].map(([id, name, detail]) =>
+          h('label', { key: id, className: 'dcnb-dot-route' },
+            h('input', { type: 'radio', name: 'dot-engine', value: id, checked: channel === id, disabled: locked || (id === 'cloud' && !space.octop),
+              onChange: () => void action('runtime', { channel: id, cloudModel }) }),
+            h('span', null, name, h('small', null, detail)))),
+        dotSection(routeName + '模型'),
+        h('select', { className: 'dcnb-select', 'aria-label': routeName + '模型', value: activeModel, disabled: locked,
+          onChange: event => void (channel === 'cloud' ? action('runtime', { channel, cloudModel: event.target.value })
+            : action('model', { model: event.target.value })) },
+          (channel === 'cloud' ? data.cloudModels : data.models.map(m => m.id)).map(id =>
+            h('option', { key: id, value: id }, data.models.find(m => m.id === id)?.label || id))),
+        dotLine('run', '返回对话', '›', () => open(null)),
+        dotSection('云环境'),
+        dotLine('screen', data.org, state, workspace),
+        dotLine('clock', space.cpus + ' 核 · ' + (space.cpus * 2) + ' GB', space.keepAlive ? '自动保活 ' + space.hours + ' 小时' : '未保活', workspace),
+        space.sn ? dotLine('file', '环境日志', '', space.repoUrl + '/-/build/logs/' + encodeURIComponent(space.sn) + '-001') : null,
+        active ? dotLine('clock', '正在运行', '查看进度 ›', () => openActivity(active.turns.at(-1))) : null)
+      const custom = () => h(React.Fragment, null,
+        dotLine('settings', '工作区设置', state + ' ›', workspace),
+        online ? h(React.Fragment, null,
+          dotLine('person', '个人资料', 'USER.md', () => navigate({ kind: 'guide', title: '个人资料', path: 'USER.md' })),
+          dotLine('file', '助理说明', 'AGENTS.md', () => navigate({ kind: 'guide', title: '助理说明', path: 'AGENTS.md' })),
+          dotLine('brain', '长期记忆', 'MEMORY.md', () => navigate({ kind: 'guide', title: '长期记忆', path: 'MEMORY.md' })),
+          dotLine('clock', '主动任务', 'PROACTIVE.md', () => navigate({ kind: 'guide', title: '主动任务', path: 'PROACTIVE.md' })),
+          dotLine('box', '技能管理', '›', () => navigate({ kind: 'skills', title: '技能管理' })),
+          dotLine('team', '子助理', '›', () => navigate({ kind: 'subagents', title: '子助理' })),
+          dotSection('Octop 管理后台'),
+          [['person', '专家与角色', 'experts'], ['link', '连接器', 'connectors'], ['file', '知识库', 'knowledge-bases'],
+            ['clock', '定时任务', 'tasks'], ['box', '插件管理', 'admin/plugins'], ['settings', '模型管理', 'admin/models'],
+            ['chart', '用量统计', 'token-usage'], ['screen', '远程桌面', 'remote-desktop']].map(([icon, label, path]) =>
+            dotLine(icon, label, '', space.octopUrl + path)),
+          dotLine('key', '管理账号与登录', '›', () => navigate({ kind: 'login' }))) :
+          h('p', { className: 'dcnb-muted' }, space.octopIssue || 'Octop 在线后可以管理技能、记忆和助理说明。'))
+      const settingsView = () => h(React.Fragment, null,
+        h('select', { className: 'dcnb-select', 'aria-label': '工作区组织', value: data.org ?? '', disabled: busy,
+          onChange: event => void action('state', { org: event.target.value }) },
+          h('option', { value: '', disabled: true }, '请选择组织'),
+          organizations.map(org => h('option', { key: org, value: org }, org))),
+        h(AssistantSettings, { key: data.org || '', data, busy: locked, submit: values => action('configure', values), close: () => open(null) }),
+        space?.created ? dotLine('folder', '仓库', syncLabel[space.sync] || '', space.repoUrl) : null,
+        space?.webide && live ? dotLine('screen', 'WebIDE', '', space.webide) : null,
+        space?.enabled || live ? dotLine('close', '停止工作区', '', () => void action('stop'), locked) : null)
+      const panelContents = () => {
+        if (showSettings) return settingsView()
+        if (page?.kind === 'login') return h(OctopBar, { space, owner: data.owner })
+        if (activity) return h(DotActivity, { item: activity, blocked,
+          openThread: () => selectThread(activity.thread.id, activity.turn.taskId),
+          cancel: () => action('cancel', { taskId: activity.turn.taskId }) })
+        if (page || panel === '文件') {
+          if (!online) return dotLine('screen', '请先启动 Octop', '工作区设置 ›', workspace)
+          return h(DotWorkspace, { key: [space.repo, space.sn, page?.kind, page?.path, panel].join('/'),
+            data, page: page || { kind: 'tree' }, navigate,
+            attach: path => { setFile(path); open(null); compose.current?.focus() } })
+        }
+        if (panel === '活动') return activityList()
+        if (panel === '运行') return runtime()
+        return custom()
+      }
+      const statusMessage = error || space?.error || pollError || space?.note || (live && space.heartbeatError)
+      const notice = statusMessage ? h(Banner, { tone: error || space?.error ? 'error' : 'warn' }, String(statusMessage),
+        space?.configLog ? h('a', { className: 'dcnb-link', href: space.configLog, target: '_blank', rel: 'noreferrer' }, ' 配置日志 ↗') : null)
+        : space?.pendingSn && space.sn === space.pendingSn && live ? h(Banner, { tone: 'warn' }, '设置已保存，重启工作区后生效。') : null
+      return h('section', { className: 'dcnb-assist', onKeyDown: e => { if (e.key === 'Escape') page ? back() : open(null) } },
         h('div', { className: 'dcnb-assist-main' },
-          h('div', { className: 'dcnb-assist-top' },
-            h('span', { className: 'dcnb-assist-dot', 'data-live': live }),
-            h('strong', null, space?.operation || stateLabel[space?.status] || (space?.status ?? '尚未设置')),
-            space ? h('span', { className: 'dcnb-muted' }, `${space.cpus} 核 · ${space.cpus * 2} GB · ${space.hours}h`) : null,
-            space?.keepAlive && space.enabled ? h('span', { className: 'dcnb-tag', title: space.lastHeartbeat ? '上次心跳 ' + new Date(space.lastHeartbeat).toLocaleString() : '等待心跳' }, '自动保活') : null,
-            live && space.sync ? h('span', { className: 'dcnb-muted' }, syncLabel[space.sync]) : null,
+          h('div', { className: 'dcnb-dot-toolbar' },
+            dotButton('new', '新对话', () => selectThread(''), { disabled: !space?.configured || busy }),
+            dotButton('run', '运行方式', () => open('运行')),
+            !showPanel ? dotButton('panel', '活动与设置', () => open('活动')) : null),
+          h('div', { className: 'dcnb-assist-scroll', ref: scroller,
+            onScroll: ({ currentTarget: el }) => { followReply.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 } },
+            h('div', { className: 'dcnb-dot-person' }, dotAvatar(!!active),
+              h('button', { className: 'dcnb-dot-pill', onClick: () => open('活动') }, 'Dot ›')),
+            h('div', { className: 'dcnb-dot-conversation' },
+              h('div', { className: 'dcnb-dot-welcome' }, 'Dot 由 Octop 和 CNB 提供支持。请核对重要信息，运行任务会消耗组织额度。'),
+              thread ? thread.turns.map(turn => {
+                const pending = ['running', 'queued'].includes(turn.status)
+                return h(React.Fragment, { key: turn.taskId },
+                  h('div', { className: 'dcnb-dot-bubble dcnb-dot-question', id: 'dot-turn-' + turn.taskId },
+                    turn.text, turn.file ? h('small', { style: { display: 'block' } }, turn.file.split('/').at(-1)) : null),
+                  h('button', { className: 'dcnb-dot-jump', title: '查看活动详情', onClick: () => openActivity(turn) },
+                    h(DotIcon, { name: 'turn' }), h('span', null, turn.channel === 'cloud' ? '本地网关' : 'NPC', ' · ', dotStates[turn.status], ' · 查看进度')),
+                  turn.reply ? h('div', { className: 'dcnb-dot-bubble dcnb-dot-answer' }, renderNpcMarkdown(turn.reply)) : null,
+                  pending ? h('div', { className: 'dcnb-dot-bubble', role: 'status' }, turn.stage || '正在思考…',
+                    turn.percent != null ? ' · ' + turn.percent + '%' : '',
+                    h('button', { className: 'dcnb-btn', disabled: blocked, onClick: () => action('cancel', { taskId: turn.taskId }) }, '取消')) : null,
+                  !pending && (!turn.reply || turn.error) ? h('div', { className: 'dcnb-dot-bubble' }, turn.error || dotStates[turn.status]) : null)
+              }) : h(React.Fragment, null,
+                h('div', { className: 'dcnb-dot-bubble' }, '你好，我是 Dot。'),
+                h('div', { className: 'dcnb-dot-bubble' }, '可以把文件发给我，或者告诉我你想完成什么。'),
+                h('div', { className: 'dcnb-dot-bubble' }, '今天想先做哪件事？')),
+              !showPanel ? notice : null)),
+          space?.configured ? h('div', { className: 'dcnb-dot-compose' },
+            h('div', { className: 'dcnb-dot-compose-note' },
+              file ? h('button', { onClick: () => setFile(''), title: '移除附件' }, file.split('/').at(-1) + ' ×') :
+                h('button', { onClick: () => ready ? open('运行') : workspace() }, ready ? routeLabel + ' ›' : state + ' ›'),
+              active && active.id !== thread?.id ? h('button', { onClick: () => selectThread(active.id) }, '查看进行中的任务') : null),
+            h('div', { className: 'dcnb-dot-input' },
+              dotButton('plus', '添加文件', () => open('文件')),
+              h('textarea', { ref: compose, rows: 1, maxLength: 6000, placeholder: '发送消息', value: draft,
+                disabled: busy, 'aria-label': '发送消息', onChange: e => setDraft(e.target.value),
+                onKeyDown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } } }),
+              window.SpeechRecognition || window.webkitSpeechRecognition ? dotButton('mic', listening ? '结束语音输入' : '语音输入', dictate, { 'aria-pressed': listening }) : null,
+              ready ? dotButton('send', '发送', send, { className: 'dcnb-dot-icon dcnb-dot-send', disabled: locked || !draft.trim() })
+                : dotButton('settings', '配置工作区', workspace))) : null),
+        showPanel ? h('aside', { className: 'dcnb-dot-panel', 'aria-label': 'Dot 详情' },
+          h('div', { className: 'dcnb-dot-panel-header' },
+            page && space?.configured ? dotButton('back', '返回', back) : null,
             h('span', { className: 'dcnb-spacer' }),
-            space?.sn ? h('a', { className: 'dcnb-link', href: space.repoUrl + '/-/build/logs/' + encodeURIComponent(space.sn), target: '_blank', rel: 'noreferrer' }, '环境日志 ↗') : null,
-            space?.created ? h('a', { className: 'dcnb-link', href: space.repoUrl, target: '_blank', rel: 'noreferrer' }, '仓库 ↗') : null,
-            live && space.webide ? h('a', { className: 'dcnb-link', href: space.webide, target: '_blank', rel: 'noreferrer' }, 'WebIDE ↗') : null,
-            space?.configured ? h('button', { className: 'dcnb-btn', disabled: blocked, onClick: () => setSettings(!settings) }, settings ? '对话' : '设置') : null,
-            live || space?.enabled ? h('button', { className: 'dcnb-btn', disabled: locked, onClick: () => void action('stop') }, '停止工作区') : null),
-          pollError || space?.note || (live && space.heartbeatError) ? h(Banner, { tone: 'warn' }, pollError || space.note || space.heartbeatError) : null,
-          error || space?.error ? h(Banner, { tone: 'error' }, error || space.error,
-            space?.configLog ? h('a', { className: 'dcnb-link', href: space.configLog, target: '_blank', rel: 'noreferrer' }, ' 配置日志 ↗') : null) : null,
-          space?.pendingSn && space.sn === space.pendingSn && live ? h(Banner, { tone: 'warn' }, '新规格将在工作区下次启动后生效。') : null,
-          h('div', { className: 'dcnb-assist-scroll', ref: scroller },
-            configuring ? h(AssistantSettings, { key: data.org ?? '', data, busy: locked, submit: values => action('configure', values), close: () => setSettings(false) })
-              : thread ? thread.turns.map(turn => h(AssistantTurn, { key: turn.taskId, turn, busy: blocked,
-                cancel: taskId => void action('cancel', { taskId }) }))
-              : h('div', { className: 'dcnb-assist-center' },
-                h('h2', null, '今天一起完成什么？'),
-                h('div', { className: 'dcnb-row' },
-                  ['梳理项目结构，列出下一步计划', '帮我做一个网页原型', '运行测试并分析失败原因'].map(text =>
-                    h('button', { className: 'dcnb-assist-prompt', key: text, onClick: () => { setDraft(text); compose.current?.focus() } }, text))))),
-          configuring ? null : h('div', { className: 'dcnb-assist-composer' },
-            h('textarea', { ref: compose, rows: 3, maxLength: 6000, placeholder: '描述任务或继续追问，Enter 发送，Shift + Enter 换行',
-              value: draft, disabled: busy, 'aria-label': '发送给助理', onChange: event => setDraft(event.target.value),
-              onKeyDown: event => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send() }
-              } }),
-            h('div', { className: 'dcnb-row' },
-              h('span', { className: 'dcnb-muted' }, space.model),
-              h('span', { className: 'dcnb-spacer' }),
-              active ? h('button', { className: 'dcnb-btn', onClick: () => selectThread(active.id) }, '查看进行中的任务')
-                : ready ? h('button', { className: 'dcnb-assist-start', disabled: locked || !draft.trim(), onClick: send }, '发送 ↑')
-                : h('button', { className: 'dcnb-assist-start', disabled: blocked, onClick: () => setSettings(true) }, '启动工作区')))))
+            activity ? dotButton('more', '查看对话', () => selectThread(activity.thread.id, activity.turn.taskId)) : null,
+            space?.configured ? dotButton('panel', '关闭详情', () => open(null), { 'aria-expanded': true }) : null),
+          !page && space?.configured ? h(React.Fragment, null,
+            h('div', { className: 'dcnb-dot-person' }, dotAvatar(!!active), h('b', null, 'Dot')),
+            h('div', { className: 'dcnb-dot-tabs', role: 'tablist' },
+              ['活动', '文件', '运行', '自定义'].map(tab => h('button', { key: tab, className: 'dcnb-dot-tab', role: 'tab',
+                'aria-selected': showPanel === tab, onClick: () => open(tab) }, tab)))) : null,
+          h('div', { className: 'dcnb-dot-content', ref: panelBody }, notice, panelContents())) : null)
     }
 
     const TABS = [

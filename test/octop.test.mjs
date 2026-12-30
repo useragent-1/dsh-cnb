@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setImmediate } from 'node:timers/promises'
+import { createAssistant } from '../lib/assistant.js'
+import { digest } from '../lib/octop.js'
+
+const home = mkdtempSync(join(tmpdir(), 'octop-dsh-'))
+const originalFetch = globalThis.fetch
+try {
+  let owner = 'acc-aabbccdd'
+  let yaml, job, reply, record, builds = 0
+  const turns = []
+  const api = {
+    myGroups: async () => [{ path: 'team' }],
+    createRepo: async () => {},
+    fileAt: async () => ({ text: yaml }),
+    workspaces: async ({ slug }) => ({ items: [{ slug, status: 'running', branch: 'main', business_id: 'demo', sn: 'one' }] }),
+    workspaceDetail: async () => ({}),
+  }
+  const host = {
+    home, web: 'https://cnb.cool', owner: async () => owner, context: async () => ({ owner, api }),
+    write: async ({ files }) => {
+      yaml = files[0].content
+      return { sn: 'config', status: 'success' }
+    },
+    dispatch: async (input, client, account) => {
+      assert.equal(account, owner)
+      assert.equal(client, api)
+      assert.equal(input.npcRole, 'hy4')
+      assert.equal(input.prompt, 'question')
+      builds++
+      record = { ...input, id: 'npc-1', owner, status: 'queued' }
+      return record
+    },
+    tasks: { get: () => record, update: (_, next) => next },
+    progress: async () => ({ ...record, status: 'succeeded', result: { reply: 'answer' } }),
+  }
+  const assistant = createAssistant(host)
+  const op = (name, args = {}) => assistant.operations['assistant.' + name]({ owner, org: 'team', ...args })
+  const { defaults } = await op('state')
+  await op('configure', { ...defaults, keepAlive: false })
+  await setImmediate()
+  const initial = await op('state')
+  assert.equal(initial.space.busy, false)
+  assert.equal(initial.space.octop, true)
+  const root = join(home, 'dsh-cnb/assistant')
+  const path = join(root, readdirSync(root).find(f => f.endsWith('.octop-key')))
+  const key = readFileSync(path, 'utf8')
+  assert.equal(statSync(path).mode & 0o777, 0o600)
+  assert.ok(yaml.includes(digest(key)))
+  assert.ok(yaml.includes('market-cnb-ai') && yaml.includes('dsh-cnb-octop'))
+  assert.ok(!yaml.includes(key) && !JSON.stringify(initial).includes(key))
+  globalThis.fetch = async (url, options) => {
+    assert.equal(new URL(url).origin, 'https://demo-8797.cnb.run')
+    assert.equal(options.headers.authorization, 'Bearer ' + key)
+    assert.equal(options.redirect, 'error')
+    const body = JSON.parse(options.body)
+    if (url.endsWith('/poll')) {
+      if (body.reply) { reply = body.reply; job = null }
+      return Response.json({ phase: 'ready', job })
+    }
+    if (url.endsWith('/turn')) {
+      turns.push(body)
+      return Response.json({ status: 'running' })
+    }
+    if (url.endsWith('/cancel')) return Response.json({ status: 'canceled' })
+    return Response.json({ status: 'succeeded', remote: 'octop-thread', reply: 'OK' })
+  }
+  await assistant.pollOctop()
+  assert.equal((await op('state')).space.octopUrl, 'https://demo-8088.cnb.run/')
+  await assert.rejects(op('model', { model: 'bad' }))
+  await op('model', { model: 'hy4' })
+  await assert.rejects(op('send', { text: 'hi', channel: 'cloud', model: 'bad' }))
+  await assert.rejects(op('runtime', { channel: 'other', cloudModel: 'step-5' }))
+  await assert.rejects(op('runtime', { channel: 'cloud', cloudModel: 'bad' }))
+  await op('runtime', { channel: 'cloud', cloudModel: 'step-5' })
+  const saved = (await createAssistant(host).operations['assistant.state']({ owner, org: 'team' })).space
+  assert.equal(saved.channel, 'cloud')
+  assert.equal(saved.cloudModel, 'step-5')
+  await op('send', { text: 'hi' })
+  assert.equal(turns[0].model, 'cnb-cloud/step-5')
+  assert.equal(builds, 0)
+  const thread = (await op('progress')).space.threads[0]
+  assert.ok(thread.turns[0].finishedAt)
+  await op('runtime', { channel: 'npc', cloudModel: 'step-5' })
+  const state = await op('send', { thread: thread.id, text: 'next' })
+  assert.equal(turns[1].remote, 'octop-thread')
+  assert.equal(turns[1].model, 'cnb-npc/cnb-npc')
+  job = { id: '1'.repeat(32), prompt: 'question' }
+  await Promise.all([assistant.pollOctop(), assistant.pollOctop()])
+  assert.equal(builds, 1)
+  const restarted = createAssistant(host)
+  await restarted.pollOctop()
+  assert.equal(builds, 1)
+  assert.equal(reply, 'answer')
+  assert.equal((await op('cancel', { taskId: state.space.threads[0].turns[1].taskId })).space.threads[0].turns[1].status, 'canceled')
+  owner = 'acc-bbccddee'
+  job = { id: '2'.repeat(32), prompt: 'question' }
+  await assistant.pollOctop()
+  assert.equal(builds, 1)
+  console.log('Octop OK · gateway, NPC, routing, history, restart, isolation')
+} finally {
+  globalThis.fetch = originalFetch
+  rmSync(home, { recursive: true, force: true })
+}
