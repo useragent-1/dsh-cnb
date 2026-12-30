@@ -34,7 +34,10 @@ try {
       case 'workspace/upload':
         assert.equal(await opts.body.get('file').text(), 'abcdef')
         return Response.json({})
-      case 'workspace/download': return new Response('abc')
+      case 'workspace/download':
+        if (searchParams.get('path') === 'picture.png') return new Response(Uint8Array.of(137, 80, 78, 71))
+        if (searchParams.get('path') === 'large.txt') return new Response('a'.repeat(20000))
+        return new Response('abc')
       case 'skills/hello/enable':
         assert.equal(opts.method, 'POST')
         return Response.json({})
@@ -56,6 +59,9 @@ try {
   const { path } = await run('upload', null, { ...upload, offset: 3, uploadId, content: 'ZGVm' })
   assert.match(path, /^uploads\/[a-f0-9-]+-a\.txt$/)
   assert.equal((await run('download', path)).content, 'YWJj')
+  assert.deepEqual(await run('attachment', path), { path, text: 'abc' })
+  for (const name of ['picture.png', 'large.txt']) assert.deepEqual(await run('attachment', name), { path: name })
+  await assert.rejects(run('attachment', '../out'), /文件路径无效/)
   assert.equal(logins, 1)
   space.sn = 'two'
   await run('tree', '')

@@ -53,6 +53,14 @@ try {
   assert.ok(yaml.includes('market-cnb-ai') && yaml.includes('dsh-cnb-octop'))
   assert.ok(!yaml.includes(key) && !JSON.stringify(initial).includes(key))
   globalThis.fetch = async (url, options) => {
+    const target = new URL(url)
+    if (target.origin === 'https://demo-8088.cnb.run') {
+      if (target.pathname === '/api/auth/login') return Response.json({ access_token: 'local' })
+      if (target.pathname === '/api/agents') return Response.json([{ owner_username: 'dsh', user_id: 2, agent_id: 'don' }])
+      assert.equal(target.pathname, '/api/agents/don/workspace/download')
+      return new Response(target.searchParams.get('path') === 'uploads/a.txt' ? '附件正文' : Uint8Array.of(137,80,78,71))
+    }
+    if (url.endsWith('/credentials')) return Response.json({ username: 'admin', password: 'local' })
     assert.equal(new URL(url).origin, 'https://demo-8797.cnb.run')
     assert.equal(options.headers.authorization, 'Bearer ' + key)
     assert.equal(options.redirect, 'error')
@@ -96,6 +104,16 @@ try {
   assert.equal(builds, 1)
   assert.equal(reply, 'answer')
   assert.equal((await op('cancel', { taskId: state.space.threads[0].turns[1].taskId })).space.threads[0].turns[1].status, 'canceled')
+  await assert.rejects(op('send', { files: Array(7).fill('many') }), /6 个/)
+  await assert.rejects(op('send', { files: ['../private'] }), /文件路径无效/)
+  const files = ['uploads/a.txt', 'uploads/photo.png']
+  const attached = await op('send', { files, channel: 'cloud' })
+  assert.deepEqual(attached.space.threads[0].turns[0].files, files)
+  assert.ok(attached.space.threads[0].turns[0].attachmentOnly)
+  assert.match(turns.at(-1).text, /附件正文/)
+  assert.match(turns.at(-1).text, /uploads\/photo.png/)
+  assert.doesNotMatch(turns.at(-1).text, /�PNG/)
+  await op('progress')
   owner = 'acc-bbccddee'
   job = { id: '2'.repeat(32), prompt: 'question' }
   await assistant.pollOctop()

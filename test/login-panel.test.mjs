@@ -16,7 +16,8 @@ const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 
 // --- case 1: buttons are tinted, not white ----------------------------------
 {
-  const base = source.match(/\.dcnb-btn\{([^}]*)\}/)?.[1] ?? ''
+  // Only the global rule applies here. Assistant panels have scoped button styles.
+  const base = source.match(/^\.dcnb-btn\{([^}]*)\}/m)?.[1] ?? ''
   assert.ok(base.length > 0, 'the base button rule must exist')
   assert.ok(!/background:var\(--dsw-alias-bg-layer-[12]\)/.test(base),
     'bg-layer-2 resolves to #fff in the light theme, which is why buttons looked blank')
