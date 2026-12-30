@@ -35,7 +35,7 @@ window.__ModuleLoader__.load({
     const CSS = `
 .dcnb-page:has(.dcnb-assist) .dcnb-head{display:none}
 .dcnb-page:has(.dcnb-assist) .dcnb-body{padding:0;gap:0}
-.dcnb-assist{--accent:#183dcc;--line:color-mix(in srgb,currentColor 9%,transparent);--soft:color-mix(in srgb,currentColor 5.5%,transparent);--muted:var(--dsw-alias-label-secondary,#777);--paper:var(--dsw-alias-bg-base,#fafafa);position:relative;display:flex;flex:1;min-height:400px;isolation:isolate;overflow:hidden;container-type:inline-size;font-size:15px;line-height:1.55;color:var(--dsw-alias-label-primary,#242426);background:var(--paper)}
+.dcnb-assist{--accent:#183dcc;--line:color-mix(in srgb,currentColor 9%,transparent);--soft:color-mix(in srgb,currentColor 5.5%,transparent);--muted:var(--dsw-alias-label-secondary,#777);--paper:var(--dsw-alias-bg-base,#fafafa);--dcnb-panel-default:min(425px,43%);position:relative;display:flex;flex:1;min-height:400px;isolation:isolate;overflow:hidden;container-type:inline-size;font-size:15px;line-height:1.55;color:var(--dsw-alias-label-primary,#242426);background:var(--paper)}
 .dcnb-assist *{box-sizing:border-box}
 .dcnb-assist :is(.dcnb-dot-tick,.dcnb-dot-icon){border-radius:50%!important;clip-path:circle(50%)}
 .dcnb-assist :is(.dcnb-dot-pill,.dcnb-dot-tab,.dcnb-dot-input,.dcnb-dot-bubble){border-radius:22px!important}
@@ -70,7 +70,7 @@ window.__ModuleLoader__.load({
 .dcnb-orbit-screen img{display:block;width:100%;cursor:crosshair;margin:0 auto 12px;user-select:none}
 .dcnb-orbit-screen:fullscreen{padding:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
 .dcnb-orbit-screen:fullscreen img{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 134px)}
-.dcnb-dot-panel:has(.dcnb-orbit-screen){flex-basis:min(81%,1200px);width:100%}
+.dcnb-dot-panel[data-octop]:has(.dcnb-orbit-screen){--dcnb-panel-default:min(81%,1200px)}
 .dcnb-orbit-screen .dcnb-input{min-width:0;flex:1}
 .dcnb-dot-person{display:flex;align-items:center;flex-direction:column;margin:0 auto;flex:none;width:100%;min-width:0;padding:30px 14px 0}
 .dcnb-dot-person .dcnb-dot-pill{font-weight:600;font-size:17px;padding:3px 12px;gap:7px;max-width:min(100%,290px)}
@@ -136,7 +136,13 @@ window.__ModuleLoader__.load({
 .dcnb-dot-compose-note{display:flex;align-items:center;justify-content:center;gap:10px;min-height:26px;margin:4px 0;color:var(--muted);font-size:12px}
 .dcnb-dot-compose-note button{font:inherit;color:inherit;border:0;background:transparent;max-width:90%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .dcnb-dot-compose-note button:hover{text-decoration:underline}
-.dcnb-dot-panel{position:relative;display:flex;flex-direction:column;flex:0 0 min(425px,43%);min-width:0;background:var(--paper);border-left:1px solid var(--line);z-index:4;overflow:hidden}
+.dcnb-dot-panel{position:relative;display:flex;flex-direction:column;flex:0 0 var(--dcnb-panel-width,var(--dcnb-panel-default));width:var(--dcnb-panel-width,var(--dcnb-panel-default));min-width:0;max-width:calc(100% - 180px);background:var(--paper);border-left:1px solid var(--line);z-index:4;overflow:hidden}
+.dcnb-dot-panel *{box-sizing:border-box}
+.dcnb-dot-resizer{flex:none;width:8px;margin:0 -4px;cursor:col-resize;position:relative;z-index:5;touch-action:none;user-select:none;outline:none}
+.dcnb-dot-resizer:before{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;border-radius:2px;background:transparent;transition:background-color .15s}
+.dcnb-dot-resizer:hover:before,.dcnb-dot-resizer:focus-visible:before,.dcnb-assist[data-resizing] .dcnb-dot-resizer:before{background:var(--line)}
+.dcnb-assist[data-resizing]{cursor:col-resize}
+.dcnb-assist[data-resizing] *{user-select:none!important}
 .dcnb-dot-panel .dcnb-dot-person{margin-bottom:14px;padding-top:0}
 .dcnb-assist .dcnb-dot-panel .dcnb-dot-avatar{width:52px;height:52px}
 .dcnb-dot-panel-header{display:flex;align-items:center;gap:4px;padding:10px 13px 2px;flex:none}
@@ -183,7 +189,6 @@ window.__ModuleLoader__.load({
 .dcnb-dot-route input{margin:5px 3px;accent-color:var(--accent)}
 .dcnb-dot-route small{display:block;color:var(--muted);font-size:13px}
 @container(max-width:760px){
- .dcnb-dot-panel{position:absolute;inset:0 0 0 auto;width:min(100%,500px);box-shadow:-20px 0 40px #0001}
  .dcnb-dot-person{padding-top:38px}
  .dcnb-assist-main>.dcnb-dot-person .dcnb-dot-avatar{width:48px;height:48px}
  .dcnb-dot-tab{font-size:15px;padding:7px 11px}
@@ -196,7 +201,7 @@ window.__ModuleLoader__.load({
 .dcnb-dot-feature{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .dcnb-dot-feature>div{flex:1;min-width:0}.dcnb-dot-feature small{display:block;color:var(--muted);overflow-wrap:anywhere}.dcnb-dot-feature input{accent-color:var(--accent);width:17px;height:17px}
 /* Detail drawers adapted from Octop 1.0.3 OctopCard and FileEditModal (LICENSE-octop). */
-.dcnb-dot-panel[data-octop]{--brand:#4973ed;--stroke:color-mix(in srgb,currentColor 12%,transparent);--wash:color-mix(in srgb,currentColor 3%,transparent);position:absolute;inset:0 0 0 auto;width:min(880px,100%);max-width:100%;box-shadow:-16px 0 60px #10183414;container-type:inline-size;font-size:14px;line-height:1.55}
+.dcnb-dot-panel[data-octop]{--brand:#4973ed;--stroke:color-mix(in srgb,currentColor 12%,transparent);--wash:color-mix(in srgb,currentColor 3%,transparent);--dcnb-panel-default:min(880px,50%);position:relative;inset:auto;box-shadow:none;container-type:inline-size;font-size:14px;line-height:1.55}
 .dcnb-dot-panel[data-octop] .dcnb-dot-panel-header{padding:10px 16px;border-bottom:1px solid var(--line);gap:10px}
 .dcnb-dot-panel[data-octop] .dcnb-dot-content{padding:0 24px 24px}
 .dcnb-dot-panel[data-octop] .dcnb-dot-detail{padding:22px 0}
@@ -948,6 +953,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       npc: { repo: '', npcSlug: '', npcRole: '', prompt: '', selectedTaskId: '' },
       repos: { query: '' },
       envs: { repo: '' },
+      assistant: { panelWidth: 0 },
     }
 
     function mergeUiState(stored) {
@@ -7498,6 +7504,81 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       }
       throw new Error('上传未完成，请重试')
     }
+    // 右侧详情栏宽度：拖拽分隔条调整，按账号保存到 DSH 的 UI 状态里。
+    function panelWidthBounds(host) {
+      const total = host?.getBoundingClientRect?.().width || 0
+      if (!total) return { min: 280, max: 1100 }
+      const min = Math.max(220, Math.min(360, Math.round(total * 0.32)))
+      return { min, max: Math.max(min, Math.round(total - Math.min(420, total * 0.45))) }
+    }
+    function clampPanelWidth(width, host) {
+      const { min, max } = panelWidthBounds(host)
+      return Math.round(Math.min(max, Math.max(min, width)))
+    }
+    function PanelResizer({ width, onChange, onCommit }) {
+      const start = useRef(null)
+      const latest = useRef(width)
+      latest.current = width
+      useEffect(() => () => { start.current = null }, [])
+      const limit = (clientX, host) => {
+        const box = host?.getBoundingClientRect()
+        if (!box || !box.width) return width
+        return clampPanelWidth(box.right - clientX + 4, host)
+      }
+      const onPointerDown = event => {
+        if (event.button !== undefined && event.button !== 0) return
+        const host = event.currentTarget.closest('.dcnb-assist')
+        if (!host) return
+        event.preventDefault()
+        start.current = { host, pointer: event.pointerId }
+        host.dataset.resizing = '1'
+        event.currentTarget.setPointerCapture?.(event.pointerId)
+      }
+      const onPointerMove = event => {
+        if (!start.current) return
+        event.preventDefault()
+        onChange(limit(event.clientX, start.current.host))
+      }
+      const finish = event => {
+        if (!start.current) return
+        const { host } = start.current
+        if (event?.pointerId !== undefined && event.pointerId !== start.current.pointer) return
+        start.current = null
+        if (host) delete host.dataset.resizing
+        const finalWidth = event?.clientX !== undefined && host
+          ? limit(event.clientX, host) : latest.current
+        latest.current = finalWidth
+        onChange(finalWidth)
+        onCommit(finalWidth)
+      }
+      const reset = () => {
+        const host = start.current?.host
+        if (!host) return
+        start.current = null
+        delete host.dataset.resizing
+        onCommit(latest.current)
+      }
+      const onKeyDown = event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+        event.preventDefault()
+        const host = event.currentTarget.closest('.dcnb-assist')
+        const { min, max } = panelWidthBounds(host)
+        if (event.key === 'Home') { onChange(max); onCommit(max); return }
+        if (event.key === 'End') { onChange(min); onCommit(min); return }
+        const step = event.shiftKey ? 48 : 16
+        const next = clampPanelWidth(width + (event.key === 'ArrowLeft' ? step : -step), host)
+        onChange(next)
+        onCommit(next)
+      }
+      return h('div', {
+        className: 'dcnb-dot-resizer', role: 'separator', tabIndex: 0, 'aria-orientation': 'vertical',
+        'aria-label': '调整右侧面板宽度', 'aria-valuemin': panelWidthBounds(null).min,
+        'aria-valuemax': panelWidthBounds(null).max, 'aria-valuenow': width,
+        title: '拖拽调整右侧面板宽度',
+        onPointerDown, onPointerMove, onPointerUp: finish, onPointerCancel: finish, onLostPointerCapture: finish,
+        onBlur: reset, onKeyDown, onDoubleClick: () => { onChange(0); onCommit(0) },
+      })
+    }
     function DonAttachment({ path, data, onClick, remove, source }) {
       const [image, setImage] = useState('')
       const name = attachmentName(path)
@@ -7648,7 +7729,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         h('div', null, label, detail ? h('small', null, detail) : null))
     }
 
-    function AssistantTab({ status }) {
+    function AssistantTab({ status, ui, updateUi }) {
       const [data, setData] = useState(null)
       const [orgs, setOrgs] = useState([])
       const [error, setError] = useState('')
@@ -7665,6 +7746,29 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [files, setFiles] = useState([])
       const [uploading, setUploading] = useState('')
       const [dragging, setDragging] = useState(false)
+      const storedWidth = Number(ui?.assistant?.panelWidth)
+      const savedPanelWidth = Number.isFinite(storedWidth) && storedWidth >= 240 ? Math.min(1600, Math.round(storedWidth)) : 0
+      const [panelWidth, setPanelWidth] = useState(savedPanelWidth)
+      useEffect(() => {
+        if (savedPanelWidth && savedPanelWidth !== panelWidth) setPanelWidth(savedPanelWidth)
+      }, [savedPanelWidth])
+      const panelWidthRef = useRef(panelWidth)
+      panelWidthRef.current = panelWidth
+      const assistantRef = useRef(null)
+      useEffect(() => {
+        const host = assistantRef.current
+        if (!host || typeof ResizeObserver === 'undefined') return
+        const observer = new ResizeObserver(() => {
+          if (!panelWidthRef.current) return
+          const next = clampPanelWidth(panelWidthRef.current, host)
+          if (next !== panelWidthRef.current) {
+            panelWidthRef.current = next
+            setPanelWidth(next)
+          }
+        })
+        observer.observe(host)
+        return () => observer.disconnect()
+      }, [])
       const compose = useRef(null)
       const generation = useRef(0)
       const running = useRef(false)
@@ -7923,7 +8027,16 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const notice = statusMessage ? h(Banner, { tone: error || space?.error ? 'error' : 'warn' }, String(statusMessage),
         space?.configLog && space.configured && page?.kind !== 'logs' ? dotLine('file', '配置日志', '', () => open('运行', { kind: 'logs', title: '配置日志', item: 'config' })) : null)
         : space?.pendingSn && space.sn === space.pendingSn && live ? h(Banner, { tone: 'warn' }, '设置已保存，重启工作区后生效。') : null
-      return h('section', { className: 'dcnb-assist', onKeyDown: e => { if (e.key === 'Escape') page ? back() : open(null) } },
+      const persistWidth = width => {
+        if (typeof updateUi === 'function') updateUi('assistant', { panelWidth: width > 0 ? width : 0 })
+      }
+      const panelStyle = panelWidth ? { '--dcnb-panel-width': panelWidth + 'px' } : undefined
+      return h('section', {
+        className: 'dcnb-assist',
+        style: panelStyle,
+        ref: assistantRef,
+        onKeyDown: e => { if (e.key === 'Escape') page ? back() : open(null) },
+      },
         h('div', { className: 'dcnb-assist-main', ...dropProps },
           dragging ? h('div', { className: 'dcnb-don-drop' }, h(DotIcon, { name: 'upload' }), '松开以上传文件或图片') : null,
           h('div', { className: 'dcnb-dot-toolbar' },
@@ -7972,6 +8085,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                 onKeyDown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } } }),
               ready ? dotButton('send', '发送', send, { className: 'dcnb-dot-icon dcnb-dot-send', disabled: locked || (!draft.trim() && !files.length) })
                 : dotButton('settings', '配置工作区', workspace))) : null),
+        showPanel ? h(PanelResizer, {
+          width: panelWidth || 425,
+          onChange: width => setPanelWidth(width),
+          onCommit: persistWidth,
+        }) : null,
         showPanel ? h('aside', { className: 'dcnb-dot-panel', 'data-octop': drawer, 'aria-label': identity.name + ' 详情' },
           h('div', { className: 'dcnb-dot-panel-header' },
             page && space?.configured ? dotButton('back', '返回', back) : null,

@@ -51,6 +51,7 @@ const suites = [
   ['gateway-overlay', 'gateway-overlay.test.mjs', false],
   ['gateway-autopick', 'gateway-autopick.test.mjs', false],
   ['client-identifiers', 'client-identifiers.test.mjs', false],
+  ['client-layout', 'client-layout.test.mjs', false],
   ['gateway-token', 'gateway-token.test.mjs', false],
   ['neutralize', 'neutralize.test.mjs', false],
   ['image-guard', 'image-guard.test.mjs', false],
