@@ -163,9 +163,11 @@ setInterval(()=>{},500)
   let verified = true
   const checks = []
   let winRoute = 'inactive'
+  let systemVerified = false
   const client = createOpenRung({
     install: async () => bin, probe: async () => ready, verify: async () => verified,
     route: () => ({ observe() {}, async check(repair) { checks.push(repair); return winRoute } }),
+    systemRequest: async () => systemVerified,
     queryIp: async () => '192.0.2.1',
   })
   try {
@@ -189,6 +191,12 @@ setInterval(()=>{},500)
     await client.retry(true)
     await wait(10)
     assert.deepEqual(checks, [true, false, true])
+    // Settings alone cannot prove a Windows application can send HTTPS.
+    assert.equal((await client.status()).state, 'unverified')
+    assert.match((await client.status()).error, /系统代理的 HTTPS/)
+    systemVerified = true
+    await client.retry()
+    await wait(10)
     assert.equal((await client.status()).state, 'connected')
     assert.deepEqual(await client.exitIp(), { ip: '192.0.2.1' })
     assert.equal((await client.status()).relay, 'Test')

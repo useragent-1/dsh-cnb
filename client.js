@@ -8193,7 +8193,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const isWindows = host.data?.target === 'windows-amd64'
       const systemPending = isWindows && host.data?.httpsVerified && host.data?.systemProxy !== 'active'
       const labels = { verifying: isWindows ? '正在检查系统代理与 HTTPS' : '正在验证 HTTPS', unverified: systemPending ? '系统代理未生效' : '出网未通过',
-        installing: '正在校验内置客户端', connecting: '正在连接', connected: isWindows ? '系统代理已启用' : '已连接',
+        installing: '正在准备 OpenRung', connecting: '正在连接', connected: isWindows ? '系统代理已启用' : '已连接',
         disconnecting: '正在断开', disconnected: '未连接', failed: '连接失败' }
       const active = ['installing', 'connecting', 'connected', 'disconnecting', 'verifying', 'unverified'].includes(state)
       const rows = repos.data?.rows ?? []
@@ -8284,7 +8284,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('div', { className: 'dcnb-row' },
             h('svg', { width: 22, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, 'aria-hidden': true },
               h('path', { d: 'M12 2 3.5 5.5V11c0 5.5 4 9 8.5 11 4.5-2 8.5-5.5 8.5-11V5.5Z M8 12l2.5 2.5L16 9' })),
-            h('strong', null, 'OpenRung'), h('span', { className: 'dcnb-muted' }, host.data ? '内置 v' + host.data.version : ''),
+            h('strong', null, 'OpenRung'), h('span', { className: 'dcnb-muted' }, host.data?.version ? 'v' + host.data.version : '首次连接自动下载'),
             h('span', { className: 'dcnb-spacer' }),
             h('label', { className: 'dcnb-row' }, '出口地区',
               h('input', { className: 'dcnb-input', style: { width: 110 }, value: country, maxLength: 2, list: 'dcnb-vpn-regions',
@@ -8296,7 +8296,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               h('svg', { width: 30, height: 30, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeWidth: 1.8 },
                 h('path', { d: 'M12 2v9M6 5.8a9 9 0 1 0 12 0' }))),
             h('div', null, tip('DSH 主机 · ' + (host.data?.target ?? '检测中') + (host.data?.upstream ? ' · 已启用上游代理' : '')),
-              h('div', { className: 'dcnb-vpn-state', role: 'status' }, labels[state] ?? (host.error ? '状态未知' : '读取中')),
+              h('div', { className: 'dcnb-vpn-state', role: 'status' }, (['installing', 'verifying'].includes(state) && host.data?.step) || labels[state] || (host.error ? '状态未知' : '读取中')),
               tip(connected ? (host.data.relay || host.data.country || '自动') + ' · HTTPS 已验证'
                 : systemPending ? '仅本地代理可用' : '点击电源' + hostLabel + '主机代理')),
             h('span', { className: 'dcnb-spacer' }),

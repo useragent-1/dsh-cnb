@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const suites = [
   ['cpu', 'cpu.test.mjs', false],
-  ['openrung-bundle', 'openrung-bundle.test.mjs', false],
+  ['openrung-download', 'openrung-download.test.mjs', false],
   ['vpn', 'vpn.test.mjs', false],
   ['scopes', 'scopes.test.mjs', false],
   ['login-state', 'login-state.test.mjs', false],

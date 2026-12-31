@@ -1,6 +1,6 @@
 {
   "name": "dsh-cnb",
-  "version": "0.35.1",
+  "version": "0.35.2",
   "description": "CNB console inside DSH: QR sign-in, repo and cloud-environment management, 1500+ template market with one-click deploy (including a built-in DSH Agent template), org usage, NPC dispatch, AI gateway wiring, OpenRung proxy and keepalive. · 适配 DSH >=0.1.0-rc.6",
   "type": "module",
   "main": "lib/index.js",
