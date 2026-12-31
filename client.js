@@ -15,21 +15,21 @@ window.__ModuleLoader__.load({
     const PANEL_ID = 'dsh-cnb'
     const NS = 'dsh-cnb'
 
-    /**
-     * CPU 档位的**内置兜底**，下拉框第一帧就用它渲染。
-     *
-     * 为什么不只靠 `market.cpus`：档位是平台常量（amd64 1~64、内存＝核数×2G），
-     * 它不会因为网络或会话状态而变。让 UI 等一个异步接口才肯显示选项，换来的
-     * 是一段"读取中…"的空窗 —— 接口慢就是空白，接口报错就永远空白（Host 端旧
-     * 版本没有这个 op 时正是如此）。常量就该先生效，接口回来的只是校正。
-     *
-     * 这份与 Host 的 `MARKET_CPUS_PRESETS` 保持一致；不一致时以 Host 为准。
-     */
-    const CPU_CHOICES_FALLBACK = [1, 2, 4, 8, 16, 32, 64].map((cpus) => ({
+    // The browser bundle is standalone. Keep this in sync with lib/cpu.js.
+    const halfCoreHint = '0.5C 需要节点支持。CNB 文档列出的最低档为 1 核，实际分配和计费以 CNB 为准。'
+    function cpuValue(input) {
+      const text = String(input ?? '').trim()
+      if (/^500m$/i.test(text)) return 0.5
+      const match = /^(\d+(?:\.\d+)?|\.5)(?:\s*(?:c|核)(?:\s*[/·]?\s*\d+(?:\.\d+)?\s*gb?)?)?$/i.exec(text)
+      const n = Number(match?.[1])
+      return n === 0.5 || (Number.isInteger(n) && n >= 1 && n <= 64) ? n : null
+    }
+
+    const CPU_CHOICES_FALLBACK = [0.5, 1, 2, 4, 8, 16, 32, 64].map((cpus) => ({
       cpus,
       memoryGb: cpus * 2,
       label: `${cpus} 核 / ${cpus * 2}G`,
-      note: cpus === 1 ? '最小档：够跑一个轻量服务' : cpus === 64 ? '平台上限（amd64 最高 64 核）' : null,
+      note: cpus === 0.5 ? halfCoreHint : cpus === 64 ? '平台上限（amd64 最高 64 核）' : null,
     }))
 
     const CSS = `
@@ -38,7 +38,7 @@ window.__ModuleLoader__.load({
 .dcnb-assist{--accent:#183dcc;--line:color-mix(in srgb,currentColor 9%,transparent);--soft:color-mix(in srgb,currentColor 5.5%,transparent);--muted:var(--dsw-alias-label-secondary,#777);--paper:var(--dsw-alias-bg-base,#fafafa);--dcnb-panel-default:min(425px,43%);position:relative;display:flex;flex:1;min-height:400px;isolation:isolate;overflow:hidden;container-type:inline-size;font-size:15px;line-height:1.55;color:var(--dsw-alias-label-primary,#242426);background:var(--paper)}
 .dcnb-assist *{box-sizing:border-box}
 .dcnb-assist :is(.dcnb-dot-tick,.dcnb-dot-icon){border-radius:50%!important;clip-path:circle(50%)}
-.dcnb-assist :is(.dcnb-dot-pill,.dcnb-dot-tab,.dcnb-dot-input,.dcnb-dot-bubble){border-radius:22px!important}
+.dcnb-assist :is(.dcnb-dot-tab,.dcnb-dot-input,.dcnb-dot-bubble){border-radius:22px!important}
 .dcnb-assist button,.dcnb-assist a,.dcnb-assist select{cursor:pointer}
 .dcnb-assist button:disabled{cursor:default;opacity:.45}
 .dcnb-assist button:focus-visible,.dcnb-assist a:focus-visible{outline:2px solid #5378f4;outline-offset:2px}
@@ -50,12 +50,30 @@ window.__ModuleLoader__.load({
 .dcnb-dot-icon,.dcnb-dot-pill,.dcnb-dot-line,.dcnb-dot-tab,.dcnb-dot-activity{appearance:none;border:0;font:inherit;color:inherit;background:transparent;padding:0}
 .dcnb-dot-icon{width:34px;height:34px;display:inline-grid;place-items:center;border-radius:50%;flex:none}
 .dcnb-dot-icon svg,.dcnb-dot-line svg{width:18px;height:18px;flex:none}
-.dcnb-dot-icon:hover,.dcnb-dot-line:hover,.dcnb-dot-tab:hover,.dcnb-dot-activity:hover,.dcnb-dot-pill:hover,.dcnb-dot-icon[aria-expanded=true]{background:var(--soft)}
-.dcnb-dot-pill{font-size:13px;padding:5px 11px;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:22px;line-height:1.4}
+.dcnb-dot-icon:hover,.dcnb-dot-line:hover,.dcnb-dot-tab:hover,.dcnb-dot-activity:hover,.dcnb-dot-icon[aria-expanded=true]{background:var(--soft)}
 .dcnb-assist .dcnb-dot-avatar{display:inline-block;position:relative;width:50px;height:50px;flex:none;background:radial-gradient(circle at 32% 24%,#599ffd 2%,transparent 55%),linear-gradient(130deg,#3c8aff,#165ccb 84%);border-radius:53% 45% 54% 38% / 54% 52% 45% 45%!important;box-shadow:inset 0 -7px 12px #084daf55,inset 2px 1px 3px #86b7ff9c,0 3px 5px #0048a31c;transform:rotate(-8deg);margin:11px auto 6px}
 .dcnb-dot-avatar:before{content:'';position:absolute;width:80%;height:26%;left:6%;top:-3%;border-radius:60% 60% 32% 22% / 85% 90% 30% 35%;background:radial-gradient(ellipse at 35% 33%,#4c5260,transparent 48%),linear-gradient(#20242b,#080a0d);transform:rotate(-10deg);box-shadow:0 1px 2px #0006}
 .dcnb-dot-avatar:after{content:'';position:absolute;width:4px;height:6px;border-radius:50%;left:36%;top:36%;box-shadow:13px 1px 1px #071125;background:#071125}
 .dcnb-dot-avatar i{position:absolute;width:3px;height:5px;left:40%;top:-10%;background:#22252b;border-radius:100%}
+/* The hat follows the head. Moving the eye and its shadow together keeps blinks in sync. */
+@media(prefers-reduced-motion:no-preference){
+ .dcnb-assist .dcnb-dot-avatar{transform-origin:50% 72%;animation:dcnb-don-idle 8s ease-in-out infinite}
+ .dcnb-dot-avatar::after{animation:dcnb-don-eyes 8s ease-in-out infinite}
+}
+@keyframes dcnb-don-idle{
+ 0%,100%{transform:translateY(0) rotate(-8deg)}
+ 18%{transform:translateY(-4px) rotate(-5deg) scale(1.012)}
+ 34%{transform:translateY(0) rotate(-8deg)}
+ 44%{transform:translateY(-2px) rotate(-14deg)}
+ 53%{transform:translateY(-3px) rotate(-13deg)}
+ 66%{transform:translateY(0) rotate(-7deg)}
+ 83%{transform:translateY(-4px) rotate(-9deg) scale(1.012)}
+}
+@keyframes dcnb-don-eyes{
+ 0%,20%,22.5%,36%,61%,76%,78.5%,80%,82.5%,100%{transform:translate(0,0) scaleY(1)}
+ 21.2%,77.2%,81.2%{transform:translate(0,0) scaleY(.13)}
+ 41%,53%{transform:translate(2px,-1px) scaleY(1)}
+}
 .dcnb-orbit-item{padding:13px 0;border-bottom:1px solid var(--line)}
 .dcnb-orbit-item small{display:block;margin:4px 0;color:var(--muted);white-space:pre-wrap;font-size:13px;line-height:1.6}
 .dcnb-orbit .dcnb-row{flex-wrap:wrap;gap:5px}
@@ -73,13 +91,10 @@ window.__ModuleLoader__.load({
 .dcnb-dot-panel[data-octop]:has(.dcnb-orbit-screen){--dcnb-panel-default:min(81%,1200px)}
 .dcnb-orbit-screen .dcnb-input{min-width:0;flex:1}
 .dcnb-dot-person{display:flex;align-items:center;flex-direction:column;margin:0 auto;flex:none;width:100%;min-width:0;padding:30px 14px 0}
-.dcnb-dot-person .dcnb-dot-pill{font-weight:600;font-size:17px;padding:3px 12px;gap:7px;max-width:min(100%,290px)}
+.dcnb-dot-person .dcnb-dot-pill,.dcnb-dot-person .dcnb-name-button{display:inline-flex;align-items:center;justify-content:center;max-width:min(100%,290px);min-height:34px;padding:3px 12px;border:0;box-shadow:none;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:17px;line-height:1.4}
+.dcnb-dot-person .dcnb-name-button{font-size:27px;font-weight:550;letter-spacing:-.6px}
 .dcnb-dot-pill span,.dcnb-name-button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dcnb-dot-pill::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(45deg);opacity:.65}
-.dcnb-name-button{position:relative;max-width:100%;display:flex;align-items:center;justify-content:center;padding:2px 28px;border:0;background:none;color:inherit;font:inherit;font-size:27px;line-height:1.4;font-weight:550;letter-spacing:-.6px;border-radius:15px}
-.dcnb-name-button svg{position:absolute;right:6px;width:15px;opacity:.38}
-.dcnb-name-button:hover{background:var(--soft)}
-.dcnb-name-button:hover svg,.dcnb-name-button:focus-visible svg{opacity:1}
+.dcnb-dot-person button:is(.dcnb-dot-pill,.dcnb-name-button):hover{color:var(--dsw-alias-label-secondary)}
 .dcnb-name-edit{width:min(100%,300px);margin-top:4px}
 .dcnb-name-edit>div{display:flex;align-items:center;gap:5px}
 .dcnb-name-edit .dcnb-input{min-width:0;flex:1;text-align:center;font-size:17px;font-weight:550}
@@ -87,7 +102,7 @@ window.__ModuleLoader__.load({
 .dcnb-name-save,.dcnb-name-save:hover{background:var(--accent);color:white}
 @media(prefers-reduced-motion:no-preference){
  .dcnb-dot-panel{animation:dcnb-panel-in .32s cubic-bezier(.2,.75,.2,1)}
- .dcnb-name-button,.dcnb-dot-pill{transition:background-color .18s,transform .18s}
+ .dcnb-name-button,.dcnb-dot-pill{transition:color .18s,transform .18s}
  .dcnb-name-button:active,.dcnb-dot-pill:active{transform:scale(.96)}
 }
 @keyframes dcnb-panel-in{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:translateX(0)}}
@@ -283,6 +298,42 @@ img.dcnb-ot-logo{background:transparent;object-fit:contain}
 .dcnb-tab{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;padding:8px 10px;border-radius:8px 8px 0 0;cursor:pointer;border-bottom:2px solid transparent}
 .dcnb-tab[data-active=true]{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-label-primary)}
 .dcnb-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 32px;display:flex;flex-direction:column;gap:14px}
+.dcnb-vpn{width:100%;max-width:940px;margin:0 auto;display:grid;gap:14px;line-height:1.55;min-width:0;--vpn-accent:#3476e4;grid-template-columns:minmax(0,1fr)}
+.dcnb-vpn .dcnb-card,.dcnb-vpn-top{padding:18px 20px;min-width:0;overflow-wrap:anywhere}
+.dcnb-vpn strong{font-size:15px;font-weight:600}
+.dcnb-vpn-top{border-radius:16px;border:1px solid var(--dsw-alias-border-l1);background:radial-gradient(ellipse at 8% 70%,color-mix(in srgb,var(--vpn-accent) 10%,transparent),transparent 65%),var(--dsw-alias-bg-layer-1)}
+.dcnb-vpn-top[data-on=true]{--vpn-accent:#098965}
+.dcnb-vpn-main{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:22px 10px}
+.dcnb-vpn-tip,.dcnb-vpn-result{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dcnb-vpn-state{font-size:23px;font-weight:600;margin:2px 0}
+.dcnb-vpn-power,.dcnb-vpn-action{border:0;border-radius:9px;color:#fff;background:var(--vpn-accent);cursor:pointer;font:inherit;padding:7px 15px;transition:transform .15s,opacity .15s}
+.dcnb-vpn-power{width:66px;height:66px;display:grid;place-items:center;border-radius:50%;box-shadow:0 0 0 7px color-mix(in srgb,var(--vpn-accent) 12%,transparent),0 4px 14px color-mix(in srgb,var(--vpn-accent) 26%,transparent)}
+.dcnb-vpn-power:active,.dcnb-vpn-action:active{transform:scale(.96)}
+.dcnb-vpn button:disabled{cursor:default;opacity:.5}
+.dcnb-vpn summary{cursor:pointer;font-weight:550}
+.dcnb-vpn-device>*+*{margin-top:9px}
+.dcnb-vpn-device .dcnb-select{max-width:100%}
+.dcnb-vpn-device summary{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dcnb-vpn details[open]>*+*,.dcnb-vpn-top .dcnb-banner{margin-top:12px}
+.dcnb-vpn pre{max-height:180px;overflow:auto;padding:12px;background:var(--dsw-alias-bg-base);border-radius:9px}
+.dcnb-vpn-tools{margin:14px 0;gap:6px}
+.dcnb-vpn-tools input{min-width:145px}
+.dcnb-vpn-list{max-height:clamp(220px,35vh,520px);overflow:auto}
+.dcnb-vpn-repo{display:grid;align-items:center;gap:12px;grid-template-columns:minmax(0,1fr) 120px minmax(110px,24%);border-top:1px solid var(--dsw-alias-border-l1);padding:10px 8px}
+.dcnb-vpn-repo label{cursor:pointer;display:flex;align-items:center;gap:10px}
+.dcnb-vpn-repo input[type=checkbox]{accent-color:var(--vpn-accent);flex:none;width:15px;height:15px}
+.dcnb-vpn-repo[data-selected=true],.dcnb-vpn-confirm{background:color-mix(in srgb,var(--vpn-accent) 6%,transparent)}
+.dcnb-vpn-result{text-align:right}
+.dcnb-vpn-result[data-ready=true]{color:var(--dsw-alias-state-success-primary)}
+.dcnb-vpn-result[data-error=true]{color:var(--dsw-alias-state-error-primary)}
+.dcnb-vpn-confirm{padding:16px;border-radius:10px;margin:12px 0}
+.dcnb-vpn-confirm .dcnb-row{margin-top:12px}
+@media(max-width:740px){
+ .dcnb-vpn .dcnb-card,.dcnb-vpn-top{padding:12px}
+ .dcnb-vpn-repo{grid-template-columns:minmax(0,1fr) 94px;gap:6px}
+ .dcnb-vpn-result{grid-column:1/-1;text-align:left;padding-left:32px}
+ .dcnb-vpn-main{gap:15px}
+}
 .dcnb-card{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:14px}
 .dcnb-card h2{margin:0 0 10px;font-size:13px;font-weight:600}
 .dcnb-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -4343,12 +4394,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         setCheck(null)
         setResult(null)
         try {
+          const selectedCpus = cpus.trim() ? cpuValue(cpus) : 2
+          if (selectedCpus === null) throw new Error('请填写 0.5C 或 1–64 的整数核数')
           const payload = {
             ...(org.trim() === '' ? {} : { org: org.trim() }),
             ...(name.trim() === '' ? {} : { name: name.trim() }),
             models: selectedModels,
             port: Number(port) || 8794,
-            cpus: Number(cpus) || 2,
+            cpus: selectedCpus,
             route: route.trim() || 'cnb-gateway',
             makeDefault,
           }
@@ -4364,7 +4417,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         } finally {
           setBusy(false)
         }
-      }, [loadState, makeDefault, selectedModels, name, org, port, route])
+      }, [cpus, loadState, makeDefault, selectedModels, name, org, port, route])
 
       // 环境重建后地址会变，所以「重新采集」是一个常用按钮而不是兜底。
       const harvest = useCallback(async () => {
@@ -4502,7 +4555,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             h('label', { className: 'dcnb-muted' }, '接入端口', h('br'),
               h('input', { className: 'dcnb-input', value: port, onChange: (event) => setPort(event.target.value), style: { width: '100%' } })),
             h('label', { className: 'dcnb-muted' }, '核数（内存 = 核数 × 2G）', h('br'),
-              h('input', { className: 'dcnb-input', value: cpus, onChange: (event) => setCpus(event.target.value), placeholder: '2', title: '默认 2 核 4G；留空或 2 即可，别开大 —— 核数直接乘进开发核时', style: { width: '100%' } })),
+              h('input', { className: 'dcnb-input', value: cpus, onChange: (event) => setCpus(event.target.value), placeholder: '2', title: '默认 2 核 4G，可输入 0.5C 或 1–64 的整数', style: { width: '100%' } }),
+              cpuValue(cpus) === 0.5 ? h('span', null, halfCoreHint) : null),
           ),
           /**
            * 标签行 + 全选/清空。
@@ -5920,15 +5974,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [orgsError, setOrgsError] = useState(null)
       const [orgManual, setOrgManual] = useState(false)
       const [repoName, setRepoName] = useState(typeof persisted.repoName === 'string' ? persisted.repoName : '')
-      const [cpus, setCpus] = useState(typeof persisted.cpus === 'string' && persisted.cpus !== '' ? persisted.cpus : '4')
-      /**
-       * 可选档位来自 Host（`market.cpus`），不在这里写死。
-       *
-       * 核数的合法范围是平台硬约束：amd64 1~64、arm64 1~16、GPU 固定 16，
-       * 越界不是"少给了资源"而是流水线直接 Prepare error（No runner for
-       * cpus: 65），填 0 还会被平台悄悄按 8 核计费。所以范围归 Host 管，
-       * 面板只渲染下拉框 —— 两边各写一份迟早会漂。
-       */
+      const [cpus, setCpus] = useState(String(cpuValue(persisted.cpus) ?? 4))
+      // Prefer the host's choices when available.
       const [cpuChoices, setCpuChoices] = useState(CPU_CHOICES_FALLBACK)
       const [keepalive, setKeepalive] = useState(typeof persisted.keepalive === 'string' && persisted.keepalive !== '' ? persisted.keepalive : '18h')
       const [previewOpen, setPreviewOpen] = useState(false)
@@ -6099,7 +6146,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         try {
           const planned = await callApi('market.plan', {
             code: selected.code,
-            cpus: Number(cpus) || 4,
+            cpus: cpuValue(cpus) ?? 4,
             keepalive: keepalive.trim() || '18h',
             env: envInputs,
           })
@@ -6124,7 +6171,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             code: selected.code,
             ...(org.trim() === '' ? {} : { org: org.trim() }),
             ...(repoName.trim() === '' ? {} : { name: repoName.trim() }),
-            cpus: Number(cpus) || 4,
+            cpus: cpuValue(cpus) ?? 4,
             keepalive: keepalive.trim() || '18h',
             env: envInputs,
           })
@@ -6519,9 +6566,9 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                           })),
                         }),
                         h('span', { className: 'dcnb-muted', style: { fontSize: 11, display: 'block', marginTop: 4 } },
-                          detail.kind === 'cnb-repo'
-                            ? `克隆时会把这个核数写进仓库的 .cnb.yml（覆盖作者原来的设置）。CNB amd64 支持 ${choices[0].cpus}~${choices[choices.length - 1].cpus} 核`
-                            : `CNB amd64 支持 ${choices[0].cpus}~${choices[choices.length - 1].cpus} 核（内存＝核数×2G）；档位是常用预设，1~64 之间任意整数也可以`)),
+                          cpuValue(cpus) === 0.5 ? halfCoreHint : detail.kind === 'cnb-repo'
+                            ? '克隆时会覆盖仓库 .cnb.yml 中已有的核数设置。'
+                            : 'CNB amd64 标准档为 1–64 整数核，内存按每核 2 GB 估算。')),
                       h('label', { className: 'dcnb-muted' }, '环境保活', h('br'),
                         h('input', { className: 'dcnb-input', value: keepalive, onChange: (event) => setKeepalive(event.target.value), placeholder: '18h', style: { width: '100%' } })),
                     ),
@@ -6955,14 +7002,16 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       )
     }
 
-    function AssistantSettings({ data, busy, submit, close }) {
+    function AssistantSettings({ data, busy, submit, close, vpnOnly = false }) {
       const { space, defaults, models, org } = data
       const [settings, setSettings] = useState(() => {
-        const { cpus, hours, keepAlive, model, octop = false } = space ?? defaults
-        return { cpus, hours, keepAlive, model, octop }
+        const { cpus, hours, keepAlive, model, octop = false, vpn = false, vpnCountry = '' } = space ?? defaults
+        return { cpus: cpuValue(cpus) ?? defaults.cpus, hours, keepAlive, model, octop, vpn, vpnCountry }
       })
       const update = (key, value) => setSettings(current => ({ ...current, [key]: value }))
-      const changed = space?.configured && (Number(settings.cpus) !== space.cpus || Number(settings.hours) !== space.hours || settings.octop !== Boolean(space.octop))
+      const invalidRegion = settings.vpn && settings.vpnCountry.length === 1
+      const proxyChanged = settings.vpn !== !!space?.vpn || (settings.vpn && settings.vpnCountry !== (space?.vpnCountry || ''))
+      const changed = space?.configured && (proxyChanged || Number(settings.cpus) !== cpuValue(space.cpus) || Number(settings.hours) !== space.hours || settings.octop !== Boolean(space.octop))
       return h('form', {
         className: 'dcnb-assist-center',
         onSubmit: event => {
@@ -6970,33 +7019,47 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           void submit({ ...settings, cpus: Number(settings.cpus), hours: Number(settings.hours) })
         },
       },
-        h('h2', null, space?.configured ? '工作区设置' : '给助理一个固定的工作区'),
+        h('h2', null, vpnOnly ? 'OpenRung 代理' : space?.configured ? '工作区设置' : '给助理一个固定的工作区'),
         h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } },
           space?.created ? space.repo : '将在所选组织创建私有仓库和专用工作区。默认开启 Octop，首次拉取镜像需要几分钟。'),
-        h('div', { className: 'dcnb-assist-fields' },
-          h('label', null, '处理器与内存',
-            h('select', { className: 'dcnb-select', value: settings.cpus, onChange: e => update('cpus', e.target.value) },
-              Array.from({ length: 64 }, (_, i) => h('option', { key: i, value: i + 1 }, `${i + 1} 核 · ${(i + 1) * 2} GB`)))),
-          h('label', null, '保活时长',
-            h('select', { className: 'dcnb-select', value: settings.hours, onChange: e => update('hours', e.target.value) },
-              Array.from({ length: 18 }, (_, i) => h('option', { key: i, value: i + 1 }, (i + 1) + ' 小时')))),
-          h('label', null, 'WorkBuddyCode 模型',
-            h('select', { className: 'dcnb-select', value: settings.model, onChange: e => update('model', e.target.value) },
-              models.map(item => h('option', { key: item.id, value: item.id }, item.label)))),
-        ),
         h('label', { className: 'dcnb-row' },
-          h('input', { type: 'checkbox', checked: settings.keepAlive, onChange: e => update('keepAlive', e.target.checked) }),
-          '自动保活，到期后重新启动'),
-        h('label', { className: 'dcnb-row' },
-          h('input', { type: 'checkbox', checked: settings.octop, onChange: e => update('octop', e.target.checked) }),
-          '在云环境运行 Octop，支持本地网关和 NPC'),
-        settings.octop ? h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } },
-          '聊天时可切换本地网关与 NPC。NPC 会收到对话上下文，生成标题和回答可能分别触发构建。DSH 需保持在线。重建前请备份 Octop 数据。') : null,
+          h('input', { type: 'checkbox', role: 'switch', checked: settings.vpn, disabled: busy, onChange: e => update('vpn', e.target.checked) }),
+          '启用 OpenRung 代理'),
+        settings.vpn ? h(React.Fragment, null,
+          h('label', null, '出口地区',
+            h('input', { className: 'dcnb-input', maxLength: 2, disabled: busy, value: settings.vpnCountry, placeholder: '自动选线，可填 SG、JP 等两位代码',
+              onChange: e => update('vpnCountry', e.target.value.replace(/[^a-z]/gi, '').toUpperCase()) })),
+          invalidRegion ? h(Banner, { tone: 'warn' }, '请填写两位国家代码，或留空自动选线。') : null,
+          h('div', { className: 'dcnb-muted' }, '工作区和 Octop 分别通过社区中继联网。请优先使用 HTTPS。中继不可用时，工作区可能无法完成启动。')) : null,
+        vpnOnly ? h('div', { className: 'dcnb-muted' }, '仅修改当前助理仓库的 .cnb.yml。本机、独立 NPC 构建和本地模型网关连接不受影响。')
+          : h(React.Fragment, null,
+            h('div', { className: 'dcnb-assist-fields' },
+              h('label', null, '处理器与内存',
+                h('select', { className: 'dcnb-select', value: settings.cpus, onChange: e => update('cpus', e.target.value) },
+                  h('option', { value: 0.5 }, '0.5 核 · 1 GB（需节点支持）'),
+                  Array.from({ length: 64 }, (_, i) => h('option', { key: i, value: i + 1 }, `${i + 1} 核 · ${(i + 1) * 2} GB`))),
+                Number(settings.cpus) === 0.5 ? h('span', { className: 'dcnb-muted' }, halfCoreHint) : null),
+              h('label', null, '保活时长',
+                h('select', { className: 'dcnb-select', value: settings.hours, onChange: e => update('hours', e.target.value) },
+                  Array.from({ length: 18 }, (_, i) => h('option', { key: i, value: i + 1 }, (i + 1) + ' 小时')))),
+              h('label', null, 'WorkBuddyCode 模型',
+                h('select', { className: 'dcnb-select', value: settings.model, onChange: e => update('model', e.target.value) },
+                  models.map(item => h('option', { key: item.id, value: item.id }, item.label)))),
+            ),
+            h('label', { className: 'dcnb-row' },
+              h('input', { type: 'checkbox', checked: settings.keepAlive, onChange: e => update('keepAlive', e.target.checked) }),
+              '自动保活，到期后重新启动'),
+            h('label', { className: 'dcnb-row' },
+              h('input', { type: 'checkbox', checked: settings.octop, onChange: e => update('octop', e.target.checked) }),
+              '在云环境运行 Octop，支持本地网关和 NPC'),
+            settings.octop ? h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } },
+              '聊天时可切换本地网关与 NPC。NPC 会收到对话上下文，生成标题和回答可能分别触发构建。DSH 需保持在线。重建前请备份 Octop 数据。') : null,
+          ),
         h('div', { className: 'dcnb-muted', style: { fontSize: 12, lineHeight: 1.75 } },
           'DSH 在线且当前账号已登录时，每 5 分钟巡检一次。运行环境、构建和调用模型会消耗所选组织的额度。切换组织后，已启动的工作区会继续运行。'),
         changed ? h(Banner, { tone: 'warn' }, '云环境配置在下一次启动时生效。需要立即生效时，请先保存、停止工作区，再启动。') : null,
         h('div', { className: 'dcnb-row' },
-          h('button', { className: 'dcnb-assist-start', type: 'submit', disabled: busy || !org },
+          h('button', { className: 'dcnb-assist-start', type: 'submit', disabled: busy || !org || invalidRegion || (vpnOnly && !proxyChanged) },
             busy ? '处理中…' : !org ? '请先选择组织' : !space?.created ? '创建并启动' : space.status === 'running' ? '保存设置' : '保存并启动'),
           space?.configured ? h('button', { type: 'button', className: 'dcnb-btn', onClick: close }, '返回对话') : null),
       )
@@ -7005,7 +7068,6 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
     const dotStates = { queued: '排队中', running: '运行中', succeeded: '已完成', failed: '失败', canceled: '已取消' }
     function DotIcon({ name }) {
       const paths = {
-        pencil: 'M15 5l4 4M4 16l-1 5 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0Z',
         check: 'M5 12l4 4L19 6',
         grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
         panel: 'M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M13 6h8M13 17h8',
@@ -7075,7 +7137,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       if (draft === null) return h('button', {
         type: 'button', className: 'dcnb-name-button', title: '修改助理名字', 'aria-label': '修改助理名字，当前为 ' + name,
         onClick: () => { setError(''); setDraft(name) },
-      }, h('span', null, name), h(DotIcon, { name: 'pencil' }))
+      }, h('span', null, name))
       const next = draft.trim()
       const valid = !!next && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(next)
       const cancel = () => { if (!saving) setDraft(null) }
@@ -7944,7 +8006,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         : live && space.octop ? 'Octop 启动中' : stateLabel[space?.status] || '未配置')
       const workspace = () => open('自定义', { kind: 'settings' })
       const showPanel = panel || (!space?.configured ? '自定义' : null)
-      const showSettings = page?.kind === 'settings' || !space?.configured
+      const vpnOnly = page?.kind === 'vpn' && !!space?.configured
+      const proxyButton = () => dotLine('link', 'OpenRung 代理',
+        (space.vpn ? '已配置 · ' + (space.vpnCountry || '自动') : '未启用') + (space.sn && space.pendingSn === space.sn ? ' · 待重启' : ''),
+        () => open('自定义', { kind: 'vpn', title: 'OpenRung 代理' }))
+      const showSettings = vpnOnly || page?.kind === 'settings' || !space?.configured
       const drawer = showPanel === '自定义' && page && space?.configured ? page.kind : undefined
       const activityList = () => h(React.Fragment, null,
         !activities.length ? h('p', { className: 'dcnb-muted' }, '暂无活动，发送一条消息即可开始。') : null,
@@ -7970,12 +8036,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         dotLine('run', '返回对话', '', () => open(null)),
         dotSection('云环境'),
         h(WorkspaceStatus, { space, pollError }),
+        proxyButton(),
         dotLine('screen', data.org, '工作区设置', workspace),
-        dotLine('clock', space.cpus + ' 核 · ' + (space.cpus * 2) + ' GB', space.keepAlive ? '自动保活 ' + space.hours + ' 小时' : '未保活', workspace),
+        dotLine('clock', cpuValue(space.cpus) + ' 核 · ' + (cpuValue(space.cpus) * 2) + ' GB', space.keepAlive ? '自动保活 ' + space.hours + ' 小时' : '未保活', workspace),
         space.sn ? dotLine('file', '环境日志', '', () => navigate({ kind: 'logs', title: '环境日志' })) : null,
         active ? dotLine('clock', '正在运行', '查看进度', () => openActivity(active.turns.at(-1))) : null)
       const custom = () => h(React.Fragment, null,
         dotLine('settings', '工作区设置', state, workspace),
+        proxyButton(),
         online ? h(React.Fragment, null,
           dotLine('person', '个人资料', 'USER.md', () => navigate({ kind: 'guide', title: '个人资料', path: 'USER.md' })),
           dotLine('file', '助理说明', 'AGENTS.md', () => navigate({ kind: 'guide', title: '助理说明', path: 'AGENTS.md' })),
@@ -7991,11 +8059,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('p', { className: 'dcnb-muted' }, space.octopIssue || 'Octop 在线后可以管理技能、记忆和助理说明。'))
       const settingsView = () => h(React.Fragment, null,
         space?.operation ? h(WorkspaceStatus, { space, pollError }) : null,
-        h('select', { className: 'dcnb-select', 'aria-label': '工作区组织', value: data.org ?? '', disabled: busy,
+        vpnOnly ? null : h('select', { className: 'dcnb-select', 'aria-label': '工作区组织', value: data.org ?? '', disabled: busy,
           onChange: event => void action('state', { org: event.target.value }) },
           h('option', { value: '', disabled: true }, '请选择组织'),
           organizations.map(org => h('option', { key: org, value: org }, org))),
-        h(AssistantSettings, { key: data.org || '', data, busy: locked, submit: values => action('configure', values), close: () => open(null) }),
+        h(AssistantSettings, { key: data.org + '/' + page?.kind, vpnOnly, data, busy: locked, submit: values => action('configure', values), close: () => open(null) }),
         space?.created ? h('p', { className: 'dcnb-muted' }, syncLabel[space.sync] || '') : null,
         space?.enabled || live ? dotLine('close', '停止工作区', '', () => void action('stop'), locked) : null)
       const panelContents = () => {
@@ -8106,6 +8174,182 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('div', { className: 'dcnb-dot-content', ref: panelBody }, notice, panelContents())) : null)
     }
 
+    function VpnTab() {
+      const host = useApiState(() => callApi('vpn.status', {}), [])
+      const repos = useApiState(() => callApi('vpn.repos', {}), [])
+      const [country, setCountry] = useState('')
+      const [device, setDevice] = useState('windows')
+      const [query, setQuery] = useState('')
+      const [selected, setSelected] = useState([])
+      const [branches, setBranches] = useState({})
+      const [results, setResults] = useState({})
+      const [busy, setBusy] = useState(false)
+      const [acting, setActing] = useState(false)
+      const [error, setError] = useState('')
+      const [confirm, setConfirm] = useState('')
+      const commands = useApiState(() => callApi('vpn.commands', { country }), [country])
+      const state = host.data?.state
+      const labels = { verifying: '验证 HTTPS 出网', unverified: '出网未通过', installing: '正在校验并安装', connecting: '正在连接', connected: '已连接',
+        disconnecting: '正在断开', disconnected: '未连接', failed: '连接失败' }
+      const active = ['installing', 'connecting', 'connected', 'disconnecting', 'verifying', 'unverified'].includes(state)
+      const rows = repos.data?.rows ?? []
+      const filtered = rows.filter(row => row.slug.toLowerCase().includes(query.trim().toLowerCase()))
+      const all = filtered.length > 0 && filtered.every(row => selected.includes(row.slug))
+      const chosen = rows.filter(row => selected.includes(row.slug))
+      const eligible = chosen.filter(row => results[row.slug]?.revision && (confirm === 'test' || results[row.slug].enabled === (confirm === 'remove')))
+      const update = (slug, value) => setResults(prev => ({ ...prev, [slug]: value }))
+      useEffect(() => {
+        if (!active) return
+        const timer = setInterval(host.reload, state === 'connected' ? 5000 : 1600)
+        return () => clearInterval(timer)
+      }, [active, state, host.reload])
+
+      function downloadCommand(text) {
+        const shell = device !== 'windows'
+        const url = URL.createObjectURL(new Blob([shell ? '#!/bin/bash\n' + text : '\ufeff' + text.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' }))
+        const link = document.createElement('a')
+        link.href = url
+        link.download = 'OpenRung-' + device + (shell ? '.sh' : '.ps1')
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+      async function toggleHost(verifyOnly = false) {
+        setActing(true)
+        setError('')
+        try {
+          await callApi(verifyOnly ? 'vpn.verify' : active ? 'vpn.disconnect' : 'vpn.connect', { country })
+        } catch (err) { setError(err.message) }
+        finally { host.reload(); setActing(false) }
+      }
+
+      async function batch(mode, items) {
+        setBusy(true)
+        setConfirm('')
+        const queue = [...items]
+        async function worker() {
+          while (queue.length) {
+            const row = queue.shift()
+            const slug = row.slug
+            const prev = results[slug]
+            const target = { repo: slug, owner: repos.data.owner, branch: branches[slug]?.trim() || row.defaultBranch || undefined }
+            update(slug, { pending: mode === 'check' ? '读取配置中…' : mode === 'test' ? '正在测试出网…' : '正在提交并核对…' })
+            try {
+              if (mode === 'test') {
+                const test = await callApiJob('vpn.trial', { ...target, branch: prev.branch, country, confirm: true })
+                update(slug, { ...prev, test: { ...test, region: country || '自动' } })
+                continue
+              }
+              const data = mode === 'check' ? await callApi('vpn.inspect', target)
+                : await callApiJob('vpn.apply', { ...target, branch: prev.branch, revision: prev.revision, repairLine: prev.repairLine,
+                  enabled: mode === 'add', country, confirm: true })
+              update(slug, data)
+            } catch (err) { update(slug, { error: err.message }) }
+          }
+        }
+        try { await Promise.all([worker(), worker(), worker()]) }
+        finally { setBusy(false) }
+      }
+
+      const action = (text, fn, disabled = false, primary = false) => h('button', {
+        className: primary ? 'dcnb-vpn-action' : 'dcnb-btn', type: 'button', disabled, onClick: fn,
+      }, text)
+      const tip = text => h('div', { className: 'dcnb-muted dcnb-vpn-tip' }, text)
+      const choose = next => { setSelected(next); setConfirm('') }
+      const region = country || '自动选择'
+      const snippet = commands.data?.[device]
+      const connected = state === 'connected'
+      const hostLabel = active ? '断开' : '连接'
+      const statusLabel = data => data?.pending || data?.error || (data?.enabled
+        ? '已配置 · ' + (data.country === 'AUTO' ? '自动' : data.country) : data?.createFile ? '需新建 .cnb.yml' : data?.revision ? '未配置' : '待检查')
+      return h('div', { className: 'dcnb-vpn' },
+        h('section', { className: 'dcnb-vpn-top', 'data-on': connected },
+          h('div', { className: 'dcnb-row' },
+            h('svg', { width: 22, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, 'aria-hidden': true },
+              h('path', { d: 'M12 2 3.5 5.5V11c0 5.5 4 9 8.5 11 4.5-2 8.5-5.5 8.5-11V5.5Z M8 12l2.5 2.5L16 9' })),
+            h('strong', null, 'OpenRung'), h('span', { className: 'dcnb-muted' }, host.data ? 'v' + host.data.version : ''),
+            h('span', { className: 'dcnb-spacer' }),
+            h('label', { className: 'dcnb-row' }, '出口地区',
+              h('input', { className: 'dcnb-input', style: { width: 110 }, value: country, maxLength: 2, list: 'dcnb-vpn-regions',
+                onChange: e => { setCountry(e.target.value.replace(/[^a-z]/gi, '').toUpperCase()); setConfirm('') }, disabled: busy, placeholder: '自动选择' })),
+            h('datalist', { id: 'dcnb-vpn-regions' }, ['US','JP','SG','KR','DE','GB','CA','FR','NL'].map(code => h('option', { key: code, value: code })))),
+          h('div', { className: 'dcnb-vpn-main' },
+            h('button', { type: 'button', className: 'dcnb-vpn-power', onClick: () => toggleHost(), 'aria-label': hostLabel + ' DSH 主机',
+              disabled: acting || !host.data?.supported || state === 'disconnecting' || (!active && country.length === 1) },
+              h('svg', { width: 30, height: 30, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeWidth: 1.8 },
+                h('path', { d: 'M12 2v9M6 5.8a9 9 0 1 0 12 0' }))),
+            h('div', null, tip('DSH 主机 · ' + (host.data?.target ?? '检测中') + (host.data?.upstream ? ' · 已启用上游代理' : '')),
+              h('div', { className: 'dcnb-vpn-state', role: 'status' }, labels[state] ?? (host.error ? '状态未知' : '读取中')),
+              tip(connected ? (host.data.relay || host.data.country || '自动') + ' · HTTPS 已验证' : '点击电源' + hostLabel + '主机代理')),
+            h('span', { className: 'dcnb-spacer' }),
+            h('div', null, tip('仅本机可访问'), h('div', { className: 'dcnb-row' },
+              h('code', null, '127.0.0.1:17890'), h(CopyButton, { text: 'http://127.0.0.1:17890' })))),
+          host.data?.target === 'windows-amd64' ? tip('Windows 桌面端使用本机 DSH 时，直接点击电源即可，无需另跑脚本。') : null,
+          tip((host.data?.target?.startsWith('linux') ? 'Linux 应用需手动指定上方代理地址。' : '连接时会接管系统代理，断开时恢复。') + '地区留空自动选线，也可填两位国家代码，下次连接生效。'),
+          (connected || state === 'unverified') ? h('div', { className: 'dcnb-row' },
+            tip('上次检测 · ' + new Date(host.data.checkedAt).toLocaleTimeString()),
+            action('重新检测', () => toggleHost(true), acting)) : null,
+          country.length === 1 ? h(Banner, null, '请输入两位国家代码，或清空使用自动选择') : null,
+          host.data && !host.data.supported ? h(Banner, null, '此平台没有官方客户端') : null,
+          error || host.data?.error || host.error ? h(Banner, null, error || host.data?.error || host.error) : null),
+        h('section', { className: 'dcnb-card dcnb-vpn-device' },
+          h('strong', null, '我的电脑与临时连接'),
+          tip('上方电源控制运行 DSH 的设备。只有从另一台电脑访问时，才需要在那台电脑上运行脚本。'),
+          h('div', { className: 'dcnb-row' },
+            h('select', { className: 'dcnb-select', value: device, 'aria-label': '目标设备', onChange: e => setDevice(e.target.value) },
+              Object.entries({ windows: 'Windows · PowerShell', mac: 'macOS · 终端', linux: 'Linux · 终端',
+                start: '云环境 · 临时连接', stop: '云环境 · 断开临时连接' }).map(([id, label]) => h('option', { key: id, value: id }, label))),
+            snippet && commands.status === 'ready' ? h(CopyButton, { key: device + country, text: snippet }) : null,
+            snippet && commands.status === 'ready' && ['windows','mac','linux'].includes(device)
+              ? action('下载启动脚本', () => downloadCommand(snippet), false, true) : null),
+          device === 'start' || device === 'stop' ? tip('在云环境的独立 Bash 终端执行，仅当前终端及其子进程使用。断开后关闭该终端。')
+            : tip((device === 'linux' ? 'Linux 应用需指定代理 127.0.0.1:17890。' : '连接时会切换系统代理。') + '看到 HTTPS verified 表示出网成功，按 Ctrl+C 断开。'),
+          commands.error ? h(Banner, null, commands.error) : h('details', null, h('summary', null, '查看命令'),
+            h('pre', { className: 'dcnb-mono' }, commands.status === 'ready' ? snippet : '准备中…'))),
+        h('section', { className: 'dcnb-card' },
+          h('div', { className: 'dcnb-row' }, h('strong', null, '仓库云环境'), tip('已选 ' + chosen.length + ' / ' + rows.length),
+            h('span', { className: 'dcnb-spacer' }),
+            action('刷新', () => { choose([]); setResults({}); repos.reload() }, busy)),
+          tip('先检查配置，可运行临时联网测试，再确认写入。选中分支的开发环境下次启动时自动连接，现有环境不会被重启。'),
+          h('div', { className: 'dcnb-row dcnb-vpn-tools' },
+            h('input', { className: 'dcnb-input', placeholder: '搜索组织或仓库', value: query, onChange: e => setQuery(e.target.value) }),
+            action(all ? '取消筛选项' : '全选筛选项', () => choose(all ? selected.filter(s => !filtered.some(row => row.slug === s)) :
+              [...new Set([...selected, ...filtered.map(row => row.slug)])]), busy || !filtered.length),
+            action('清空', () => choose([]), busy || !chosen.length)),
+          repos.error ? h(Banner, null, repos.error) : null,
+          h('div', { className: 'dcnb-vpn-list' },
+            !filtered.length && !repos.error ? tip(repos.status === 'loading' ? '正在读取仓库…' : '没有匹配的仓库') : null,
+            filtered.map(row => {
+              const slug = row.slug
+              const data = results[slug]
+              const running = row.environments.filter(item => String(item.status).startsWith('running'))
+              return h('div', { key: slug, className: 'dcnb-vpn-repo', 'data-selected': selected.includes(slug) },
+                h('label', null, h('input', { type: 'checkbox', checked: selected.includes(slug), disabled: busy, onChange: e =>
+                  choose(e.target.checked ? [...selected, slug] : selected.filter(s => s !== slug)) }),
+                  h('span', null, slug, running.length ? tip('运行中 · ' + running.map(item => item.branch).join('、')) : null)),
+                h('input', { className: 'dcnb-input', 'aria-label': slug + ' 分支', value: branches[slug] ?? '',
+                  placeholder: data?.branch || row.defaultBranch || '默认分支', disabled: busy,
+                  onChange: e => { setBranches({ ...branches, [slug]: e.target.value }); update(slug, null); setConfirm('') } }),
+                h('span', { className: 'dcnb-vpn-result', 'data-error': !!data?.error, 'data-ready': !!data?.enabled }, statusLabel(data),
+                  data?.repairLine ? tip('需调整 YAML 第 ' + data.repairLine + ' 行') : null,
+                  data?.test ? h('div', { className: 'dcnb-vpn-result', 'data-error': !data.test.ok, 'data-ready': data.test.ok },
+                    data.test.region + ' · ' + data.test.reason, tip(data.test.sn)) : null))
+            })),
+          h('div', { className: 'dcnb-row dcnb-vpn-tools' },
+            action(busy ? '处理中…' : '检查配置', () => batch('check', chosen), busy || !chosen.length, true),
+            action('云端联网测试', () => setConfirm('test'), busy || country.length === 1 || !chosen.some(r => results[r.slug]?.revision)),
+            action('启用代理', () => setConfirm('add'), busy || country.length === 1 || !chosen.some(r => results[r.slug]?.enabled === false)),
+            action('移除配置', () => setConfirm('remove'), busy || !chosen.some(r => results[r.slug]?.enabled))),
+          confirm ? h('div', { className: 'dcnb-vpn-confirm' },
+            h('strong', null, confirm === 'test' ? '云端联网测试 · ' + region : confirm === 'add' ? '启用 OpenRung · ' + region : '移除 OpenRung'),
+            tip(confirm === 'test' ? '每个仓库将消耗一次临时构建的额度，分别验证 HTTP 和 SOCKS5 出网。不提交文件，不重启现有环境。' : '仅处理下列已检查且适用的分支。每个仓库将运行一次 CNB 构建并提交 .cnb.yml，消耗所属组织额度。'),
+            h('p', null, eligible.map(r => r.slug + ' @ ' + results[r.slug].branch + (confirm === 'test' ? '' : results[r.slug].createFile ? '（新建文件）' : results[r.slug].repairLine ? '（第 ' + results[r.slug].repairLine + ' 行改为 YAML 块格式，保留 echo 命令）' : '')).join('、')),
+            confirm === 'add' ? tip('代理将用于开发环境中读取代理变量的程序。连接失败可能中断后续启动步骤。') : null,
+            h('div', { className: 'dcnb-row' },
+              action((confirm === 'test' ? '确认测试 ' : '确认提交 ') + eligible.length + ' 个仓库', () => batch(confirm, eligible), !eligible.length, true),
+              action('取消', () => setConfirm('')))) : null,
+          tip('“已配置”表示仓库内容已核对。临时构建只验证当次出网，实际环境以启动日志为准。代理使用社区中继，请优先使用 HTTPS。')))
+    }
+
     const TABS = [
       ['account', '账号'],
       ['repos', '仓库'],
@@ -8116,6 +8360,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       ['assistant', '助理'],
       ['cloud', '模型接入'],
       ['keepalive', '保活'],
+      ['vpn', 'VPN'],
     ]
 
     function Panel() {
@@ -8210,6 +8455,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             tab === 'cloud' ? h(CloudGatewayTab, { status: status.data }) : null,
             tab === 'npc' ? h(NpcTab, { status: status.data, ui, updateUi }) : null,
             tab === 'assistant' ? h(AssistantTab, { key: status.data?.account?.accountId ?? status.data?.user?.username, status: status.data }) : null,
+            tab === 'vpn' ? h(VpnTab) : null,
             tab === 'keepalive' ? h(KeepaliveTab, { status: status.data }) : null,
           ),
         ),
