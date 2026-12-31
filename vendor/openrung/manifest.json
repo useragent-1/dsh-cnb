@@ -1,0 +1,10 @@
+{
+  "version": "0.5.6",
+  "sha256": {
+    "linux-amd64": "87b7b32a810e66af86bb1fcf661d1ead8c75f551e87bda7a5b75f15ddf8ddd8e",
+    "linux-arm64": "f0f24e0afbab029f15242ff286a4759ee301b42481809b20defeaff6a1e7dc71",
+    "darwin-amd64": "f2cad66c40043b8cb6a3be2004a9490cbb4ee320a3073b10d069bfe1561feecb",
+    "darwin-arm64": "4bbb07143c364e0878af5df341908e60ef3f2d58843f030da6467315d99dabf3",
+    "windows-amd64": "bb1ff9f2e2129b78e56bb909e02686e38895ef7cb601b2be0664884ca4386aad"
+  }
+}

@@ -161,14 +161,36 @@ setInterval(()=>{},500)
 `, { mode: 0o700 })
   let ready = false
   let verified = true
-  const client = createOpenRung({ install: async () => bin, probe: async () => ready, verify: async () => verified })
+  const checks = []
+  let winRoute = 'inactive'
+  const client = createOpenRung({
+    install: async () => bin, probe: async () => ready, verify: async () => verified,
+    route: () => ({ observe() {}, async check(repair) { checks.push(repair); return winRoute } }),
+    queryIp: async () => '192.0.2.1',
+  })
   try {
     await client.connect({ country: 'sg' })
     assert.throws(() => client.connect({}))
     await wait(20)
     assert.equal((await client.status()).state, 'connecting')
     ready = true
-    for (let i = 0; i < 120 && (await client.status()).state !== 'connected'; i++) await wait(25)
+    for (let i = 0; i < 120 && (await client.status()).state !== 'unverified'; i++) await wait(25)
+    // A successful HTTPS request through an explicitly specified port cannot
+    // stand in for the Windows application proxy.
+    const localOnly = await client.status()
+    assert.equal(localOnly.httpsVerified, true)
+    assert.equal(localOnly.systemProxy, 'inactive')
+    assert.equal(localOnly.state, 'unverified')
+    await assert.rejects(client.exitIp())
+    await client.retry()
+    await wait(10)
+    assert.equal((await client.status()).state, 'unverified')
+    winRoute = 'active'
+    await client.retry(true)
+    await wait(10)
+    assert.deepEqual(checks, [true, false, true])
+    assert.equal((await client.status()).state, 'connected')
+    assert.deepEqual(await client.exitIp(), { ip: '192.0.2.1' })
     assert.equal((await client.status()).relay, 'Test')
     verified = false
     await client.retry()

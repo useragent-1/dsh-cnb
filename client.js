@@ -8188,8 +8188,12 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [error, setError] = useState('')
       const [confirm, setConfirm] = useState('')
       const commands = useApiState(() => callApi('vpn.commands', { country }), [country])
+      const [exit, setExit] = useState(null)
       const state = host.data?.state
-      const labels = { verifying: '验证 HTTPS 出网', unverified: '出网未通过', installing: '正在校验并安装', connecting: '正在连接', connected: '已连接',
+      const isWindows = host.data?.target === 'windows-amd64'
+      const systemPending = isWindows && host.data?.httpsVerified && host.data?.systemProxy !== 'active'
+      const labels = { verifying: isWindows ? '正在检查系统代理与 HTTPS' : '正在验证 HTTPS', unverified: systemPending ? '系统代理未生效' : '出网未通过',
+        installing: '正在校验内置客户端', connecting: '正在连接', connected: isWindows ? '系统代理已启用' : '已连接',
         disconnecting: '正在断开', disconnected: '未连接', failed: '连接失败' }
       const active = ['installing', 'connecting', 'connected', 'disconnecting', 'verifying', 'unverified'].includes(state)
       const rows = repos.data?.rows ?? []
@@ -8213,11 +8217,25 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         link.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
       }
-      async function toggleHost(verifyOnly = false) {
+      async function checkExit() {
+        setActing(true)
+        setError('')
+        setExit(null)
+        try {
+          const result = await callApi('vpn.exitIp', {})
+          setExit({ ip: result.ip, relay: host.data.relay, at: new Date().toLocaleTimeString() })
+        } catch (err) { setError(err.message) }
+        finally { setActing(false) }
+      }
+      useEffect(() => {
+        if (!['connected', 'verifying'].includes(state)) setExit(null)
+      }, [state])
+      async function toggleHost(verifyOnly = false, repair = false) {
+        setExit(null)
         setActing(true)
         setError('')
         try {
-          await callApi(verifyOnly ? 'vpn.verify' : active ? 'vpn.disconnect' : 'vpn.connect', { country })
+          await callApi(verifyOnly ? 'vpn.verify' : active ? 'vpn.disconnect' : 'vpn.connect', { country, repair })
         } catch (err) { setError(err.message) }
         finally { host.reload(); setActing(false) }
       }
@@ -8266,7 +8284,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('div', { className: 'dcnb-row' },
             h('svg', { width: 22, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, 'aria-hidden': true },
               h('path', { d: 'M12 2 3.5 5.5V11c0 5.5 4 9 8.5 11 4.5-2 8.5-5.5 8.5-11V5.5Z M8 12l2.5 2.5L16 9' })),
-            h('strong', null, 'OpenRung'), h('span', { className: 'dcnb-muted' }, host.data ? 'v' + host.data.version : ''),
+            h('strong', null, 'OpenRung'), h('span', { className: 'dcnb-muted' }, host.data ? '内置 v' + host.data.version : ''),
             h('span', { className: 'dcnb-spacer' }),
             h('label', { className: 'dcnb-row' }, '出口地区',
               h('input', { className: 'dcnb-input', style: { width: 110 }, value: country, maxLength: 2, list: 'dcnb-vpn-regions',
@@ -8279,21 +8297,27 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                 h('path', { d: 'M12 2v9M6 5.8a9 9 0 1 0 12 0' }))),
             h('div', null, tip('DSH 主机 · ' + (host.data?.target ?? '检测中') + (host.data?.upstream ? ' · 已启用上游代理' : '')),
               h('div', { className: 'dcnb-vpn-state', role: 'status' }, labels[state] ?? (host.error ? '状态未知' : '读取中')),
-              tip(connected ? (host.data.relay || host.data.country || '自动') + ' · HTTPS 已验证' : '点击电源' + hostLabel + '主机代理')),
+              tip(connected ? (host.data.relay || host.data.country || '自动') + ' · HTTPS 已验证'
+                : systemPending ? '仅本地代理可用' : '点击电源' + hostLabel + '主机代理')),
             h('span', { className: 'dcnb-spacer' }),
             h('div', null, tip('仅本机可访问'), h('div', { className: 'dcnb-row' },
               h('code', null, '127.0.0.1:17890'), h(CopyButton, { text: 'http://127.0.0.1:17890' })))),
-          host.data?.target === 'windows-amd64' ? tip('Windows 桌面端使用本机 DSH 时，直接点击电源即可，无需另跑脚本。') : null,
-          tip((host.data?.target?.startsWith('linux') ? 'Linux 应用需手动指定上方代理地址。' : '连接时会接管系统代理，断开时恢复。') + '地区留空自动选线，也可填两位国家代码，下次连接生效。'),
-          (connected || state === 'unverified') ? h('div', { className: 'dcnb-row' },
+          isWindows ? tip('电源键控制这台 Windows 主机的系统代理。断开时恢复原设置，只有遵循系统代理的应用会使用中继。')
+            : tip(host.data?.target?.startsWith('linux') ? 'Linux 应用需指定上方代理地址。' : '连接时切换系统代理，断开时恢复。'),
+          (connected || state === 'unverified') ? h('div', { className: 'dcnb-row dcnb-vpn-tools' },
             tip('上次检测 · ' + new Date(host.data.checkedAt).toLocaleTimeString()),
-            action('重新检测', () => toggleHost(true), acting)) : null,
+            action('重新检测', () => toggleHost(true), acting),
+            systemPending ? action('修复系统代理', () => toggleHost(true, true), acting, true) : null,
+            connected ? action('查询出口 IP', checkExit, acting) : null) : null,
+          connected ? tip(exit && exit.relay === host.data.relay
+            ? '代理出口 IP · ' + exit.ip + ' · ' + exit.at
+            : '点击查询时才通过代理访问 api.ipify.org。') : null,
           country.length === 1 ? h(Banner, null, '请输入两位国家代码，或清空使用自动选择') : null,
           host.data && !host.data.supported ? h(Banner, null, '此平台没有官方客户端') : null,
           error || host.data?.error || host.error ? h(Banner, null, error || host.data?.error || host.error) : null),
-        h('section', { className: 'dcnb-card dcnb-vpn-device' },
-          h('strong', null, '我的电脑与临时连接'),
-          tip('上方电源控制运行 DSH 的设备。只有从另一台电脑访问时，才需要在那台电脑上运行脚本。'),
+        h('details', { className: 'dcnb-card dcnb-vpn-device' },
+          h('summary', null, '其他电脑与临时连接'),
+          tip('本机运行 DSH 时，直接使用上方电源键即可。其他设备上的独立脚本会单独下载客户端。'),
           h('div', { className: 'dcnb-row' },
             h('select', { className: 'dcnb-select', value: device, 'aria-label': '目标设备', onChange: e => setDevice(e.target.value) },
               Object.entries({ windows: 'Windows · PowerShell', mac: 'macOS · 终端', linux: 'Linux · 终端',
