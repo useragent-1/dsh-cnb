@@ -1,6 +1,11 @@
 name: Windows proxy smoke test
 on:
   workflow_dispatch:
+    inputs:
+      live:
+        description: Verify a real OpenRung connection in the disposable Windows runner
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -22,3 +27,5 @@ jobs:
         with:
           node-version: 22
       - run: node test/openrung-windows-smoke.mjs
+      - if: github.event_name == 'workflow_dispatch' && inputs.live
+        run: node test/openrung-windows-smoke.mjs --live

@@ -45,7 +45,8 @@ const snapshot = () => execFileSync('powershell.exe', ['-NoProfile','-NonInterac
   "$key=Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'; [int]$key.ProxyEnable; [string]$key.ProxyServer; [string]$key.AutoConfigURL; [string]$key.ProxyOverride"],
 { encoding: 'utf8' })
 const before = snapshot()
-const client = createOpenRung({ install: async () => process.execPath })
+const live = process.argv.includes('--live')
+const client = live ? createOpenRung({ install: async () => cli }) : createOpenRung({ install: async () => process.execPath })
 async function until(end, seconds) {
   let last
   for (let i=0; i<seconds*4; i++) {
@@ -59,12 +60,17 @@ async function until(end, seconds) {
 }
 try {
   await client.connect()
-  const status = await until(['connected','unverified'], 70)
+  const status = await until(['connected','unverified'], live ? 140 : 70)
   assert.equal(status.state, 'connected')
   assert.equal(status.systemProxy, 'active')
   assert.ok(snapshot().includes('127.0.0.1:17890'))
-  const { readFileSync } = await import('node:fs')
-  assert.ok(readFileSync('hits').length >= 2, 'Explicit and system-selected HTTPS requests must reach the fixture')
+  if (live) {
+    assert.equal(status.httpsVerified, true)
+    console.log('Official OpenRung client, WinINet and HTTPS verified')
+  } else {
+    const { readFileSync } = await import('node:fs')
+    assert.ok(readFileSync('hits').length >= 2, 'Explicit and system-selected HTTPS requests must reach the fixture')
+  }
 } finally {
   await client.stop()
   const result = await until(['disconnected'], 20)
