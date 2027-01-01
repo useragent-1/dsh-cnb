@@ -303,6 +303,20 @@ img.dcnb-ot-logo{background:transparent;object-fit:contain}
 .dcnb-vpn strong{font-size:15px;font-weight:600}
 .dcnb-vpn-top{border-radius:16px;border:1px solid var(--dsw-alias-border-l1);background:radial-gradient(ellipse at 8% 70%,color-mix(in srgb,var(--vpn-accent) 10%,transparent),transparent 65%),var(--dsw-alias-bg-layer-1)}
 .dcnb-vpn-top[data-on=true]{--vpn-accent:#098965}
+.dcnb-flag{flex:none;border-radius:3px;box-shadow:0 0 0 1px #8883;object-fit:cover}
+.dcnb-country-trigger,.dcnb-country-option{display:flex;align-items:center;justify-content:flex-start;gap:10px;font:inherit;color:inherit;background:transparent;border:0;border-radius:10px;cursor:pointer;text-align:left;line-height:1.4;padding:10px 12px}
+.dcnb-country-trigger{padding:8px 12px;max-width:100%;border:1px solid var(--dsw-alias-border-l1)}
+.dcnb-country-trigger:hover,.dcnb-country-option:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dcnb-country-option{width:100%;min-height:42px}
+.dcnb-country-option[aria-pressed=true]{background:color-mix(in srgb,#3981ff 13%,transparent);font-weight:600}
+.dcnb-country-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(410px,94vw);max-height:88dvh;border-radius:20px;border:1px solid var(--dsw-alias-border-l1);padding:18px;background:var(--dsw-alias-bg-layer-1,Canvas);color:var(--dsw-alias-label-primary,CanvasText);box-shadow:0 18px 64px #0003}
+.dcnb-country-dialog[open]{display:flex;flex-direction:column;gap:10px}
+.dcnb-country-dialog::backdrop{background:#10192850;backdrop-filter:blur(3px)}
+.dcnb-country-dialog .dcnb-input{width:100%;box-sizing:border-box;flex:none}
+.dcnb-country-list{height:min(46dvh,410px);overflow:auto;overscroll-behavior:contain;min-height:64px}
+.dcnb-country-caption{padding:10px 12px;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dcnb-vpn-exit{padding-top:12px;margin-top:12px;border-top:1px solid var(--dsw-alias-border-l1)}
+.dcnb-vpn-exit code{overflow-wrap:anywhere;user-select:text}
 .dcnb-vpn-main{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:22px 10px}
 .dcnb-vpn-tip,.dcnb-vpn-result{font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dcnb-vpn-state{font-size:23px;font-weight:600;margin:2px 0}
@@ -324,6 +338,7 @@ img.dcnb-ot-logo{background:transparent;object-fit:contain}
 .dcnb-vpn-repo input[type=checkbox]{accent-color:var(--vpn-accent);flex:none;width:15px;height:15px}
 .dcnb-vpn-repo[data-selected=true],.dcnb-vpn-confirm{background:color-mix(in srgb,var(--vpn-accent) 6%,transparent)}
 .dcnb-vpn-result{text-align:right}
+.dcnb-vpn-saved{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dcnb-vpn-result[data-ready=true]{color:var(--dsw-alias-state-success-primary)}
 .dcnb-vpn-result[data-error=true]{color:var(--dsw-alias-state-error-primary)}
 .dcnb-vpn-confirm{padding:16px;border-radius:10px;margin:12px 0}
@@ -7009,7 +7024,6 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         return { cpus: cpuValue(cpus) ?? defaults.cpus, hours, keepAlive, model, octop, vpn, vpnCountry }
       })
       const update = (key, value) => setSettings(current => ({ ...current, [key]: value }))
-      const invalidRegion = settings.vpn && settings.vpnCountry.length === 1
       const proxyChanged = settings.vpn !== !!space?.vpn || (settings.vpn && settings.vpnCountry !== (space?.vpnCountry || ''))
       const changed = space?.configured && (proxyChanged || Number(settings.cpus) !== cpuValue(space.cpus) || Number(settings.hours) !== space.hours || settings.octop !== Boolean(space.octop))
       return h('form', {
@@ -7026,10 +7040,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('input', { type: 'checkbox', role: 'switch', checked: settings.vpn, disabled: busy, onChange: e => update('vpn', e.target.checked) }),
           '启用 OpenRung 代理'),
         settings.vpn ? h(React.Fragment, null,
-          h('label', null, '出口地区',
-            h('input', { className: 'dcnb-input', maxLength: 2, disabled: busy, value: settings.vpnCountry, placeholder: '自动选线，可填 SG、JP 等两位代码',
-              onChange: e => update('vpnCountry', e.target.value.replace(/[^a-z]/gi, '').toUpperCase()) })),
-          invalidRegion ? h(Banner, { tone: 'warn' }, '请填写两位国家代码，或留空自动选线。') : null,
+          h('div', { className: 'dcnb-row' }, '中继地区', h(VpnCountryPicker, { disabled: busy,
+            value: settings.vpnCountry, onChange: code => update('vpnCountry', code) })),
           h('div', { className: 'dcnb-muted' }, '工作区和 Octop 分别通过社区中继联网。请优先使用 HTTPS。中继不可用时，工作区可能无法完成启动。')) : null,
         vpnOnly ? h('div', { className: 'dcnb-muted' }, '仅修改当前助理仓库的 .cnb.yml。本机、独立 NPC 构建和本地模型网关连接不受影响。')
           : h(React.Fragment, null,
@@ -7059,7 +7071,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           'DSH 在线且当前账号已登录时，每 5 分钟巡检一次。运行环境、构建和调用模型会消耗所选组织的额度。切换组织后，已启动的工作区会继续运行。'),
         changed ? h(Banner, { tone: 'warn' }, '云环境配置在下一次启动时生效。需要立即生效时，请先保存、停止工作区，再启动。') : null,
         h('div', { className: 'dcnb-row' },
-          h('button', { className: 'dcnb-assist-start', type: 'submit', disabled: busy || !org || invalidRegion || (vpnOnly && !proxyChanged) },
+          h('button', { className: 'dcnb-assist-start', type: 'submit', disabled: busy || !org || (vpnOnly && !proxyChanged) },
             busy ? '处理中…' : !org ? '请先选择组织' : !space?.created ? '创建并启动' : space.status === 'running' ? '保存设置' : '保存并启动'),
           space?.configured ? h('button', { type: 'button', className: 'dcnb-btn', onClick: close }, '返回对话') : null),
       )
@@ -8008,7 +8020,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const showPanel = panel || (!space?.configured ? '自定义' : null)
       const vpnOnly = page?.kind === 'vpn' && !!space?.configured
       const proxyButton = () => dotLine('link', 'OpenRung 代理',
-        (space.vpn ? '已配置 · ' + (space.vpnCountry || '自动') : '未启用') + (space.sn && space.pendingSn === space.sn ? ' · 待重启' : ''),
+        (space.vpn ? '已配置 · ' + vpnName(space.vpnCountry) : '未启用') + (space.sn && space.pendingSn === space.sn ? ' · 待重启' : ''),
         () => open('自定义', { kind: 'vpn', title: 'OpenRung 代理' }))
       const showSettings = vpnOnly || page?.kind === 'settings' || !space?.configured
       const drawer = showPanel === '自定义' && page && space?.configured ? page.kind : undefined
@@ -8174,10 +8186,120 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('div', { className: 'dcnb-dot-content', ref: panelBody }, notice, panelContents())) : null)
     }
 
+    const vpnNames = new Intl.DisplayNames(['zh-CN'], { type: 'region', fallback: 'none' })
+    const vpnEnglish = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
+    const vpnName = code => !code || code === 'AUTO' ? '自动选择'
+      : /^[A-Z]{2}$/.test(code) ? vpnNames.of(code) || code : code
+
+    let vpnIcons
+    function useVpnFlags() {
+      return useApiState(() => vpnIcons ??= callApi('vpn.flags', {}).catch(error => {
+        vpnIcons = null
+        throw error
+      }), []).data
+    }
+
+    function VpnFlag({ code, flags }) {
+      if (code && flags?.[code]) return h('img', { alt: '', className: 'dcnb-flag', width: 24, height: 16,
+        src: 'data:image/webp;base64,' + flags[code] })
+      return h('svg', { width: 24, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, 'aria-hidden': true },
+        h('circle', { cx: 12, cy: 12, r: 10 }), h('ellipse', { cx: 12, cy: 12, rx: 4, ry: 10 }), h('path', { d: 'M2 12h20' }))
+    }
+
+    function VpnCountries({ flags, value, choose, close }) {
+      const [search, setSearch] = useState('')
+      const sample = useApiState(() => callApi('vpn.countries', {}), [])
+      const counts = sample.data ?? {}
+      const term = search.trim().toLowerCase()
+      const codes = useMemo(() => {
+        const list = flags ? Object.keys(flags) : Array.from({ length: 676 }, (_, i) =>
+          String.fromCharCode(65 + Math.floor(i / 26), 65 + i % 26)).filter(code => vpnNames.of(code))
+        return list.filter(code => !['EU', 'UN', 'ZZ', 'XX'].includes(code))
+          .sort((a, b) => vpnName(a).localeCompare(vpnName(b), 'zh-CN'))
+      }, [flags])
+      const matches = codes.filter(code => !term || [code, vpnName(code), vpnEnglish.of(code)].some(s => s?.toLowerCase().includes(term)))
+      const found = matches.filter(code => counts[code]).sort((a, b) => counts[b] - counts[a])
+      const others = matches.filter(code => !counts[code])
+      const option = code => h('button', { key: code, type: 'button', className: 'dcnb-country-option',
+        'aria-pressed': value === code, onClick: () => choose(code) },
+        h(VpnFlag, { code, flags }), h('span', null, vpnName(code)),
+        h('small', { className: 'dcnb-muted' }, code || '由 OpenRung 选线'),
+        h('span', { className: 'dcnb-spacer' }),
+        counts[code] ? h('small', { className: 'dcnb-muted' }, counts[code] + ' 个中继') : null,
+        value === code ? h('span', { 'aria-hidden': true }, '✓') : null)
+      return h(React.Fragment, null,
+        h('div', { className: 'dcnb-row' }, h('strong', null, '选择中继国家或地区'), h('span', { className: 'dcnb-spacer' }),
+          h('button', { type: 'button', className: 'dcnb-btn', onClick: close }, '关闭')),
+        h('input', { type: 'search', className: 'dcnb-input', autoFocus: true, value: search,
+          placeholder: '搜索国家、地区或代码', 'aria-label': '搜索国家、地区或代码',
+          onKeyDown: e => { if (e.key === 'Enter') e.preventDefault() }, onChange: e => setSearch(e.target.value) }),
+        option(''),
+        h('div', { className: 'dcnb-country-list', key: term },
+          found.length ? h('div', { className: 'dcnb-country-caption' }, '本次目录中的地区') : null,
+          found.map(option),
+          others.length ? h('div', { className: 'dcnb-country-caption' },
+            sample.error || (sample.status === 'loading' ? '正在读取中继目录…' : found.length ? '其他地区' : '全部地区'),
+            ' · 需有可用中继') : null,
+          others.map(option),
+          !matches.length ? h('div', { className: 'dcnb-country-caption' }, '未找到匹配的地区') : null),
+        h('small', { className: 'dcnb-muted' }, '目录只展示部分中继，具体可用性以连接结果为准。'))
+    }
+
+    function VpnCountryPicker({ value, onChange, disabled }) {
+      const flags = useVpnFlags()
+      const dialog = useRef(null)
+      const [open, setOpen] = useState(false)
+      const close = () => dialog.current.close()
+      return h(React.Fragment, null,
+        h('button', { className: 'dcnb-country-trigger', type: 'button', disabled, 'aria-haspopup': 'dialog',
+          'aria-label': '中继地区 · ' + vpnName(value), onClick: () => { dialog.current.showModal(); setOpen(true) } },
+          h(VpnFlag, { code: value, flags }), vpnName(value),
+          h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': true },
+            h('path', { d: 'm4 6 4 4 4-4', stroke: 'currentColor', strokeWidth: 1.5, fill: 'none' }))),
+        h('dialog', { className: 'dcnb-country-dialog', ref: dialog, 'aria-label': '选择中继国家或地区', onClose: () => setOpen(false) },
+          open ? h(VpnCountries, { flags, value, choose: code => { onChange(code); close() }, close }) : null))
+    }
+
+    function VpnExit({ connectionId, country, connected }) {
+      const flags = useVpnFlags()
+      const [exit, setExit] = useState(null)
+      const started = useRef(false)
+      const refresh = useCallback(async () => {
+        setExit(null)
+        try {
+          const result = await callApi('vpn.exitIp', {})
+          if (result.connectionId !== connectionId) throw new Error('中继已切换，正在等待最新连接状态。')
+          setExit({ ...result, at: new Date().toLocaleTimeString() })
+        } catch (err) { setExit({ error: err.message }) }
+      }, [connectionId])
+      useEffect(() => {
+        if (!connected || started.current) return
+        started.current = true
+        refresh()
+      }, [connected, refresh])
+      if (!started.current && !connected) return null
+      return h('div', { className: 'dcnb-vpn-exit' },
+        h('div', { className: 'dcnb-row', role: 'status' },
+          h('span', { className: 'dcnb-muted' }, '实际出口'),
+          exit?.ip ? h(React.Fragment, null,
+            h(VpnFlag, { code: exit.country, flags }), h('strong', null, exit.country ? vpnName(exit.country) : '地区未知'),
+            h('code', null, exit.ip), h(CopyButton, { text: exit.ip })) : exit?.error || '正在查询出口 IP 和地区…',
+          h('span', { className: 'dcnb-spacer' }),
+          exit?.at ? h('small', { className: 'dcnb-muted' }, exit.at) : null,
+          h('button', { className: 'dcnb-btn', type: 'button', onClick: refresh, disabled: !connected || !exit }, '刷新出口')),
+        h('div', { className: 'dcnb-vpn-tip' }, country && exit?.country && country !== exit.country
+          ? '所选中继位于' + vpnName(country) + '，出口 IP 定位与所选地区不同。'
+          : '经代理自动查询 Cloudflare，失败时由 ipify 仅查询 IP。'))
+    }
+
     function VpnTab() {
       const host = useApiState(() => callApi('vpn.status', {}), [])
       const repos = useApiState(() => callApi('vpn.repos', {}), [])
-      const [country, setCountry] = useState('')
+      const [selection, setCountry] = useState(null)
+      const country = selection ?? host.data?.country ?? ''
+      useEffect(() => {
+        if (host.data) setCountry(prev => prev ?? host.data.country ?? '')
+      }, [host.data])
       const [device, setDevice] = useState('windows')
       const [query, setQuery] = useState('')
       const [selected, setSelected] = useState([])
@@ -8188,7 +8310,6 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [error, setError] = useState('')
       const [confirm, setConfirm] = useState('')
       const commands = useApiState(() => callApi('vpn.commands', { country }), [country])
-      const [exit, setExit] = useState(null)
       const state = host.data?.state
       const isWindows = host.data?.target === 'windows-amd64'
       const systemPending = isWindows && host.data?.httpsVerified && host.data?.systemProxy !== 'active'
@@ -8217,21 +8338,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         link.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
       }
-      async function checkExit() {
-        setActing(true)
-        setError('')
-        setExit(null)
-        try {
-          const result = await callApi('vpn.exitIp', {})
-          setExit({ ip: result.ip, relay: host.data.relay, at: new Date().toLocaleTimeString() })
-        } catch (err) { setError(err.message) }
-        finally { setActing(false) }
-      }
-      useEffect(() => {
-        if (!['connected', 'verifying'].includes(state)) setExit(null)
-      }, [state])
       async function toggleHost(verifyOnly = false, repair = false) {
-        setExit(null)
         setActing(true)
         setError('')
         try {
@@ -8254,7 +8361,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             try {
               if (mode === 'test') {
                 const test = await callApiJob('vpn.trial', { ...target, branch: prev.branch, country, confirm: true })
-                update(slug, { ...prev, test: { ...test, region: country || '自动' } })
+                update(slug, { ...prev, test: { ...test, region: vpnName(country) } })
                 continue
               }
               const data = mode === 'check' ? await callApi('vpn.inspect', target)
@@ -8273,12 +8380,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       }, text)
       const tip = text => h('div', { className: 'dcnb-muted dcnb-vpn-tip' }, text)
       const choose = next => { setSelected(next); setConfirm('') }
-      const region = country || '自动选择'
+      const region = vpnName(country)
       const snippet = commands.data?.[device]
       const connected = state === 'connected'
       const hostLabel = active ? '断开' : '连接'
+      const flags = useVpnFlags()
       const statusLabel = data => data?.pending || data?.error || (data?.enabled
-        ? '已配置 · ' + (data.country === 'AUTO' ? '自动' : data.country) : data?.createFile ? '需新建 .cnb.yml' : data?.revision ? '未配置' : '待检查')
+        ? h('span', { className: 'dcnb-vpn-saved' }, '已配置', h(VpnFlag, { flags, code: data.country }), vpnName(data.country))
+        : data?.createFile ? '需新建 .cnb.yml' : data?.revision ? '未配置' : '待检查')
       return h('div', { className: 'dcnb-vpn' },
         h('section', { className: 'dcnb-vpn-top', 'data-on': connected },
           h('div', { className: 'dcnb-row' },
@@ -8286,18 +8395,17 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               h('path', { d: 'M12 2 3.5 5.5V11c0 5.5 4 9 8.5 11 4.5-2 8.5-5.5 8.5-11V5.5Z M8 12l2.5 2.5L16 9' })),
             h('strong', null, 'OpenRung'), h('span', { className: 'dcnb-muted' }, host.data?.version ? 'v' + host.data.version : '首次连接自动下载'),
             h('span', { className: 'dcnb-spacer' }),
-            h('label', { className: 'dcnb-row' }, '出口地区',
-              h('input', { className: 'dcnb-input', style: { width: 110 }, value: country, maxLength: 2, list: 'dcnb-vpn-regions',
-                onChange: e => { setCountry(e.target.value.replace(/[^a-z]/gi, '').toUpperCase()); setConfirm('') }, disabled: busy, placeholder: '自动选择' })),
-            h('datalist', { id: 'dcnb-vpn-regions' }, ['US','JP','SG','KR','DE','GB','CA','FR','NL'].map(code => h('option', { key: code, value: code })))),
+            h('div', { className: 'dcnb-row' }, '中继地区', h(VpnCountryPicker, {
+              value: country, disabled: busy || acting, onChange: code => { setCountry(code); setConfirm('') } }))),
+          active && country !== host.data.country ? tip('主机当前为' + vpnName(host.data.country) + '，断开并重新连接后使用' + region + '。') : null,
           h('div', { className: 'dcnb-vpn-main' },
             h('button', { type: 'button', className: 'dcnb-vpn-power', onClick: () => toggleHost(), 'aria-label': hostLabel + ' DSH 主机',
-              disabled: acting || !host.data?.supported || state === 'disconnecting' || (!active && country.length === 1) },
+              disabled: acting || !host.data?.supported || state === 'disconnecting' },
               h('svg', { width: 30, height: 30, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeWidth: 1.8 },
                 h('path', { d: 'M12 2v9M6 5.8a9 9 0 1 0 12 0' }))),
             h('div', null, tip('DSH 主机 · ' + (host.data?.target ?? '检测中') + (host.data?.upstream ? ' · 已启用上游代理' : '')),
               h('div', { className: 'dcnb-vpn-state', role: 'status' }, (['installing', 'verifying'].includes(state) && host.data?.step) || labels[state] || (host.error ? '状态未知' : '读取中')),
-              tip(connected ? (host.data.relay || host.data.country || '自动') + ' · HTTPS 已验证'
+              tip(connected ? [vpnName(host.data.country), host.data.relay, 'HTTPS 已验证'].filter(Boolean).join(' · ')
                 : systemPending ? '仅本地代理可用' : '点击电源' + hostLabel + '主机代理')),
             h('span', { className: 'dcnb-spacer' }),
             h('div', null, tip('仅本机可访问'), h('div', { className: 'dcnb-row' },
@@ -8307,12 +8415,9 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           (connected || state === 'unverified') ? h('div', { className: 'dcnb-row dcnb-vpn-tools' },
             tip('上次检测 · ' + new Date(host.data.checkedAt).toLocaleTimeString()),
             action('重新检测', () => toggleHost(true), acting),
-            systemPending ? action('修复系统代理', () => toggleHost(true, true), acting, true) : null,
-            connected ? action('查询出口 IP', checkExit, acting) : null) : null,
-          connected ? tip(exit && exit.relay === host.data.relay
-            ? '代理出口 IP · ' + exit.ip + ' · ' + exit.at
-            : '点击查询时才通过代理访问 api.ipify.org。') : null,
-          country.length === 1 ? h(Banner, null, '请输入两位国家代码，或清空使用自动选择') : null,
+            systemPending ? action('修复系统代理', () => toggleHost(true, true), acting, true) : null) : null,
+          (connected || state === 'verifying') && host.data.connectionId ? h(VpnExit, {
+            key: host.data.connectionId, connectionId: host.data.connectionId, country: host.data.country, connected }) : null,
           host.data && !host.data.supported ? h(Banner, null, '此平台没有官方客户端') : null,
           error || host.data?.error || host.error ? h(Banner, null, error || host.data?.error || host.error) : null),
         h('details', { className: 'dcnb-card dcnb-vpn-device' },
@@ -8333,7 +8438,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('div', { className: 'dcnb-row' }, h('strong', null, '仓库云环境'), tip('已选 ' + chosen.length + ' / ' + rows.length),
             h('span', { className: 'dcnb-spacer' }),
             action('刷新', () => { choose([]); setResults({}); repos.reload() }, busy)),
-          tip('先检查配置，可运行临时联网测试，再确认写入。选中分支的开发环境下次启动时自动连接，现有环境不会被重启。'),
+          tip('中继地区 · ' + region + '。先检查配置，再确认写入。选中分支的开发环境下次启动时自动连接，现有环境不会被重启。'),
           h('div', { className: 'dcnb-row dcnb-vpn-tools' },
             h('input', { className: 'dcnb-input', placeholder: '搜索组织或仓库', value: query, onChange: e => setQuery(e.target.value) }),
             action(all ? '取消筛选项' : '全选筛选项', () => choose(all ? selected.filter(s => !filtered.some(row => row.slug === s)) :
@@ -8360,8 +8465,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             })),
           h('div', { className: 'dcnb-row dcnb-vpn-tools' },
             action(busy ? '处理中…' : '检查配置', () => batch('check', chosen), busy || !chosen.length, true),
-            action('云端联网测试', () => setConfirm('test'), busy || country.length === 1 || !chosen.some(r => results[r.slug]?.revision)),
-            action('启用代理', () => setConfirm('add'), busy || country.length === 1 || !chosen.some(r => results[r.slug]?.enabled === false)),
+            action('云端联网测试', () => setConfirm('test'), busy || !chosen.some(r => results[r.slug]?.revision)),
+            action('启用代理', () => setConfirm('add'), busy || !chosen.some(r => results[r.slug]?.enabled === false)),
             action('移除配置', () => setConfirm('remove'), busy || !chosen.some(r => results[r.slug]?.enabled))),
           confirm ? h('div', { className: 'dcnb-vpn-confirm' },
             h('strong', null, confirm === 'test' ? '云端联网测试 · ' + region : confirm === 'add' ? '启用 OpenRung · ' + region : '移除 OpenRung'),

@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { windowsRoute, windowsExitIp } from '../lib/openrung-windows.js'
+import { windowsRoute, windowsExitIp, windowsIpFallback } from '../lib/openrung-windows.js'
 import { clientInstaller, latestClient } from '../lib/openrung-download.js'
 import { hashes } from '../lib/openrung.js'
 
@@ -66,5 +66,9 @@ const close = route.check(false)
 child.emit('close')
 assert.equal(await close, 'unavailable')
 assert.deepEqual(commands, ['A','Q','Q'])
-assert.match(windowsExitIp, /GetSystemWebProxy.*IsBypassed.*GetProxy.*GetResponse/s)
+for (const request of [windowsExitIp, windowsIpFallback]) {
+  assert.match(request, /GetSystemWebProxy.*IsBypassed.*GetProxy.*127\.0\.0\.1:17890.*GetResponse.*ReadToEnd/s)
+}
+assert.ok(windowsExitIp.includes('https://www.cloudflare.com/cdn-cgi/trace'))
+assert.ok(windowsIpFallback.includes('https://api.ipify.org/'))
 console.log('OpenRung OK · official release filtering, cache, update fallback, Windows route messages')

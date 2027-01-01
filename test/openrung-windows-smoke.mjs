@@ -1,6 +1,7 @@
 // Run only in an isolated Windows test account. This changes the current user's
 // system proxy temporarily. The loopback fixture accepts our two test hosts only.
 import assert from 'node:assert/strict'
+import { isIP } from 'node:net'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -66,7 +67,11 @@ try {
   assert.ok(snapshot().includes('127.0.0.1:17890'))
   if (live) {
     assert.equal(status.httpsVerified, true)
-    console.log('Official OpenRung client, WinINet and HTTPS verified')
+    const exit = await client.exitIp()
+    assert.ok(isIP(exit.ip))
+    assert.ok(exit.country === null || /^[A-Z]{2}$/.test(exit.country))
+    assert.equal(exit.connectionId, status.connectionId)
+    console.log('Official OpenRung client, WinINet, HTTPS and exit lookup verified')
   } else {
     const { readFileSync } = await import('node:fs')
     assert.ok(readFileSync('hits').length >= 2, 'Explicit and system-selected HTTPS requests must reach the fixture')

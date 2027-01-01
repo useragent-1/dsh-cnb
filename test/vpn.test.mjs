@@ -8,11 +8,25 @@ import { parse } from 'yaml'
 import { gunzipSync } from 'node:zlib'
 import { workspaceYaml } from '../lib/assistant.js'
 import { windowsLaunch, windowsSupervisor } from '../lib/openrung-windows.js'
-import { createOpenRung, hasHttpsUpstream, relayDiagnostics } from '../lib/openrung.js'
+import { createOpenRung, hasHttpsUpstream, relayDiagnostics, parseExitTrace, relayCountries } from '../lib/openrung.js'
 import { buildVpnChange, inspectVpn, planVpn, readVpnSource } from '../lib/vpn-cloud.js'
 import { vpnCommands, vpnStage, vpnTrial } from '../lib/vpn-scripts.js'
 import { scaffoldCnbYml } from '../lib/provision.js'
 import { readCatalog, planDeployment, buildDeployCnbYml } from '../lib/market.js'
+
+assert.deepEqual(parseExitTrace('fl=xx\nip=192.0.2.1\nloc=DE\n'), { ip: '192.0.2.1', country: 'DE' })
+assert.deepEqual(parseExitTrace('ip=2001:db8::1\r\nloc=sg\r\n'), { ip: '2001:db8::1', country: 'SG' })
+for (const loc of ['XX', 'invalid', '']) {
+  assert.deepEqual(parseExitTrace('ip=192.0.2.1\nloc=' + loc), { ip: '192.0.2.1', country: null })
+}
+assert.throws(() => parseExitTrace('ip=example.org\nloc=GB'))
+assert.throws(() => parseExitTrace('loc=JP'))
+assert.deepEqual(relayCountries({ relays: [
+  { country_code: 'US', public_host: 'hidden', client_id: 'hidden' }, { country_code: 'us' },
+  { country_code: 'DE' }, null, { country_code: '__proto__' }, { country_code: '123' },
+] }), { US: 2, DE: 1 })
+assert.throws(() => relayCountries({}))
+assert.doesNotMatch(vpnCommands({ country: '' }).linux, /-relay-country/)
 
 const winBin = String.raw`C:\Users\测试 & spaces\openrung-client.exe`
 const launch = windowsLaunch(winBin, 'SG', { SystemRoot: 'C:\\Windows' })
@@ -168,7 +182,7 @@ setInterval(()=>{},500)
     install: async () => bin, probe: async () => ready, verify: async () => verified,
     route: () => ({ observe() {}, async check(repair) { checks.push(repair); return winRoute } }),
     systemRequest: async () => systemVerified,
-    queryIp: async () => '192.0.2.1',
+    queryIp: async () => ({ ip: '192.0.2.1', country: 'DE' }),
   })
   try {
     await client.connect({ country: 'sg' })
@@ -198,7 +212,12 @@ setInterval(()=>{},500)
     await client.retry()
     await wait(10)
     assert.equal((await client.status()).state, 'connected')
-    assert.deepEqual(await client.exitIp(), { ip: '192.0.2.1' })
+    const { connectionId } = await client.status()
+    assert.ok(connectionId)
+    assert.deepEqual(await client.exitIp(), { ip: '192.0.2.1', country: 'DE', connectionId })
+    await client.retry()
+    await wait(10)
+    assert.equal((await client.status()).connectionId, connectionId)
     assert.equal((await client.status()).relay, 'Test')
     verified = false
     await client.retry()
