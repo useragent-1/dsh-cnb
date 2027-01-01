@@ -12,6 +12,7 @@ try {
   let owner = 'acc-aabbccdd'
   let yaml, job, reply, record, builds = 0
   const turns = []
+  let numThreads = 0, history
   const api = {
     myGroups: async () => [{ path: 'team' }],
     createRepo: async () => {},
@@ -57,6 +58,17 @@ try {
     if (target.origin === 'https://demo-8088.cnb.run') {
       if (target.pathname === '/api/auth/login') return Response.json({ access_token: 'local' })
       if (target.pathname === '/api/agents') return Response.json([{ owner_username: 'dsh', user_id: 2, agent_id: 'don' }])
+      if (target.pathname === '/api/agents/don/threads') {
+        assert.equal(target.searchParams.get('as_user'), '2')
+        assert.equal(target.searchParams.get('rebind'), 'false')
+        assert.equal(options.method, 'POST')
+        return Response.json({ thread_id: ++numThreads === 1 ? 'octop-thread' : 'octop-thread-' + numThreads })
+      }
+      if (target.pathname.endsWith('/history')) {
+        assert.equal(target.searchParams.get('as_user'), '2')
+        return Response.json({ thread_id: target.pathname.split('/').at(-2), messages: [],
+          last_turn: { id: 'old', status: 'done' }, turn_active: false, ...history })
+      }
       assert.equal(target.pathname, '/api/agents/don/workspace/download')
       return new Response(target.searchParams.get('path') === 'uploads/a.txt' ? '附件正文' : Uint8Array.of(137,80,78,71))
     }
@@ -108,6 +120,7 @@ try {
   await assert.rejects(op('send', { files: ['../private'] }), /文件路径无效/)
   const files = ['uploads/a.txt', 'uploads/photo.png']
   const attached = await op('send', { files, channel: 'cloud' })
+  assert.notEqual(turns.at(-1).remote, turns[0].remote)
   assert.deepEqual(attached.space.threads[0].turns[0].files, files)
   assert.ok(attached.space.threads[0].turns[0].attachmentOnly)
   assert.match(turns.at(-1).text, /附件正文/)
@@ -165,6 +178,25 @@ try {
     assert.equal(stalled.status, 'failed')
     assert.match(stalled.error, /3 分钟/)
     assert.ok(stalled.finishedAt)
+    await sendCloud()
+    history = { messages: [{ role: 'user', content: 'ping' }], turn_active: true, last_turn: { id: 'new' } }
+    delay += 181000
+    assert.equal((await current()).status, 'running')
+    assert.equal((await current()).status, 'running')
+    history.turn_active = false
+    history.last_turn.status = 'done'
+    history.messages.push({ role: 'assistant', content: [{ type: 'thinking', text: 'private' }, { type: 'text', text: 'pong' }] })
+    delay += 13000
+    assert.equal((await current()).reply, 'pong')
+    await sendCloud()
+    history.messages[0].content = 'another question'
+    delay += 181000
+    assert.equal((await current()).status, 'failed')
+    await sendCloud()
+    history.messages[0].content = 'ping'
+    history.hitl_pending = true
+    delay += 13000
+    assert.match((await current()).error, /等待操作确认/)
     assert.equal(builds, 1)
   } finally {
     Date.now = clock

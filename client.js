@@ -7439,7 +7439,37 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               value.ready ? button(connected ? '断开桌面' : '连接桌面', () => setConnected(!connected), true)
                 : button('安装并启动桌面', () => update('desktopInstall', {}, '已提交安装'), true, !value.supported || value.busy),
               connected ? h(AssistantDesktop, { request }) : null,
-              connected ? hint('支持单击、双击、右键和滚轮。离开此页自动断开。') : null)
+              connected ? hint('支持单击、双击、右键和滚轮。离开此页自动断开。') : null,
+              dotSection('助理访问权限'),
+              hint('NPC 和本地网关共用 Octop 的 dsh 账号。授权后可读取云桌面内容、操作键盘和鼠标。仅限当前工作区，不连接你的 Windows 桌面。'),
+              value.access === null ? hint('无法核实 dsh 账号权限，请重新连接管理账号。') :
+                row('access', value.access ? '已授权云桌面' : '未授权云桌面', data.space.repo,
+                  button(value.access ? '撤销授权' : '授权 NPC 和本地网关', () => {
+                    const args = { sn: data.space.sn, confirm: true }
+                    if (value.access) return update('desktopAccess', { ...args, enabled: false }, '已撤销授权')
+                    const connect = value.ready && value.remote
+                    if (!window.confirm('允许 NPC 和本地网关查看并操作 ' + data.space.repo + ' 的 Octop 云桌面？' +
+                        (connect ? '将在云端安装并连接电脑操控工具。' : ''))) return
+                    void perform(async () => {
+                      await request('desktopAccess', { ...args, enabled: true })
+                      try {
+                        if (connect) {
+                          setNote('已授权，正在连接云桌面工具…')
+                          await request('desktopTools', args)
+                        }
+                        setNote(connect ? '已授权并连接桌面工具' : '已授权，请启动桌面后连接工具')
+                      } catch (e) {
+                        setNote('账号已授权，请重试连接操控工具')
+                        throw e
+                      } finally { await refresh() }
+                    })
+                  }, !value.access)),
+              value.access && value.ready ? row('tools', '电脑操控工具',
+                !value.remote ? '尚未确认操控目标是 Octop 虚拟桌面' : value.missingSpi ? '云端缺少 at-spi2-core'
+                  : !value.installed ? '尚未安装' : !value.controlReady ? '工具检测未通过' : value.bound ? '已连接助理' : '等待连接助理',
+                value.remote && (!value.installed || !value.bound) ? button(value.installed ? '连接助理' : '安装并连接操控工具', () =>
+                  update('desktopTools', { sn: data.space.sn, confirm: true }, '操控工具已连接助理')) : null) : null,
+              button('刷新状态', () => perform(refresh)))
           case 'usage':
             return h(OctopUsage, value)
           case 'providers':

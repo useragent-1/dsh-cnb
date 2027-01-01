@@ -53,6 +53,82 @@ assert.equal(calls.at(-1).body.visibility, 'owner')
 assert.equal(calls.at(-1).body.credentials.extra, undefined)
 assert.ok(!JSON.stringify([result, await run('providers'), await run('account'), await run('kbSearch', { item: 'kb', query: 'hi' })]).includes('private'))
 
+const managed = { ...space, enabled: true }
+const chat = { id: 2, username: 'dsh', role: 'user', disabled: false, permissions: ['usage'] }
+const changes = []
+const expert = { agent_id: 'don', owner_username: 'dsh', user_id: 2, is_shared: false, kind: 'expert', mcp_servers: ['other'] }
+let group, connector, local = false
+const desktopRequest = async (route, method, body) => {
+  if (route === 'agents?scope=all') return Response.json([expert])
+  if (route === 'user-groups' && !body) return Response.json(group ? [group] : [])
+  if (route === 'user-groups') {
+    group = { ...body, user_group_id: 'group1', enabled: true, member_ids: [] }
+    return Response.json(group)
+  }
+  if (route === 'user-groups/group1/members') {
+    assert.deepEqual(body.user_ids, [2])
+    group.member_ids = body.user_ids
+    return Response.json(body)
+  }
+  if (route === 'connector-instances' && !body) return Response.json(connector ? [connector] : [])
+  if (route === 'connector-instances') {
+    assert.equal(body.visibility, 'owner')
+    connector = { ...body, instance_id: 'test', can_manage: true, owner_username: 'admin', status: 'active',
+      mcp_server_name: 'open-computer-use__test' }
+    return Response.json(connector)
+  }
+  if (route === 'connector-instances/test') {
+    if (body.visibility === 'groups') {
+      assert.equal(connector.status, 'disabled')
+      assert.deepEqual(body.group_ids, ['group1'])
+    }
+    Object.assign(connector, body)
+    return Response.json(connector)
+  }
+  if (route === 'agents/don') {
+    assert.equal(method, 'PATCH')
+    expert.mcp_servers = body.mcp_servers
+    return Response.json(expert)
+  }
+  if (route === 'users') return Response.json([{ id: 1, username: 'admin', role: 'admin' }, chat])
+  if (route === 'desktop/status') return Response.json({ ok: true, setup_state: 'ready', display: ':99' })
+  if (route === 'computer-use/status') return Response.json({ ready: true, installed: true, platform: 'linux', remote_desktop: !local, display: ':99' })
+  assert.equal(route, 'users/2')
+  assert.equal(method, 'PATCH')
+  assert.deepEqual(Object.keys(body), ['permissions'])
+  changes.push(body.permissions)
+  chat.permissions = body.permissions
+  return Response.json(chat)
+}
+const access = (args = {}, user_id = 2) => panel(managed, {
+  command: 'desktopAccess', sn: 'env1', enabled: true, confirm: true, ...args,
+}, { agent: { ...expert, user_id }, request: desktopRequest })
+await assert.rejects(access({ sn: 'env2' }))
+await assert.rejects(access({ confirm: false }))
+await assert.rejects(access({}, 1))
+chat.disabled = true
+await assert.rejects(access())
+chat.disabled = false
+assert.equal(changes.length, 0)
+await access({ user_id: 1, permissions: ['admin'] })
+await access()
+assert.equal((await access({ command: 'desktop' })).access, true)
+assert.equal((await access({ command: 'desktop' })).controlReady, true)
+local = true
+await assert.rejects(access({ command: 'desktopTools' }), /虚拟桌面/)
+local = false
+await access({ command: 'desktopTools' })
+await access({ command: 'desktopTools' })
+assert.equal((await access({ command: 'desktop' })).bound, true)
+assert.deepEqual(expert.mcp_servers, ['other', 'open-computer-use__test'])
+group.member_ids.push(3)
+await assert.rejects(access({ command: 'desktopTools' }), /桌面组/)
+await access({ enabled: false })
+assert.equal(connector.status, 'disabled')
+assert.equal(connector.visibility, 'owner')
+assert.deepEqual(expert.mcp_servers, ['other'])
+assert.deepEqual(changes, [['usage','desktop'],['usage']])
+
 const original = globalThis.WebSocket
 let socket
 try {

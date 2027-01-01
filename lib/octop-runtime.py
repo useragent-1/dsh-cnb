@@ -97,6 +97,8 @@ def run_turn(turn, data):
                          default_model=data["model"])
             if data.get("remote"):
                 frame["thread_id"] = data["remote"]
+            if turn["status"] == "canceled":
+                return
             ws.send(json.dumps(frame))
             end = time.monotonic() + 1500
             while time.monotonic() < end:
@@ -115,8 +117,14 @@ def run_turn(turn, data):
                     turn["reply"] = (turn["reply"] + (event.get("text") or event.get("content") or ""))[-64000:]
                 elif kind in ("tool_start", "tool_call", "tool_end"):
                     turn["stage"] = str(event.get("name") or event.get("tool_name") or "调用工具")[:120]
-                elif kind in ("error", "done"):
-                    if kind == "error" or not turn["reply"]:
+                elif kind == "hitl_required" or (kind == "turn.ended" and event.get("hitl_paused")):
+                    turn.update(status="failed", error="Octop 正在等待操作确认。未自动授权，请在 Octop 确认。")
+                    return
+                elif kind in ("turn.busy", "steer.rejected"):
+                    turn.update(status="failed", error="Octop 会话正忙，请等待上一个任务结束或新建对话。")
+                    return
+                elif kind in ("error", "done", "turn.ended"):
+                    if kind == "error" or event.get("status") in ("error", "failed", "canceled") or not turn["reply"]:
                         turn["error"] = str(event.get("message") or "Octop 未返回正文")[:400]
                         turn["status"] = "failed"
                     else:
@@ -165,9 +173,13 @@ def render(body):
     if tools and body.get("tool_choice") != "none":
         prompt += ('若需调用 Octop 的工具，仅返回一个 JSON 对象 {"tool":"工具名","arguments":{}}，'
                    '否则直接用自然语言回答。可用工具及参数：\n')
-        for name, spec in tools.items():
+        # Long connector names and tool lists can otherwise push desktop
+        # actions outside the NPC prompt budget. Preserve full lines.
+        for name, spec in sorted(tools.items(), key=lambda item: "open-computer-use" not in item[0]):
             params = spec.get("parameters", {}).get("properties", {})
-            prompt += name + "(" + ",".join(params) + ") " + (spec.get("description") or "")[:60] + "\n"
+            line = name + "(" + ",".join(params) + ") " + (spec.get("description") or "")[:60] + "\n"
+            if len(prompt) + len(line) <= 4400:
+                prompt += line
     system = "\n".join(m for m in messages if m.startswith(('["system"', '["developer"')))
     history = "\n".join(m for m in messages if not m.startswith(('["system"', '["developer"')))
     return prompt[:4400] + "\n" + system[:3000] + "\n对话记录：\n" + history[-8000:], tools
