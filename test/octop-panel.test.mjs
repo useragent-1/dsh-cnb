@@ -26,6 +26,21 @@ await assert.rejects(run('cronCreate', { ...job, time: '02:65' }))
 await run('cronCreate', job)
 assert.deepEqual(calls.at(-1), { route: 'agents/op/cron', method: 'POST', body: { name: 'test', prompt: 'task',
   trigger: 'cron:5 9 * * *', enabled: false, fresh_thread: true, model: 'cnb-cloud/deepseek-v4.1-flash' } })
+const gateway = { id: 6, name: 'cnb-cloud', enabled: true, models: [{ id: space.cloudModel, enabled: true }] }
+const testGateway = (model, fallback = false) => panel(space, { command: 'providerCloudTest', model }, {
+  async request(path, method, body) {
+    if (path === 'admin/providers') return Response.json([{ id: 1, name: 'cnb-npc' }, gateway])
+    assert.equal(path, 'admin/providers/6/test')
+    assert.equal(method, 'POST')
+    assert.deepEqual(body, { model_id: space.cloudModel })
+    return Response.json({ ok: true, fallback_used: fallback, latency_ms: 248.3 })
+  },
+})
+assert.deepEqual(await testGateway(space.cloudModel), { passed: true, latency: 248 })
+await assert.rejects(testGateway('cnb-npc'), /请选择/)
+await assert.rejects(testGateway(space.cloudModel, true), /未通过/)
+gateway.enabled = false
+await assert.rejects(testGateway(space.cloudModel), /未启用/)
 space.channel = 'npc'
 await run('cronCreate', job)
 assert.equal(calls.at(-1).body.model, 'cnb-npc/cnb-npc')

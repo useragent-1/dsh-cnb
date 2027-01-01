@@ -7065,7 +7065,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               h('input', { type: 'checkbox', checked: settings.octop, onChange: e => update('octop', e.target.checked) }),
               '在云环境运行 Octop，支持本地网关和 NPC'),
             settings.octop ? h('div', { className: 'dcnb-muted', style: { lineHeight: 1.7 } },
-              '聊天时可切换本地网关与 NPC。NPC 会收到对话上下文，生成标题和回答可能分别触发构建。DSH 需保持在线。重建前请备份 Octop 数据。') : null,
+              '聊天时可切换本地网关与 NPC。NPC 会收到对话上下文，回答和调用工具可能分别触发构建。DSH 需保持在线。重建前请备份 Octop 数据。') : null,
           ),
         h('div', { className: 'dcnb-muted', style: { fontSize: 12, lineHeight: 1.75 } },
           'DSH 在线且当前账号已登录时，每 5 分钟巡检一次。运行环境、构建和调用模型会消耗所选组织的额度。切换组织后，已启动的工作区会继续运行。'),
@@ -7797,6 +7797,24 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       return { phase: 'loading', label: stages[space.octopPhase] || '正在启动 Octop', detail: space.octopIssue }
     }
 
+    function AssistantGatewayCheck({ data, model, disabled }) {
+      const [result, setResult] = useState(null)
+      async function check() {
+        setResult({ pending: true })
+        try {
+          const { latency } = await callApi('assistant.workspace', { owner: data.owner, org: data.org,
+            sn: data.space.sn, command: 'providerCloudTest', model })
+          setResult({ message: '模型已响应' + (latency == null ? '' : ' · ' + latency + ' ms') })
+        } catch (error) {
+          setResult({ error: error.message })
+        }
+      }
+      return h(React.Fragment, null,
+        dotLine('link', '测试本地网关', result?.pending ? '正在检测…' : '发送一次短请求', check, disabled || result?.pending),
+        result?.error ? h(Banner, { tone: 'error' }, result.error)
+          : result?.message ? h('div', { className: 'dcnb-muted', role: 'status' }, result.message) : null)
+    }
+
     function WorkspaceStatus({ space, pollError }) {
       const { phase, label, detail } = workspacePhase(space, pollError)
       return h('div', { className: 'dcnb-workspace-status', 'data-phase': phase, role: 'status', 'aria-atomic': true },
@@ -7925,7 +7943,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           }
           if (alive) timer = window.setTimeout(poll, space.busy ? 1800 : active ? 1900 : loadingOctop ? 2500 : changing ? 4500 : space.octop ? 8000 : 60000)
         }
-        if ((space.configured && (space.enabled || space.status !== 'stopped')) || space.busy) {
+        if (active || (space.configured && (space.enabled || space.status !== 'stopped')) || space.busy) {
           timer = window.setTimeout(poll, space.busy ? 1400 : active ? 1300 : loadingOctop ? 1800 : changing ? 3500 : space.octop ? 5000 : space.status === 'waiting' ? 15000 : 30000)
         }
         return () => { alive = false; window.clearTimeout(timer) }
@@ -8045,6 +8063,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             : action('model', { model: event.target.value })) },
           (channel === 'cloud' ? data.cloudModels : data.models.map(m => m.id)).map(id =>
             h('option', { key: id, value: id }, data.models.find(m => m.id === id)?.label || id))),
+        channel === 'cloud' ? h(AssistantGatewayCheck, {
+          key: [data.owner, data.org, space.sn, cloudModel].join('/'), data, model: cloudModel, disabled: !online || blocked }) : null,
         dotLine('run', '返回对话', '', () => open(null)),
         dotSection('云环境'),
         h(WorkspaceStatus, { space, pollError }),
@@ -8151,6 +8171,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               files.map(f => h(DonAttachment, { key: f.path, ...f, data, remove: true,
                 onClick: () => setFiles(last => last.filter(item => item.path !== f.path)) }))) : null,
             uploading ? h('div', { className: 'dcnb-dot-compose-note', role: 'status', style: { overflowWrap: 'anywhere' } }, '上传中 · ' + uploading) : null,
+            active?.id === thread?.id && active?.turns.at(-1)?.channel === 'cloud' ? h('div', { className: 'dcnb-dot-compose-note' },
+              h('button', { type: 'button', disabled: blocked, onClick: () => action('cancel', { taskId: active.turns.at(-1).taskId }) }, '停止本轮')) : null,
             active && active.id !== thread?.id ? h('div', { className: 'dcnb-dot-compose-note' },
               h('button', { onClick: () => selectThread(active.id) }, '查看进行中的任务')) : null,
             h('input', { type: 'file', multiple: true, hidden: true, ref: picker, onChange: e => {

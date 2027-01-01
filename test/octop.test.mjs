@@ -114,6 +114,62 @@ try {
   assert.match(turns.at(-1).text, /uploads\/photo.png/)
   assert.doesNotMatch(turns.at(-1).text, /�PNG/)
   await op('progress')
+  // Octop requests a separate title through the default NPC provider,
+  // even when the first turn was handled by the local gateway.
+  job = { id: '3'.repeat(32), prompt: ['模型', JSON.stringify(['system', '你为聊天会话撰写简短标题。', null]),
+    '对话记录：', JSON.stringify(['user', '请为下面这条首次消息写一个会话标题。\n\n---\n网关检查\n---', null])].join('\n') }
+  await assistant.pollOctop()
+  assert.equal(reply, '网关检查')
+  assert.equal(builds, 1)
+
+  const normal = globalThis.fetch
+  const clock = Date.now
+  let delay = 0
+  let mode = 'lost'
+  let ackId
+  try {
+    Date.now = () => clock() + delay
+    globalThis.fetch = async (url, options) => {
+      if (mode === 'lost' && url.endsWith('/turn')) {
+        assert.equal(ackId, undefined)
+        ackId = JSON.parse(options.body).id
+        throw new TypeError('network')
+      }
+      if (url.endsWith('/progress')) {
+        if (mode === 'lost') assert.equal(JSON.parse(options.body).id, ackId)
+        if (mode === 'offline') throw new TypeError('network')
+        if (mode === 'waiting') return Response.json({ status: 'running', stage: 'Octop' })
+      }
+      return normal(url, options)
+    }
+    const sendCloud = async () => (await op('send', { text: 'ping', channel: 'cloud' })).space.threads[0].turns[0]
+    const current = async () => (await op('progress')).space.threads[0].turns[0]
+    const recovered = await sendCloud()
+    assert.equal(recovered.taskId, ackId)
+    assert.equal(recovered.reply, 'OK')
+    assert.ok(recovered.finishedAt)
+    mode = 'offline'
+    await sendCloud()
+    await assert.rejects(current(), /连接 Octop/)
+    mode = 'normal'
+    assert.equal((await current()).status, 'succeeded')
+    mode = 'offline'
+    await sendCloud()
+    await assert.rejects(current(), /连接 Octop/)
+    delay = 91000
+    assert.match((await current()).error, /90 秒/)
+    mode = 'waiting'
+    await sendCloud()
+    delay = 181000
+    const stalled = await current()
+    assert.equal(stalled.status, 'failed')
+    assert.match(stalled.error, /3 分钟/)
+    assert.ok(stalled.finishedAt)
+    assert.equal(builds, 1)
+  } finally {
+    Date.now = clock
+    globalThis.fetch = normal
+  }
   owner = 'acc-bbccddee'
   job = { id: '2'.repeat(32), prompt: 'question' }
   await assistant.pollOctop()
