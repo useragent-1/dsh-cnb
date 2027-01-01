@@ -47,6 +47,18 @@ window.__ModuleLoader__.load({
 .dcnb-assist-main{display:flex;flex-direction:column;flex:1;min-width:0;position:relative}
 .dcnb-dot-toolbar{display:flex;gap:4px;justify-content:flex-end;align-items:center;padding:10px 14px;position:absolute;inset:0 0 auto;z-index:2;pointer-events:none;background:linear-gradient(var(--paper),transparent)}
 .dcnb-dot-toolbar>*{pointer-events:auto}
+.dcnb-chat-switch{display:flex;min-width:0;align-items:center;gap:2px;margin-right:auto;padding:3px;border-radius:24px;background:var(--soft);font-size:13px}
+.dcnb-chat-switch :is(button,select){font:inherit;color:var(--muted);background:none;border:none;cursor:pointer;border-radius:18px;min-width:0;padding:5px 12px;line-height:20px}
+.dcnb-chat-switch button{flex:none;white-space:nowrap}
+.dcnb-chat-switch select{max-width:155px;flex:1;text-overflow:ellipsis;padding-right:4px}
+.dcnb-chat-switch option{background:var(--paper);color:var(--dsw-alias-label-primary)}
+.dcnb-chat-switch [data-current=true]{color:inherit;background:var(--paper);box-shadow:0 1px 4px #0001}
+.dcnb-chat-switch button:last-child{width:30px;display:grid;place-items:center;padding:5px}
+.dcnb-chat-switch button:hover{color:inherit}
+.dcnb-chat-switch :disabled{opacity:.55}
+.dcnb-assist-main:has(.dcnb-chat-switch)>.dcnb-dot-person{padding-top:50px}
+.dcnb-memory-path{overflow-wrap:anywhere}
+@container(max-width:480px){.dcnb-dot-toolbar{padding:6px;gap:1px}.dcnb-chat-switch :is(button,select){padding-inline:7px}}
 .dcnb-dot-icon,.dcnb-dot-pill,.dcnb-dot-line,.dcnb-dot-tab,.dcnb-dot-activity{appearance:none;border:0;font:inherit;color:inherit;background:transparent;padding:0}
 .dcnb-dot-icon{width:34px;height:34px;display:inline-grid;place-items:center;border-radius:50%;flex:none}
 .dcnb-dot-icon svg,.dcnb-dot-line svg{width:18px;height:18px;flex:none}
@@ -84,12 +96,6 @@ window.__ModuleLoader__.load({
 .dcnb-orbit-field textarea.dcnb-input{min-height:115px}
 .dcnb-orbit .dcnb-assist-start{margin:7px 0}
 .dcnb-orbit [role=status]{color:#138d72;padding:10px 0}
-.dcnb-orbit-screen{background:var(--paper);color:var(--dsw-alias-label-primary);margin-top:10px;overflow:auto}
-.dcnb-orbit-screen img{display:block;width:100%;cursor:crosshair;margin:0 auto 12px;user-select:none}
-.dcnb-orbit-screen:fullscreen{padding:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
-.dcnb-orbit-screen:fullscreen img{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 134px)}
-.dcnb-dot-panel[data-octop]:has(.dcnb-orbit-screen){--dcnb-panel-default:min(81%,1200px)}
-.dcnb-orbit-screen .dcnb-input{min-width:0;flex:1}
 .dcnb-dot-person{display:flex;align-items:center;flex-direction:column;margin:0 auto;flex:none;width:100%;min-width:0;padding:30px 14px 0}
 .dcnb-dot-person .dcnb-dot-pill,.dcnb-dot-person .dcnb-name-button{display:inline-flex;align-items:center;justify-content:center;max-width:min(100%,290px);min-height:34px;padding:3px 12px;border:0;box-shadow:none;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:17px;line-height:1.4}
 .dcnb-dot-person .dcnb-name-button{font-size:27px;font-weight:550;letter-spacing:-.6px}
@@ -131,6 +137,44 @@ window.__ModuleLoader__.load({
 .dcnb-dot-question .dcnb-don-chip:has(img){display:block;width:fit-content;padding:0;overflow:hidden}
 .dcnb-dot-question .dcnb-don-chip img{display:block;width:auto;height:auto;max-width:min(100%,245px);max-height:184px}
 .dcnb-dot-question .dcnb-don-chip:has(img) span{display:none}
+.dcnb-cloud-window,.dcnb-cloud-link,.dcnb-don-viewer{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;color:inherit;font:inherit;padding:0;box-sizing:border-box}
+.dcnb-cloud-window{width:min(100%,436px);align-self:flex-start;box-shadow:0 4px 16px #00000009}
+.dcnb-cloud-window[data-live=true]{border-color:color-mix(in srgb,#5589fe 55%,var(--line));box-shadow:0 0 0 2px #548aff12,0 6px 22px #2349a20e}
+.dcnb-cloud-bar,.dcnb-view-head,.dcnb-view-foot,.dcnb-cloud-link,.dcnb-cloud-open{display:flex;align-items:center;gap:9px;padding:9px 14px;font-size:13px;line-height:1.5}
+.dcnb-cloud-bar,.dcnb-view-foot{color:var(--muted);background:var(--soft)}
+.dcnb-cloud-bar>span,.dcnb-view-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcnb-cloud-bar small{font-size:12px;display:inline-flex;align-items:center;gap:7px}
+.dcnb-cloud-bar small:before{content:'';width:6px;height:6px;background:#26b67c;border-radius:50%;box-shadow:0 0 0 3px #26b67c1c}
+.dcnb-cloud-screen{aspect-ratio:8/5;display:grid;place-items:center;background:linear-gradient(150deg,#7299fb0e,transparent),var(--paper)}
+.dcnb-cloud-screen img{width:100%;height:100%;object-fit:contain;display:block;min-height:0}
+.dcnb-cloud-screen>div{display:grid;justify-items:center;color:var(--muted);font-size:13px;gap:12px;padding:18px;text-align:center;overflow-wrap:anywhere}
+.dcnb-cloud-screen>div svg{width:32px;height:32px;color:#6792ed;stroke-width:1.3}
+.dcnb-cloud-open,.dcnb-cloud-screen button{font:inherit;color:inherit;background:transparent;border:none;cursor:pointer}
+.dcnb-cloud-open{border-top:1px solid var(--line);justify-content:center;width:100%;font-size:14px;font-weight:500;padding:11px}
+.dcnb-cloud-screen button,.dcnb-cloud-link{cursor:pointer;background:var(--soft);border:1px solid var(--line);border-radius:22px;padding:8px 14px}
+.dcnb-cloud-link{width:fit-content;font-size:14px}
+.dcnb-cloud-open:hover,.dcnb-cloud-link:hover,.dcnb-cloud-screen button:hover{background:#5184fd1a}
+.dcnb-don-viewer{width:min(1080px,94vw,119vh);margin:auto;max-height:94dvh;overflow:auto;box-shadow:0 24px 96px #0003}
+.dcnb-don-viewer::backdrop{background:#090f1c80;backdrop-filter:blur(6px)}
+.dcnb-view-head{font-size:15px;padding:6px 9px 6px 16px}
+.dcnb-view-foot{justify-content:space-between;flex-wrap:wrap}
+.dcnb-view-foot button{cursor:pointer;background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.dcnb-assist .dcnb-don-output{border:1px solid var(--line);background:var(--soft);width:fit-content;max-width:min(100%,540px);border-radius:16px;overflow:hidden;padding:0;cursor:zoom-in;color:inherit;display:block}
+.dcnb-don-output img{display:block;max-width:100%;max-height:400px;object-fit:contain}
+.dcnb-don-output span{display:block;font-size:13px;padding:12px 16px;overflow-wrap:anywhere}
+.dcnb-don-viewer .dcnb-don-photo{margin:0 auto;max-height:calc(94dvh - 105px);border-radius:0;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){.dcnb-don-viewer[open],.dcnb-cloud-window,.dcnb-don-output img{animation:dcnb-don-in .32s cubic-bezier(.22,.68,.24,1) both}}
+.dcnb-cloud-tabs{display:flex;align-items:center;gap:8px;padding:10px 12px;overflow:auto}
+.dcnb-cloud-tabs button,.dcnb-cloud-bar button{white-space:nowrap;flex-shrink:0}
+.dcnb-cloud-tabs button[aria-pressed=true]{color:var(--brand);background:#548aff1a}
+.dcnb-cloud-alert{font-size:13px;line-height:1.6;padding:12px 14px;color:var(--muted)}
+.dcnb-cloud-alert{color:var(--dsw-alias-danger,#c24545)}
+.dcnb-cloud-window form.dcnb-cloud-bar{gap:4px;flex-wrap:wrap;padding:7px}
+.dcnb-cloud-window .dcnb-cloud-bar input{flex:1;min-width:76px;color:inherit;background:var(--paper)}
+.dcnb-cloud-window .dcnb-cloud-screen img{user-select:none;aspect-ratio:8/5;cursor:default}
+.dcnb-cloud-window[data-manual=true] .dcnb-cloud-screen img{cursor:crosshair}
+.dcnb-cloud-window .dcnb-cloud-screen img:focus{outline:2px solid #548aff;outline-offset:-2px}
+.dcnb-dot-conversation .dcnb-cloud-screen img{cursor:zoom-in}
 .dcnb-don-photo{display:block;max-width:100%;margin:12px auto;border-radius:12px}
 @keyframes dcnb-don-in{0%{opacity:0;transform:translate3d(0,16px,0) scale(.94)}65%{opacity:1;transform:translate3d(0,-1px,0) scale(1.006)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes dcnb-don-pulse{0%,62%,100%{opacity:.2;transform:translateY(0) scale(.92)}30%{opacity:.68;transform:translateY(-3px) scale(1.06)}}
@@ -277,6 +321,10 @@ img.dcnb-ot-logo{background:transparent;object-fit:contain}
 .dcnb-dot-panel[data-octop=guide] .dcnb-dot-detail textarea,.dcnb-ot-preview{flex:1;min-height:240px;width:100%;margin:0;padding:16px 18px;resize:none;outline:none;background:var(--wash);color:inherit;border:1px solid var(--stroke);border-radius:10px;font:14px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace;tab-size:2;overflow:auto}
 .dcnb-dot-panel[data-octop=guide] .dcnb-dot-detail textarea:focus-visible{box-shadow:inset 0 0 0 2px var(--brand)}
 .dcnb-ot-preview{font:inherit}
+.dcnb-memory p{color:var(--muted);font-size:13px;line-height:1.7;margin:12px 0}
+.dcnb-memory p[role=alert]{color:var(--dsw-alias-danger,#c24545)}
+.dcnb-memory textarea{background:var(--wash);font:inherit;line-height:1.7;min-height:clamp(230px,38vh,540px)}
+.dcnb-memory .dcnb-ot-footer{flex-wrap:wrap}
 .dcnb-ot-footer{padding:12px 0 0;margin-top:16px}
 .dcnb-ot-footer small{color:var(--muted);margin-right:auto}
 @container(max-width:600px){
@@ -287,6 +335,50 @@ img.dcnb-ot-logo{background:transparent;object-fit:contain}
  .dcnb-ot-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
  .dcnb-ot-figures strong{font-size:18px}
 }
+/* Both Octop surfaces occupy the entire drawer, including in native fullscreen. */
+.dcnb-dot-panel[data-remote=true]{--dcnb-panel-default:min(68%,1240px);border:0;box-shadow:none}
+.dcnb-dot-panel[data-remote=true]:fullscreen{width:100vw!important;max-width:none;height:100dvh;background:var(--paper)}
+.dcnb-dot-panel[data-remote=true]>.dcnb-dot-content{display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
+.dcnb-dot-panel[data-remote=true] .dcnb-cloud-window,.dcnb-remote-desktop{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;margin:0;border:0;box-shadow:none;border-radius:0;background:var(--paper);animation:none}
+.dcnb-remote-head{display:flex;gap:4px;align-items:center;flex:none;min-height:48px;padding:6px 10px;background:var(--paper);color:inherit}
+.dcnb-remote-title{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1;white-space:nowrap;overflow:hidden}
+.dcnb-remote-title strong{font-size:14px;font-weight:600}
+.dcnb-remote-title small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.dcnb-remote-switch{display:flex;align-items:center;flex:none;border-radius:100px;padding:3px;background:var(--soft);margin-right:5px}
+.dcnb-remote-switch button{appearance:none;display:flex;align-items:center;justify-content:center;gap:6px;background:none;color:var(--muted);font:inherit;font-size:13px;line-height:1.5;font-weight:500;padding:5px 13px;border-radius:50px;border:0;cursor:pointer;white-space:nowrap}
+.dcnb-remote-switch button[aria-pressed=true]{color:inherit;background:var(--paper);box-shadow:0 1px 4px #0001}
+.dcnb-remote-switch button[aria-pressed=true]:before{content:"";display:block;width:6px;height:6px;flex:none;border-radius:50%;background:#3d82fd}
+.dcnb-remote-switch button:disabled{opacity:.55;cursor:wait}
+.dcnb-remote-switch button:hover:not(:disabled){color:inherit}
+.dcnb-remote-message{padding:5px 14px;color:var(--muted);font-size:13px;text-align:center}
+.dcnb-dot-panel[data-remote=true] .dcnb-cloud-screen,.dcnb-remote-canvas{display:grid;position:relative;place-items:center;aspect-ratio:auto;flex:1;min-height:0;min-width:0;overflow:hidden;background:var(--paper)}
+.dcnb-dot-panel[data-remote=true] .dcnb-cloud-screen img,.dcnb-remote-canvas img{position:absolute;inset:0;display:block;object-fit:contain;aspect-ratio:auto;width:100%;height:100%;max-height:none;user-select:none;margin:0;border:0;border-radius:0}
+.dcnb-remote-canvas img[tabindex="0"]{cursor:crosshair}
+.dcnb-remote-desktop .dcnb-cloud-bar{flex-wrap:wrap}
+.dcnb-remote-desktop .dcnb-remote-head{flex-wrap:wrap}
+.dcnb-dot-panel[data-remote=true] img:focus{outline:none}
+.dcnb-dot-panel[data-remote=true] img:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.dcnb-dot-panel[data-remote=true] .dcnb-cloud-bar{flex:none;background:var(--paper);padding:5px 10px;gap:3px}
+.dcnb-dot-panel[data-remote=true] .dcnb-cloud-bar .dcnb-input{background:var(--soft);color:inherit;border:0;border-radius:16px;min-width:50px;flex:1;padding:7px 13px}
+.dcnb-dot-panel[data-remote=true] .dcnb-cloud-bar .dcnb-btn{border:0;box-shadow:none;background:none;padding:6px 8px;color:inherit}
+.dcnb-dot-panel[data-remote=true] .dcnb-cloud-bar .dcnb-btn:hover{background:var(--soft)}
+.dcnb-dot-panel[data-remote=true] .dcnb-cloud-tabs{padding:2px 10px 6px;flex:none}
+.dcnb-remote-options{overflow:auto;min-height:0;padding:0 20px 20px}
+@container(max-width:540px){
+ .dcnb-remote-title strong,.dcnb-remote-title small{display:none}
+ .dcnb-remote-head{padding:4px;gap:1px}
+ .dcnb-remote-switch{margin-right:0}
+ .dcnb-remote-switch button{font-size:12px;padding:5px 8px}
+ .dcnb-remote-head .dcnb-dot-icon{width:29px;height:32px}
+ .dcnb-remote-head{flex-wrap:wrap}
+ .dcnb-dot-panel[data-remote=true] .dcnb-cloud-bar .dcnb-btn{padding:5px}
+}
+@container(max-width:720px){
+ .dcnb-dot-panel[data-remote=true]{position:absolute;inset:0;max-width:none;width:100%;height:100%;z-index:6}
+}
+.dcnb-remote-head .dcnb-dot-icon{cursor:pointer}
+.dcnb-remote-canvas img{cursor:default}
+.dcnb-remote-canvas img[tabindex="0"]{touch-action:manipulation}
 .dcnb-page{box-sizing:border-box;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:13px}
 .dcnb-head{display:flex;align-items:center;gap:10px;padding:16px 20px 12px}
 .dcnb-head h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.2px}
@@ -7098,6 +7190,10 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         team: 'M13 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M3 20a7 6 0 0 1 14 0M17 5a3 3 0 0 1 0 6M18 14q4 1 4 6',
         settings: 'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
         link: 'M10 14l4-4M9 8l3-3a5 5 0 0 1 7 7l-3 3M15 16l-3 3a5 5 0 0 1-7-7l3-3',
+        forward: 'M9 5l7 7-7 7', refresh: 'M20 11a8 8 0 1 0-2 7M20 5v6h-6',
+        shrink: 'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
+        enlarge: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+        browser: 'M5 3h14a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM2 9h20M6 6h.1M9 6h.1',
         screen: 'M3 4h18v13H3zM8 21h8M12 17v4',
         run: 'M6 3v18l15-9z', key: 'M11 8a4 4 0 1 0 4 4h-4v-4M12 11l9-9m-5 5 3 3m-1-5 3 3',
         chart: 'M4 20V9m8 11V4m8 16v-7',
@@ -7197,7 +7293,67 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
     function dotSummary(turn) {
       return turn.error || turn.reply || turn.stage || dotStates[turn.status]
     }
-    function DotActivity({ item, openThread, logs, cancel, blocked }) {
+    function AssistantMemory({ space, excerpt, busy, active, save, reload, back }) {
+      const [base, setBase] = useState({ text: space.memory || '', revision: space.memoryRevision || '' })
+      const [draft, setDraft] = useState(() => [base.text, excerpt].filter(Boolean).join('\n\n'))
+      const [status, setStatus] = useState('')
+      const changed = draft.trim() !== base.text
+      const over = draft.length > 1600
+      const locked = busy || active || !space.memoryReady
+      const apply = (result, label) => {
+        if (!result?.space?.memoryReady) { setStatus(''); return }
+        const { memory, memoryRevision } = result.space
+        setBase({ text: memory, revision: memoryRevision })
+        setDraft(memory)
+        setStatus(label)
+      }
+      const submit = async () => {
+        if (locked || over || !changed) return
+        if (!draft.trim() && !window.confirm('清空云端记忆？Git 历史中仍会保留旧版本。')) return
+        setStatus('正在提交并核对仓库…')
+        apply(await save({ text: draft, revision: base.revision, repo: space.repo, confirm: true }), '仓库已核对')
+      }
+      return h('div', { className: 'dcnb-dot-detail dcnb-memory' },
+        h('div', { className: 'dcnb-ot-toolbar' }, h(DotIcon, { name: 'brain' }), h('strong', null, '云端长期记忆'),
+          h('small', { role: 'status' }, status || (changed ? '尚未保存' : !space.memoryReady ? '未同步' :
+            base.revision ? '已从仓库读取' : '尚未创建'))),
+        h('p', { className: 'dcnb-memory-path' }, space.repo, ' · main', h('br'), h('code', null, 'DSH-MEMORY.md')),
+        h('p', null, '环境重建后自动从仓库读取。主聊和旁聊共用，每轮都会提供给所选模型。保存会触发一次 CNB 构建，使用组织额度。'),
+        h('p', null, '仓库成员可查看 Git 历史。请勿存入密码、密钥或隐私信息。'),
+        space.memoryError ? h('p', { role: 'alert' }, space.memoryError) : null,
+        space.memoryDraft ? h('button', { className: 'dcnb-btn', type: 'button', disabled: busy || draft.includes(space.memoryDraft),
+          onClick: () => { setDraft([draft, space.memoryDraft].filter(Boolean).join('\n\n')); setStatus('') } }, '追加旧版本地记忆到草稿') : null,
+        h('textarea', { 'aria-label': '长期记忆内容', value: draft, readOnly: busy,
+          placeholder: '例如，默认用中文回答，先给结论，再列步骤。',
+          onChange: e => { setDraft(e.target.value); setStatus('') },
+          onKeyDown: e => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void submit() }
+          } }),
+        over ? h('p', { role: 'alert' }, '请再精简 ' + (draft.length - 1600) + ' 个字符后保存。') : null,
+        active ? h('p', null, '请等当前任务结束后再保存。') : null,
+        h('div', { className: 'dcnb-ot-footer' },
+          h('small', null, draft.length + ' / 1600'),
+          h('button', { type: 'button', className: 'dcnb-btn', disabled: busy, onClick: async () => {
+            if (changed && !window.confirm('重新读取将替换当前草稿，继续吗？')) return
+            apply(await reload(), '已重新读取')
+          } }, '重新读取'),
+          h('button', { type: 'button', className: 'dcnb-assist-start', disabled: locked || over || !changed,
+            onClick: submit }, draft.trim() ? '保存到仓库' : '清空云端记忆')))
+    }
+
+    function exportConversation(thread) {
+      const text = thread.turns.map(turn => [
+        '我 · ' + dotTime(turn.createdAt), turn.text, '', '助理', turn.reply || turn.error || dotStates[turn.status],
+      ].join('\n')).join('\n\n────────\n\n')
+      const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/plain;charset=utf-8' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'DSH-对话-' + thread.id.slice(0, 8) + '.txt'
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000)
+    }
+
+    function DotActivity({ item, openThread, remember, logs, cancel, blocked }) {
       const { turn } = item
       const summary = dotSummary(turn)
       const pending = ['queued', 'running'].includes(turn.status)
@@ -7216,66 +7372,395 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             dotTick(state || 'succeeded'), h('div', null, h('strong', null, label),
               (detail || at) ? h('small', null, [detail, dotTime(at)].filter(Boolean).join(' · ')) : null)))),
         dotLine('link', '查看对话', '', openThread),
+        turn.status === 'succeeded' ? dotLine('brain', '存入长期记忆', '编辑后保存', remember) : null,
+        dotLine('download', '导出整段对话', 'TXT', () => exportConversation(item.thread)),
         turn.log ? dotLine('file', '执行日志', '', logs) : null,
         pending ? dotLine('close', '取消任务', '', cancel, blocked) : null)
     }
 
-    function AssistantDesktop({ request }) {
+    function saveAssistantImage(url, name) {
+      const link = document.createElement('a')
+      link.href = url
+      link.download = name
+      link.click()
+    }
+
+    function AssistantViewer({ title, close, children }) {
+      const ref = useRef(null)
+      useEffect(() => { ref.current.showModal() }, [])
+      return h('dialog', { ref, className: 'dcnb-don-viewer', 'aria-label': title,
+        onKeyDown: e => e.stopPropagation(), onClose: close,
+        onClick: e => { if (e.target === ref.current) ref.current.close() } },
+        h('div', { className: 'dcnb-view-head' }, h('strong', null, title),
+          dotButton('close', '关闭预览', () => ref.current.close())), children)
+    }
+
+    function RemoteHeader({ nav, title, hint, view, changing, switchMode, settings, save, unavailable }) {
+      const [full, setFull] = useState(false)
+      const [problem, setProblem] = useState('')
+      const ref = useRef(null)
+      useEffect(() => {
+        const changed = () => setFull(document.fullscreenElement === ref.current?.closest('aside'))
+        changed()
+        document.addEventListener('fullscreenchange', changed)
+        return () => document.removeEventListener('fullscreenchange', changed)
+      }, [])
+      const fullscreen = async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen()
+          else await ref.current.closest('aside').requestFullscreen()
+        } catch { setProblem('当前客户端无法全屏显示') }
+      }
+      const waiting = view?.control === 'yielding'
+      const locked = !view?.lease || changing
+      const select = (mode, label) => {
+        const selected = view?.control === mode && !(mode === 'agent' && unavailable)
+        return h('button', { type: 'button', 'aria-pressed': selected,
+          disabled: locked || (mode === 'user' && waiting),
+          title: mode === 'user' ? '接管鼠标和键盘，暂停助理的浏览器和桌面操作' :
+            unavailable ? '请先连接桌面操控工具' : '交还控制权，允许助理继续操作',
+          onClick: () => {
+            if (mode === 'agent' && unavailable && !waiting && view.control === 'agent') return settings()
+            if (!selected) switchMode(mode === 'agent' ? 'release' : 'take')
+          } }, label)
+      }
+      return h(React.Fragment, null,
+        h('header', { className: 'dcnb-remote-head', ref },
+          dotButton('back', '返回', nav.back),
+          h('div', { className: 'dcnb-remote-title' }, h('strong', null, title),
+            hint ? h('small', { title: hint }, hint) : null),
+          view ? h('div', { className: 'dcnb-remote-switch', role: 'group', 'aria-label': '控制方式' },
+            select('agent', 'Agent 操控'), select('user', '自己操控')) : null,
+          save ? dotButton('download', '保存当前画面', save) : null,
+          settings ? dotButton('settings', '桌面设置与权限', settings) : null,
+          document.fullscreenEnabled ? dotButton(full ? 'shrink' : 'enlarge', full ? '退出全屏' : '全屏显示', fullscreen) : null,
+          dotButton('close', '关闭详情', nav.close)),
+        waiting || changing || problem ? h('div', { role: 'status', className: 'dcnb-remote-message' },
+          problem || (waiting ? '等待当前操作完成后接管…' : '正在切换控制权…')) : null)
+    }
+
+    // Ignore letterboxing when translating pointer coordinates to the source frame.
+    function remotePoint(img, e) {
+      if (!img?.naturalWidth || !img.naturalHeight) return
+      const rect = img.getBoundingClientRect()
+      const scale = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight)
+      const x = (e.clientX - rect.left - rect.width / 2) / (img.naturalWidth * scale) + 0.5
+      const y = (e.clientY - rect.top - rect.height / 2) / (img.naturalHeight * scale) + 0.5
+      if (x >= 0 && y >= 0 && x < 1 && y < 1) return { x, y }
+    }
+
+    function useRemoteViewport(disabled, limit = 1600) {
+      const viewport = useRef(null)
+      const size = useRef({})
+      useEffect(() => {
+        if (disabled || !viewport.current || typeof ResizeObserver === 'undefined') return
+        const resize = new ResizeObserver(([entry]) => {
+          const { width, height } = entry.contentRect
+          if (width < 1 || height < 1) return
+          const scale = Math.min(limit / Math.max(width, height), Math.max(1, 960 / width))
+          size.current = { width: Math.max(320, Math.round(width * scale)), height: Math.max(240, Math.round(height * scale)) }
+        })
+        resize.observe(viewport.current)
+        return () => resize.disconnect()
+      }, [disabled, limit])
+      return { viewport, size }
+    }
+
+    function CloudBrowser({ data, expand, desktop, nav }) {
+      const { viewport, size } = useRemoteViewport(expand)
+      const [view, setView] = useState({ state: 'starting' })
+      const [attempt, setAttempt] = useState({ action: 'watch' })
+      const { owner, org, space: { sn } } = data
+      useEffect(() => {
+        let stopped = false, timer, seq, failures = 0
+        let action = attempt.action
+        setView({ state: action === 'enable' ? 'installing' : 'starting' })
+        const poll = async () => {
+          if (document.hidden) { timer = window.setTimeout(poll, 1000); return }
+          try {
+            const next = await callApi('assistant.workspace', { owner, org, sn, command: 'browser', action, seq, ...size.current })
+            if (stopped) return
+            failures = 0
+            action = 'watch'
+            seq = next.seq
+            const image = next.frame && 'data:image/jpeg;base64,' + next.frame
+            setView(last => next.state !== 'live' ? { state: next.state }
+              : { state: 'live', image: image || last.image, host: next.host,
+                  control: next.control, lease: next.lease, tabs: next.tabs, headless: next.headless })
+            if (['starting', 'live', 'installing'].includes(next.state)) {
+              timer = window.setTimeout(poll, next.state === 'live' ? 320 : next.state === 'starting' ? 900 : 2200)
+            }
+          } catch (error) {
+            if (stopped) return
+            if (++failures < 3) {
+              setView({ state: 'reconnecting' })
+              seq = undefined
+              timer = window.setTimeout(poll, 1400)
+            } else setView({ state: 'error', error: error.message })
+          }
+        }
+        void poll()
+        return () => { stopped = true; window.clearTimeout(timer) }
+      }, [owner, org, sn, attempt])
+      const imageRef = useRef(null)
+      const queue = useRef(Promise.resolve())
+      const current = useRef(null)
+      const [changing, setChanging] = useState(false)
+      const [issue, setIssue] = useState('')
+      const manual = !expand && view.control === 'user' && !changing
+      current.current = view.lease
+      useEffect(() => () => { current.current = null }, [])
+      const dispatch = (action, event) => {
+        const lease = view.lease
+        if (!lease || changing || (action === 'input' && !manual)) return
+        setIssue('')
+        if (!event) setChanging(true)
+        queue.current = queue.current.then(async () => {
+          if (current.current !== lease) return
+          const accepted = await callApi('assistant.workspace', { owner, org, sn, command: 'browser', action, lease, event })
+          if (!accepted.accepted) throw new Error('云浏览器未确认操作')
+          if (!event) setView(last => last.lease === lease ? { ...last, control: null, lease: null } : last)
+        }).catch(error => setIssue(error.message)).finally(() => { if (!event) setChanging(false) })
+      }
+      const input = event => dispatch('input', event)
+      const point = (e, deltaY) => {
+        const el = imageRef.current
+        if (!manual || !el) return
+        const position = remotePoint(el, e)
+        if (!position) return
+        const x = Math.floor(position.x * 1280)
+        const y = Math.floor(position.y * 800)
+        if (deltaY) input({ type: 'scroll', x, y, deltaY: Math.max(-1600, Math.min(1600, Math.round(deltaY))) })
+        else { el.focus(); input({ type: 'click', x, y }) }
+      }
+      useEffect(() => {
+        const el = imageRef.current
+        if (!manual || !el) return
+        let timer, dy = 0
+        const wheel = e => {
+          e.preventDefault()
+          dy += e.deltaY * (e.deltaMode === 1 ? 24 : 1)
+          if (!timer) timer = window.setTimeout(() => {
+            if (Math.abs(dy) >= 1) point(e, dy)
+            timer = null
+            dy = 0
+          }, 110)
+        }
+        el.addEventListener('wheel', wheel, { passive: false })
+        return () => { el.removeEventListener('wheel', wheel); window.clearTimeout(timer) }
+      }, [manual, view.lease])
+      const keyDown = e => {
+        if (e.nativeEvent.isComposing) return
+        const key = e.key
+        if (e.metaKey || e.ctrlKey || e.altKey) {
+          if (key.toLowerCase() !== 'a' || e.altKey) return
+          input({ type: 'keydown', key: 'a' })
+        } else if (key.length === 1) input({ type: 'type', text: key })
+        else if (['Backspace','Enter','Delete','Home','End','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Escape'].includes(key)) {
+          input({ type: 'keydown', key })
+        } else return
+        e.stopPropagation()
+        e.preventDefault()
+      }
+      const navigatePage = e => {
+        e.preventDefault()
+        const field = e.currentTarget.elements.address
+        const url = field.value.trim()
+        if (!url) return
+        input({ type: 'navigate', url: url.includes('://') ? url : 'https://' + url })
+        field.value = ''
+      }
+      const sendText = e => {
+        e.preventDefault()
+        const field = e.currentTarget.elements.entry
+        if (field.value) input({ type: 'type', text: field.value })
+        field.value = ''
+      }
+      const panel = !expand
+      const labels = { starting: '正在连接云浏览器', reconnecting: '正在重新连接', installing: '正在准备 Chromium',
+        disabled: '此工作区尚未启用 Chromium', missing: '此工作区需要安装 Chromium',
+        legacy: '请先备份工作区文件，保存助理设置并重启工作区，以启用实时画面。',
+        error: '云浏览器暂时无法连接' }
+      const enable = ['disabled', 'missing'].includes(view.state)
+      const mode = view.headless === true ? '后台浏览器' : view.headless === false ? '桌面窗口模式' : ''
+      return h('div', { className: 'dcnb-cloud-window', 'data-live': !!view.image, 'data-manual': manual },
+        panel ? h(RemoteHeader, { nav, title: '云浏览器', hint: [view.host, mode].filter(Boolean).join(' · '),
+          view, changing, switchMode: dispatch,
+          save: view.image ? () => saveAssistantImage(view.image, 'octop-browser.jpg') : null }) : null,
+        panel && issue ? h('div', { className: 'dcnb-cloud-alert', role: 'alert' }, issue) : null,
+        manual ? h('form', { className: 'dcnb-cloud-bar', onSubmit: navigatePage },
+          dotButton('back', '后退', () => input({ type: 'goback' })),
+          dotButton('forward', '前进', () => input({ type: 'goforward' })),
+          dotButton('refresh', '重新加载', () => input({ type: 'reload' })),
+          h('input', { name: 'address', autoComplete: 'off', className: 'dcnb-input', placeholder: view.host || '输入网址',
+            'aria-label': '输入网址', maxLength: 2048 }),
+          h('button', { className: 'dcnb-btn', type: 'submit' }, '前往'),
+          dotButton('plus', '新建标签页', () => input({ type: 'tab_new' }))) :
+          expand ? h('div', { className: 'dcnb-cloud-bar' }, h(DotIcon, { name: 'browser' }),
+            h('span', null, view.host || '云浏览器'),
+            view.image ? h('small', null, view.control === 'user' ? '手动控制' : '实时') : null) : null,
+        manual && view.tabs?.length > 1 ? h('div', { className: 'dcnb-cloud-tabs' },
+          view.tabs.map((tab, i) => h('button', { type: 'button', className: 'dcnb-btn', key: tab.id,
+            'aria-pressed': tab.active, onClick: () => input({ type: 'tab_switch', tab_id: tab.id }) },
+          tab.host || '标签页 ' + (i + 1)))) : null,
+        h('div', { className: 'dcnb-cloud-screen', ref: viewport },
+          view.image ? h('img', { src: view.image, ref: imageRef, alt: 'Octop 云浏览器实时画面', draggable: false,
+            tabIndex: manual ? 0 : undefined, onClick: expand || (manual ? event => point(event) : undefined),
+            onKeyDown: manual ? keyDown : undefined,
+            onPaste: manual ? event => {
+              event.preventDefault()
+              const text = event.clipboardData.getData('text')
+              if (text) input({ type: 'type', text })
+            } : undefined }) :
+            h('div', { role: 'status' }, h(DotIcon, { name: 'browser' }), h('span', null, view.error || labels[view.state]),
+              enable ? h('button', { type: 'button', onClick: () => setAttempt({ action: 'enable' }) },
+                view.state === 'missing' ? '安装并启用 Chromium' : '启用 Chromium') : null,
+              view.state === 'error' ? h('button', { type: 'button', onClick: () => setAttempt({ action: 'retry' }) }, '重新连接') : null,
+              view.state === 'legacy' ? h('button', { type: 'button', onClick: desktop }, '查看远程桌面') : null)),
+        manual ? h('form', { className: 'dcnb-cloud-bar', onSubmit: sendText },
+          h('input', { name: 'entry', autoComplete: 'off', className: 'dcnb-input', 'aria-label': '发送文字到云浏览器',
+            placeholder: '点击网页输入框后，在这里输入中文或粘贴文字', maxLength: 4096 }),
+          h('button', { className: 'dcnb-btn', type: 'submit' }, '输入'),
+          h('button', { className: 'dcnb-btn', type: 'button', onClick: () => input({ type: 'keydown', key: 'Enter' }) }, '回车'),
+          h('button', { className: 'dcnb-btn', type: 'button', onClick: () => input({ type: 'keydown', key: 'Tab' }) }, 'Tab')) : null,
+        expand ? h('button', { type: 'button', className: 'dcnb-cloud-open', onClick: expand }, '打开云浏览器') : null)
+    }
+
+    function AssistantDesktop({ request, nav, settings, agentReady }) {
+      const { viewport, size } = useRemoteViewport(false, 1920)
+      const [resolution, setResolution] = useState('')
       const [frame, setFrame] = useState('')
       const [error, setError] = useState('')
-      const [text, setText] = useState('')
+      const [view, setView] = useState({})
+      const [changing, setChanging] = useState(false)
+      const [attempt, setAttempt] = useState(0)
       const session = useRef('')
-      const stage = useRef(null)
+      const image = useRef(null)
       const click = useRef(null)
+      const current = useRef(null)
+      const queue = useRef(Promise.resolve())
+      const manual = view.control === 'user' && !changing
+      current.current = view.lease
       useEffect(() => {
-        let alive = true, timer, seq = 0, id
+        let alive = true, timer, poll, seq = 0, id
         const close = () => { if (id) void request('desktopClose', { session: id }).catch(() => {}) }
         async function stream() {
           try {
-            if (!id) {
-              id = (await request('desktopOpen')).session
-              if (!alive) { close(); return }
-              session.current = id
+            id = (await request('desktopOpen')).session
+            if (!alive) { close(); return }
+            session.current = id
+            async function read() {
+              const result = await request('desktopFrame', { session: id, seq, ...size.current })
+              if (!alive) return
+              seq = result.seq
+              if (result.frame) setFrame(result.frame)
+              timer = window.setTimeout(() => void read().catch(failed), 310)
             }
-            const result = await request('desktopFrame', { session: id, seq })
-            if (!alive) return
-            seq = result.seq
-            if (result.frame) setFrame(result.frame)
-            timer = window.setTimeout(stream, 310)
-          } catch (e) { if (alive) setError(e.message) }
+            await read()
+          } catch (e) { failed(e) }
         }
+        function failed(e) {
+          if (alive) { setError(e.message); setFrame(''); session.current = '' }
+        }
+        async function observe() {
+          try {
+            const state = await request('browser', { action: 'observe' })
+            if (!alive) return
+            setView(state)
+            if (state.state === 'legacy' || state.state === 'error') return
+          } catch (e) {
+            if (!alive) return
+            setView({})
+            setError(e.message)
+          }
+          poll = window.setTimeout(observe, 850)
+        }
+        void observe()
         void stream()
-        return () => { alive = false; window.clearTimeout(timer); window.clearTimeout(click.current); close() }
-      }, [])
-      function send(values) {
-        if (session.current) void request('desktopInput', { session: session.current, ...values }).catch(e => setError(e.message))
+        return () => {
+          alive = false
+          session.current = ''
+          current.current = null
+          window.clearTimeout(timer)
+          window.clearTimeout(poll)
+          window.clearTimeout(click.current)
+          close()
+        }
+      }, [attempt])
+      function dispatch(action, values) {
+        const lease = view.lease
+        if (changing || !lease || (values && (!manual || !session.current))) return
+        if (!values) {
+          window.clearTimeout(click.current)
+          setChanging(true)
+        }
+        setError('')
+        queue.current = queue.current.then(async () => {
+          if (current.current !== lease) return
+          if (values) return request('desktopInput', { session: session.current, lease, ...values })
+          const result = await request('browser', { action, lease })
+          if (!result.accepted) throw new Error('切换控制权失败')
+          setView(last => last.lease === lease ? {} : last)
+        }).catch(e => setError(e.message)).finally(() => { if (!values) setChanging(false) })
       }
+      const send = values => dispatch('input', values)
       function point(e, type, right = false) {
         e.preventDefault()
-        const r = e.currentTarget.getBoundingClientRect()
-        const msg = { type, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, up: e.deltaY < 0, right }
+        const position = remotePoint(image.current, e)
+        if (!manual || !position) return
+        const msg = { type, ...position, up: e.deltaY < 0, right }
         if (type === 'scroll') { send(msg); return }
+        image.current.focus({ preventScroll: true })
         window.clearTimeout(click.current)
         if (e.detail === 2) send({ ...msg, type: 'dblclick' })
         else click.current = window.setTimeout(() => send(msg), 220)
       }
-      if (error) return h(Banner, { tone: 'error' }, error)
-      if (!frame) return h(Spinner, { label: '正在连接桌面…' })
-      return h('div', { className: 'dcnb-orbit-screen', ref: stage },
-        h('img', { src: 'data:image/jpeg;base64,' + frame, draggable: false, alt: 'Octop 云端桌面',
-          onClick: e => point(e, 'click'), onContextMenu: e => point(e, 'click', true), onWheel: e => point(e, 'scroll') }),
-        h('div', { className: 'dcnb-row' },
-          h('input', { className: 'dcnb-input', placeholder: '输入到远程桌面', value: text, maxLength: 1000,
-            onChange: e => setText(e.target.value), onKeyDown: e => {
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing && text) { send({ type: 'type', text }); setText('') }
-            } }),
-          h('button', { className: 'dcnb-btn', disabled: !text, onClick: () => { send({ type: 'type', text }); setText('') } }, '输入')),
-        h('div', { className: 'dcnb-row' },
-          ['Enter', 'Tab', 'Escape', 'Backspace'].map(key => h('button', { className: 'dcnb-btn', key, onClick: () => send({ type: 'key', key }) }, key)),
-          document.fullscreenEnabled ? h('button', { className: 'dcnb-btn', onClick: () => {
-            if (document.fullscreenElement) void document.exitFullscreen()
-            else void stage.current.requestFullscreen().catch(() => setError('当前窗口不允许全屏'))
-          } }, '切换全屏') : null))
+      useEffect(() => {
+        const el = image.current
+        if (!manual || !el) return
+        let last = 0
+        const wheel = e => {
+          e.preventDefault()
+          if (Date.now() - last < 100) return
+          last = Date.now()
+          point(e, 'scroll')
+        }
+        el.addEventListener('wheel', wheel, { passive: false })
+        return () => el.removeEventListener('wheel', wheel)
+      }, [manual, view.lease, !!frame])
+      const keydown = e => {
+        if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+        if (e.key.length === 1) send({ type: 'type', text: e.key })
+        else if (['Enter','Backspace','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) send({ type: 'key', key: e.key })
+        else return
+        e.stopPropagation()
+        e.preventDefault()
+      }
+      const failure = error || (view.state === 'legacy' ? '请先备份文件，保存工作区设置并重启以使用控制权切换。'
+        : view.state === 'error' ? '无法同步控制权' : '')
+      return h('div', { className: 'dcnb-remote-desktop' },
+        h(RemoteHeader, { nav, title: '远程桌面', settings, view, changing, switchMode: dispatch, unavailable: !agentReady,
+          hint: !agentReady ? '助理工具未连接' : resolution,
+          save: frame ? () => saveAssistantImage('data:image/jpeg;base64,' + frame, 'octop-desktop.jpg') : null }),
+        failure ? h('div', { className: 'dcnb-remote-message', role: 'alert' }, failure,
+          h('button', { className: 'dcnb-btn', onClick: () => { setError(''); setView({}); setAttempt(n => n + 1) } }, '重试')) : null,
+        !agentReady && !manual ? h('div', { className: 'dcnb-remote-message' },
+          h('button', { className: 'dcnb-btn', onClick: settings }, '配置助理的桌面权限与操控工具')) : null,
+        h('div', { className: 'dcnb-remote-canvas', ref: viewport },
+          frame ? h('img', { src: 'data:image/jpeg;base64,' + frame, draggable: false, alt: 'Octop 云端桌面', ref: image,
+            onLoad: ({ currentTarget: img }) => setResolution(img.naturalWidth + ' × ' + img.naturalHeight),
+            tabIndex: manual ? 0 : undefined, onKeyDown: manual ? keydown : undefined,
+            onClick: e => point(e, 'click'), onContextMenu: e => point(e, 'click', true) })
+            : !error ? h(Spinner, { label: '正在连接桌面…' }) : null),
+        manual ? h('form', { className: 'dcnb-cloud-bar', onSubmit: e => {
+          e.preventDefault()
+          const field = e.currentTarget.elements.entry
+          if (field.value) send({ type: 'type', text: field.value })
+          field.value = ''
+        } }, h('input', { className: 'dcnb-input', name: 'entry', autoComplete: 'off', placeholder: '输入到远程桌面', maxLength: 1000 }),
+          h('button', { type: 'submit', className: 'dcnb-btn' }, '输入'),
+          ['Enter', 'Tab', 'Escape', 'Backspace'].map(key => h('button', { className: 'dcnb-btn', type: 'button', key,
+            onClick: () => send({ type: 'key', key }) }, { Enter: '回车', Escape: 'Esc', Backspace: '退格' }[key] || key))) : null)
     }
 
     // Adapted from Octop 1.0.3 OctopCard, InstalledSkillsTab and FileEditModal.
@@ -7355,7 +7840,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           : octopEmpty('chart', '暂无模型调用记录'))
     }
 
-    function AssistantTools({ data, page, navigate, runtime, insert, back }) {
+    function AssistantTools({ data, page, navigate, runtime, insert, back, nav }) {
       const { kind, title, item } = page
       const entryTop = useRef(null)
       const [value, setValue] = useState(null)
@@ -7365,10 +7850,10 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [form, setForm] = useState({})
       const [pass, setPass] = useState('')
       const [hits, setHits] = useState(null)
-      const [connected, setConnected] = useState(false)
+      const [connected, setConnected] = useState(true)
       const [initial, setInitial] = useState(null)
       const { owner, org } = data
-      const request = (command, args = {}) => callApi('assistant.workspace', { owner, org, command, item, role: page.role, ...args })
+      const request = (command, args = {}) => callApi('assistant.workspace', { owner, org, sn: data.space.sn, command, item, role: page.role, ...args })
       const set = (key, val) => setForm(prev => ({ ...prev, [key]: val }))
       const field = (name, key, type = 'text', fallback = '') => h('label', { className: 'dcnb-orbit-field', key }, name,
         h(type === 'textarea' ? 'textarea' : 'input', {
@@ -7436,12 +7921,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           case 'desktop':
             return h(React.Fragment, null,
               hint(value.ready ? '已就绪 · ' + value.geometry : value.line || '云环境尚未安装桌面'),
-              value.ready ? button(connected ? '断开桌面' : '连接桌面', () => setConnected(!connected), true)
+              value.ready ? button('返回桌面', () => setConnected(true), true)
                 : button('安装并启动桌面', () => update('desktopInstall', {}, '已提交安装'), true, !value.supported || value.busy),
-              connected ? h(AssistantDesktop, { request }) : null,
-              connected ? hint('支持单击、双击、右键和滚轮。离开此页自动断开。') : null,
               dotSection('助理访问权限'),
               hint('NPC 和本地网关共用 Octop 的 dsh 账号。授权后可读取云桌面内容、操作键盘和鼠标。仅限当前工作区，不连接你的 Windows 桌面。'),
+              value.admin ? row('access', 'dsh · 管理员', '管理员自带云桌面访问权限。') :
               value.access === null ? hint('无法核实 dsh 账号权限，请重新连接管理账号。') :
                 row('access', value.access ? '已授权云桌面' : '未授权云桌面', data.space.repo,
                   button(value.access ? '撤销授权' : '授权 NPC 和本地网关', () => {
@@ -7524,6 +8008,15 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             return h(React.Fragment, null, row('account', value.display_name || value.username, value.username + ' · ' + value.role),
               button(initial ? '隐藏初始密码' : '查看初始密码', () => perform(async () => setInitial(initial ? null : await callApi('assistant.octopLogin', { owner, org })))),
               initial ? h('div', { className: 'dcnb-row' }, h('code', null, initial.password), h(CopyButton, { text: initial.password }), hint('30 秒后隐藏')) : null,
+              dotSection('助理账号 · dsh'),
+              hint(data.space.repo + ' · NPC 和本地网关共用此账号'),
+              value.chatRole === 'admin' ? hint('已是 Octop 管理员，拥有当前实例的全部管理权限。') :
+                value.chatRole === 'user' && value.role === 'admin' ?
+                  row('chatRole', '普通用户', '管理员可管理用户、终端、插件、模型和远程桌面。仅在受信任的私有工作区开启。',
+                    button('将 dsh 设为管理员', () => {
+                      if (!window.confirm('将 ' + data.space.repo + ' 的 dsh 账号设为 Octop 管理员？NPC 和本地网关将共用完整管理权限，包括用户管理和终端访问。')) return
+                      void update('accountPromote', { sn: data.space.sn, repo: data.space.repo, confirm: true }, '已确认 dsh 为管理员')
+                    })) : hint('无法核实助理账号，请检查 Octop 管理账号。'),
               dotSection('修改 Octop 管理密码'), field('当前密码', 'oldPassword', 'password'), field('新密码，至少 12 位', 'newPassword', 'password'),
               field('再次输入新密码', 'repeat', 'password'), hint('密码由 Octop 管理，DSH 会话到期后需使用新密码连接。'),
               button('修改密码', () => { setInitial(null); void update('password', { oldPassword: form.oldPassword, newPassword: form.newPassword }) },
@@ -7578,8 +8071,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           }
         }
       }
-      return h('div', { className: 'dcnb-dot-detail dcnb-orbit', ref: entryTop },
-        h('div', { className: 'dcnb-row' }, h('h3', null, title), h('span', { className: 'dcnb-spacer' }), button('刷新', () => perform(refresh))),
+      const remote = kind === 'desktop'
+      if (remote && value?.ready && connected) return h(AssistantDesktop, {
+        request, nav, settings: () => setConnected(false),
+        agentReady: value.access && value.remote && value.controlReady && value.bound,
+      })
+      return h('div', { className: remote ? 'dcnb-remote-options dcnb-orbit' : 'dcnb-dot-detail dcnb-orbit', ref: entryTop },
+        remote ? h(RemoteHeader, { nav, title: '远程桌面' }) : null,
+        h('div', { className: 'dcnb-row' }, h('h3', null, remote ? '桌面设置与权限' : title), h('span', { className: 'dcnb-spacer' }), button('刷新', () => perform(refresh))),
         busy ? h(Spinner, { label: '正在连接 Octop…' }) : null,
         error ? h(Banner, { tone: 'error' }, error) : note ? h('div', { role: 'status' }, note) : null,
         error.includes('重新连接') ? h('form', { onSubmit: e => {
@@ -7589,6 +8088,22 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
     }
 
     const turnFiles = turn => turn.files || (turn.file ? [turn.file] : [])
+    // Only preview image files explicitly returned in this workspace. Never
+    // resolve arbitrary URLs, absolute paths or files from a prior environment.
+    function replyImages(turn, space) {
+      if (turn.status !== 'succeeded' || !turn.sn || turn.sn !== space?.sn) return []
+      const paths = []
+      function include(path) {
+        if (typeof path === 'string' && path.length <= 512 && paths.length < 4 && !paths.includes(path) &&
+            /^outbound\/.+\.(png|jpe?g|webp|gif)$/i.test(path) &&
+            path.split('/').every(p => p && !p.startsWith('.') && !/[\\:\x00-\x1f\x7f]/.test(p))) paths.push(path)
+      }
+      for (const path of turn.images || []) include(path)
+      for (const match of (turn.reply || '').matchAll(/(?:^|[\s\x60"'(（：<])(?:\.\/)?(outbound\/(?:[\w\u4e00-\u9fff-]+\/)*[\w\u4e00-\u9fff.-]+\.(?:png|jpe?g|webp|gif))(?=$|[\s\x60"')），。,>])/gi)) {
+        include(match[1])
+      }
+      return paths
+    }
     const attachmentName = path => path.split('/').at(-1).replace(/^[0-9a-f]{8}-[0-9a-f]-/, '')
     const photoType = path => {
       const ext = path.split('.').at(-1).toLowerCase()
@@ -7683,7 +8198,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         onBlur: reset, onKeyDown, onDoubleClick: () => { onChange(0); onCommit(0) },
       })
     }
-    function DonAttachment({ path, data, onClick, remove, source }) {
+    function DonAttachment({ path, data, onClick, remove, source, output, loaded }) {
+      const [failed, setFailed] = useState(false)
+      const [large, setLarge] = useState(false)
+      const [retry, setRetry] = useState(0)
+      const button = useRef(null)
       const [image, setImage] = useState('')
       const name = attachmentName(path)
       const mime = photoType(path)
@@ -7694,17 +8213,34 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         const preview = async () => {
           let blob = source
           if (!blob) {
-            const file = await callApi('assistant.workspace', { owner: data.owner, org: data.org, command: 'download', path })
+            const file = await callApi('assistant.workspace', { owner: data.owner, org: data.org, sn: data.space?.sn, command: 'download', path })
             if (disposed) return
             blob = new Blob([Uint8Array.from(atob(file.content), c => c.charCodeAt(0))], { type: mime })
           }
           url = URL.createObjectURL(blob)
           setImage(url)
         }
-        void preview().catch(() => {})
-        return () => { disposed = true; if (url) URL.revokeObjectURL(url) }
-      }, [path, data.org, data.owner, data.space?.sn, source])
+        const start = () => { void preview().catch(() => { if (!disposed) setFailed(true) }) }
+        let observer
+        if (output && typeof IntersectionObserver !== 'undefined') {
+          observer = new IntersectionObserver(entries => {
+            if (entries.some(row => row.isIntersecting) && !disposed) { observer.disconnect(); start() }
+          }, { rootMargin: '300px' })
+          observer.observe(button.current)
+        } else start()
+        return () => { disposed = true; observer?.disconnect(); if (url) URL.revokeObjectURL(url) }
+      }, [path, data.org, data.owner, data.space?.sn, source, output, retry])
       const title = (remove ? '移除附件 ' : '查看附件 ') + name
+      if (output) return h(React.Fragment, null,
+        h('button', { type: 'button', ref: button, className: 'dcnb-don-output', title, 'aria-label': title,
+          onClick: () => {
+            if (failed) { setFailed(false); setImage(''); setRetry(n => n + 1) }
+            else if (image) setLarge(true)
+          } }, image && !failed ? h('img', { src: image, alt: name, onLoad: loaded, onError: () => setFailed(true) })
+            : h('span', null, failed ? '图片未能加载，点击重试 · ' + name : '正在加载图片…')),
+        large ? h(AssistantViewer, { title: name, close: () => setLarge(false) },
+          h('img', { className: 'dcnb-don-photo', src: image, alt: name }),
+          h('div', { className: 'dcnb-view-foot' }, h('button', { type: 'button', onClick: () => saveAssistantImage(image, name) }, '下载原图'))) : null)
       return h('button', { type: 'button', className: 'dcnb-don-chip', onClick, title, 'aria-label': title },
         image ? h('img', { src: image, alt: name, onError: () => setImage('') }) : h(DotIcon, { name: 'file' }),
         h('span', null, name), remove ? h(DotIcon, { name: 'close' }) : null)
@@ -7819,12 +8355,13 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       if (space.sn && space.sn === space.pendingSn) return { phase: 'warning', label: '等待重启工作区以应用设置' }
       if (!space.octop) return { phase: 'ready', label: '工作区已就绪' }
       if (space.octopUrl) return { phase: 'ready', label: '工作区和 Octop 已就绪' }
-      if (space.octopIssue?.includes('密钥不匹配')) return { phase: 'warning', label: space.octopIssue }
+      if (space.octopIssue) return { phase: 'warning', label: 'Octop 连接异常，正在重试', detail: space.octopIssue }
       const stages = {
         starting: '正在启动 Octop', installing: '正在安装 Octop', initializing: '正在初始化 Octop',
         loading: '正在加载 Octop 助理', connecting: '正在连接 Octop', ready: '正在确认 Octop 连接',
       }
-      return { phase: 'loading', label: stages[space.octopPhase] || '正在启动 Octop', detail: space.octopIssue }
+      return { phase: 'loading', label: stages[space.octopPhase] || '正在启动 Octop',
+        detail: space.octopRetrySince != null ? '正在等待服务就绪，将自动重试' : undefined }
     }
 
     function AssistantGatewayCheck({ data, model, disabled }) {
@@ -7857,7 +8394,9 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const [error, setError] = useState('')
       const [pollError, setPollError] = useState('')
       const [busy, setBusy] = useState(false)
-      const [selected, setSelected] = useState('')
+      // null always selects the primary conversation, independent of recency.
+      const drafts = useRef(new Map())
+      const [selected, setSelected] = useState(null)
       const [draft, setDraft] = useState('')
       const scroller = useRef(null)
       const followReply = useRef(true)
@@ -7897,16 +8436,22 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const space = data?.space
       const identity = useAssistantName(data?.owner, data?.org)
       const threads = space?.threads ?? []
-      const thread = selected === null ? threads[0] : threads.find(row => row.id === selected)
+      const main = space?.mainThread === undefined ? threads[0]?.id : space.mainThread
+      const sideChats = threads.filter(t => t.id !== main)
+      const thread = threads.find(row => row.id === (selected ?? main))
       const checkedAt = useRef()
       checkedAt.current = space?.checkedAt
-      const active = threads.find(row => !['succeeded', 'failed', 'canceled'].includes(row.turns.at(-1)?.status))
+      const runningChats = threads.filter(row => row.turns.length && !['succeeded', 'failed', 'canceled'].includes(row.turns.at(-1).status))
+      const active = runningChats[0]
+      const currentActive = runningChats.includes(thread)
+      const otherActive = runningChats.find(t => t !== thread)
       const live = space?.status === 'running'
       const ready = live && space.enabled && (!space.octop || !!space.octopUrl)
       const channel = space?.octop ? space.channel ?? 'npc' : 'npc'
       const cloudModel = space?.cloudModel ?? data?.defaults.model ?? 'deepseek-v4.1-flash'
       const blocked = busy || space?.busy || !!uploading
       const locked = blocked || !!active
+      const sendLocked = blocked || currentActive || runningChats.length >= 2 || (!!active && !space.parallelChats)
       const syncLabel = { synced: '已同步', edited: '有本地修改，已暂停同步', pending: '同步待重试', starting: '正在同步' }
       const stateLabel = { running: '运行中', stopped: '已停止', starting: '启动中', stopping: '停止中', waiting: '等待启动' }
 
@@ -7939,12 +8484,15 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           }
           setData(result)
           if (op === 'configure') { setFiles([]); open('运行') }
+          if (op === 'side') selectThread(result.space.threads[0].id)
           if (op === 'state' || op === 'send') {
-            setSelected(op === 'send' ? null : '')
-            open(op === 'state' ? '自定义' : null, op === 'state' ? {kind:'settings'} : undefined)
+            if (op === 'state') { setSelected(null); drafts.current.clear() }
+            // A send can finish after the user has navigated to a different panel.
+            if (op === 'state') open('自定义', { kind: 'settings' })
             setDraft('')
             setFiles([])
           }
+          return result
         } catch (failure) {
           setError(failure.message)
         } finally {
@@ -7960,16 +8508,25 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         let alive = true
         const changing = !['running', 'stopped', 'waiting'].includes(space.status)
         const loadingOctop = live && space.enabled && space.octop && !space.octopUrl && space.sn !== space.pendingSn
-        let timer
+        let timer, retrySince
         async function poll() {
           if (running.current || version !== generation.current) return
           const op = space.busy ? 'state' : active ? 'progress' :
             space.octop && live && Date.now() - Date.parse(checkedAt.current) < 55000 ? 'state' : space.configured ? 'check' : 'state'
           try {
             const next = await callApi('assistant.' + op, { owner: data.owner, org: data.org })
+            retrySince = undefined
             if (alive && version === generation.current) { setData(next); setPollError('') }
           } catch (failure) {
-            if (alive && version === generation.current) setPollError(failure.message)
+            // The host may also return a transient 5xx for a background
+            // status read. Never filter user actions or chat progress.
+            const startup = loadingOctop && !space.octopReadyOnce && !active && !space.error &&
+              /^(?:接口返回非 JSON（)?HTTP\s+(?:500|502|503|504)\b/.test(failure.message)
+            if (startup) retrySince ??= Date.now()
+            else retrySince = undefined
+            if (alive && version === generation.current) {
+              setPollError(startup && Date.now() - retrySince < 180000 ? '' : failure.message)
+            }
           }
           if (alive) timer = window.setTimeout(poll, space.busy ? 1800 : active ? 1900 : loadingOctop ? 2500 : changing ? 4500 : space.octop ? 8000 : 60000)
         }
@@ -7977,7 +8534,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           timer = window.setTimeout(poll, space.busy ? 1400 : active ? 1300 : loadingOctop ? 1800 : changing ? 3500 : space.octop ? 5000 : space.status === 'waiting' ? 15000 : 30000)
         }
         return () => { alive = false; window.clearTimeout(timer) }
-      }, [data?.org, space?.busy, space?.configured, space?.enabled, space?.octop, space?.status, space?.octopUrl, space?.sn, space?.pendingSn, active?.id, busy, uploading])
+      }, [data?.org, space?.busy, space?.configured, space?.enabled, space?.octop, space?.status, space?.octopUrl, space?.octopReadyOnce, space?.error, space?.sn, space?.pendingSn, active?.id, busy, uploading])
 
       useEffect(() => {
         followReply.current = true
@@ -7988,7 +8545,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         const smooth = (posting || (lastSent.current && lastSent.current.id === thread?.turns.at(-1)?.taskId))
           && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
         element.scrollTo({ top: element.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
-      }, [posting, thread?.id, thread?.turns.length, thread?.turns.at(-1)?.reply, thread?.turns.at(-1)?.status])
+      }, [posting, thread?.id, thread?.turns.length, thread?.turns.at(-1)?.reply, thread?.turns.at(-1)?.browser, thread?.turns.at(-1)?.status])
 
       const [panel, setPanel] = useState(null)
       const [pages, setPages] = useState([])
@@ -8006,18 +8563,28 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const activity = activities.find(item => item.turn.taskId === page?.taskId)
       const selectThread = (id, taskId) => {
         if (posting || uploading) return
-        open(null); setSelected(id); setDraft(''); setFiles([])
+        const next = id === main ? null : id
+        if (next !== selected) {
+          const key = chat => JSON.stringify([data.owner, data.org, chat])
+          drafts.current.set(key(selected), { draft, files, sn: space.sn })
+          const saved = drafts.current.get(key(next))
+          setSelected(next)
+          setDraft(saved?.draft || '')
+          setFiles(saved && saved.sn === space.sn ? saved.files : [])
+          drafts.current.delete(key(next))
+        }
+        if (taskId) open(null)
         if (taskId) window.requestAnimationFrame(() => document.getElementById('dot-turn-' + taskId)?.scrollIntoView({ block: 'center' }))
       }
       const openActivity = turn => open('活动', { kind: 'activity', taskId: turn.taskId })
       const send = () => {
-        if (locked || !ready || running.current || (!draft.trim() && !files.length)) return
+        if (sendLocked || !ready || running.current || (!draft.trim() && !files.length)) return
         const paths = files.map(f => f.path)
         const local = { taskId: 'sending-' + Date.now(), text: draft.trim(), files: paths, status: 'queued' }
         lastSent.current = { key: local.taskId, id: local.taskId }
         setPosting(local)
-        open(null)
-        void action('send', { text: draft, thread: thread?.id, channel, model: cloudModel, files: paths })
+        void action('send', { text: draft, thread: thread?.id, lane: selected === null ? 'main' : 'side', channel, model: cloudModel, files: paths,
+          surface: surface ? page.kind : undefined })
       }
       async function addFiles(list) {
         if (!list.length || uploading || running.current) return
@@ -8029,7 +8596,6 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           { owner: data.owner, org: data.org, command, sn: space.sn, ...args })
         running.current = true
         generation.current++
-        open(null)
         try {
           for (const file of list) {
             const progress = percent => setUploading(file.name + ' · ' + percent + '%')
@@ -8062,6 +8628,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const routeName = channel === 'cloud' ? '本地网关' : 'NPC'
       const activeModel = channel === 'cloud' ? cloudModel : space?.model
       const online = !!space?.octopUrl
+      const viewing = page?.kind === 'browser'
+      const surface = !!space?.configured && (page?.kind === 'desktop' || (online && viewing))
+      const nav = { back, close: () => open(null) }
+      const expand = () => open('自定义', { kind: 'browser', title: '云浏览器' })
+      const desktop = () => open('自定义', { kind: 'desktop', title: '远程桌面' })
+      const followImage = () => {
+        if (followReply.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
+      }
       const state = space?.operation || (ready ? (space.octop ? 'Octop 在线' : 'NPC 在线')
         : live && space.octop ? 'Octop 启动中' : stateLabel[space?.status] || '未配置')
       const workspace = () => open('自定义', { kind: 'settings' })
@@ -8106,18 +8680,20 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const custom = () => h(React.Fragment, null,
         dotLine('settings', '工作区设置', state, workspace),
         proxyButton(),
+        dotLine('brain', '长期记忆', space.memoryError ? '读取失败' : space.memory ? '仓库已同步' : '云端仓库', () => navigate({ kind: 'memory', title: '长期记忆' })),
         online ? h(React.Fragment, null,
           dotLine('person', '个人资料', 'USER.md', () => navigate({ kind: 'guide', title: '个人资料', path: 'USER.md' })),
           dotLine('file', '助理说明', 'AGENTS.md', () => navigate({ kind: 'guide', title: '助理说明', path: 'AGENTS.md' })),
-          dotLine('brain', '长期记忆', 'MEMORY.md', () => navigate({ kind: 'guide', title: '长期记忆', path: 'MEMORY.md' })),
+          dotLine('file', 'Octop 记忆文件', 'MEMORY.md', () => navigate({ kind: 'guide', title: 'Octop 记忆文件', path: 'MEMORY.md' })),
           dotLine('clock', '主动任务', 'PROACTIVE.md', () => navigate({ kind: 'guide', title: '主动任务', path: 'PROACTIVE.md' })),
           dotLine('box', '技能管理', '', () => navigate({ kind: 'skills', title: '技能管理' })),
           dotLine('team', '子助理', '', () => navigate({ kind: 'subagents', title: '子助理' })),
           dotSection('Octop'),
           [['person', '专家与角色', 'experts'], ['link', '连接器', 'connectors'], ['file', '知识库', 'knowledge'],
             ['clock', '定时任务', 'cron'], ['box', '插件管理', 'plugins'], ['settings', '模型管理', 'providers'],
-            ['chart', '用量统计', 'usage'], ['screen', '远程桌面', 'desktop'], ['key', '管理账号与登录', 'account']]
+            ['chart', '用量统计', 'usage'], ['browser', '云浏览器', 'browser'], ['screen', '远程桌面', 'desktop'], ['key', '管理账号与登录', 'account']]
             .map(([icon, title, kind]) => dotLine(icon, title, '', () => navigate({ kind, title })))) :
+          space.octopRetrySince != null ? h(WorkspaceStatus, { space, pollError }) :
           h('p', { className: 'dcnb-muted' }, space.octopIssue || 'Octop 在线后可以管理技能、记忆和助理说明。'))
       const settingsView = () => h(React.Fragment, null,
         space?.operation ? h(WorkspaceStatus, { space, pollError }) : null,
@@ -8130,11 +8706,19 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         space?.enabled || live ? dotLine('close', '停止工作区', '', () => void action('stop'), locked) : null)
       const panelContents = () => {
         if (showSettings) return settingsView()
+        if (page?.kind === 'memory') return h(AssistantMemory, {
+          key: [data.owner, data.org, page.source].join('/'), space, excerpt: page.excerpt,
+          busy: blocked, active: !!active, save: values => action('memory', values), reload: () => action('memoryRead'),
+        })
+        if (viewing) return online ? h(CloudBrowser, { key: [data.owner, data.org, space.sn].join('/'), data, desktop, nav })
+          : dotLine('screen', '请先启动 Octop', '工作区设置', workspace)
         if (page && !['guide','read','tree','skills','subagents','activity'].includes(page.kind)) {
-          return h(AssistantTools, { key: [data.org, space.sn, page.kind, page.item, page.role].join('/'), page, data, navigate, back,
+          return h(AssistantTools, { key: [data.org, space.sn, page.kind, page.item, page.role].join('/'), page, data, navigate, back, nav,
             runtime: () => open('运行'), insert: text => { setDraft(last => (last + '\n' + text).trim().slice(0, 6000)); open(null); compose.current?.focus() } })
         }
         if (activity) return h(DotActivity, { item: activity, blocked,
+          remember: () => navigate({ kind: 'memory', title: '长期记忆', source: activity.turn.taskId,
+            excerpt: ['我：' + activity.turn.text, activity.turn.reply && '助理：' + activity.turn.reply].filter(Boolean).join('\n') }),
           logs: () => navigate({ kind: 'logs', title: '执行日志', item: activity.turn.taskId }),
           openThread: () => selectThread(activity.thread.id, activity.turn.taskId),
           cancel: () => action('cancel', { taskId: activity.turn.taskId }) })
@@ -8146,14 +8730,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               if (busy || uploading) return
               if (files.length >= 6) { setError('每条消息最多附加 6 个文件'); return }
               setFiles(last => last.some(f => f.path === path) ? last : [...last, { path }])
-              open(null); compose.current?.focus()
+              compose.current?.focus()
             } })
         }
         if (panel === '活动') return activityList()
         if (panel === '运行') return runtime()
         return custom()
       }
-      const statusMessage = error || space?.error || pollError || space?.note || (live && space.heartbeatError)
+      const statusMessage = error || space?.error || pollError || space?.memoryError || space?.note || (live && space.heartbeatError)
       const notice = statusMessage ? h(Banner, { tone: error || space?.error ? 'error' : 'warn' }, String(statusMessage),
         space?.configLog && space.configured && page?.kind !== 'logs' ? dotLine('file', '配置日志', '', () => open('运行', { kind: 'logs', title: '配置日志', item: 'config' })) : null)
         : space?.pendingSn && space.sn === space.pendingSn && live ? h(Banner, { tone: 'warn' }, '设置已保存，重启工作区后生效。') : null
@@ -8165,12 +8749,21 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         className: 'dcnb-assist',
         style: panelStyle,
         ref: assistantRef,
-        onKeyDown: e => { if (e.key === 'Escape') page ? back() : open(null) },
+        onKeyDown: e => { if (e.key === 'Escape' && !document.fullscreenElement) page ? back() : open(null) },
       },
         h('div', { className: 'dcnb-assist-main', ...dropProps },
           dragging ? h('div', { className: 'dcnb-don-drop' }, h(DotIcon, { name: 'upload' }), '松开以上传文件或图片') : null,
           h('div', { className: 'dcnb-dot-toolbar' },
-            dotButton('new', '新对话', () => selectThread(''), { disabled: !space?.configured || busy || !!uploading }),
+            space?.configured ? h('div', { className: 'dcnb-chat-switch', role: 'group', 'aria-label': '切换对话' },
+              h('button', { type: 'button', 'data-current': selected === null, 'aria-pressed': selected === null,
+                onClick: () => selectThread(null), disabled: busy || !!uploading }, '主聊'),
+              sideChats.length ? h('select', { 'aria-label': '选择旁聊', 'data-current': selected !== null,
+                value: selected ?? '', disabled: busy || !!uploading, onChange: e => selectThread(e.target.value) },
+                h('option', { value: '', disabled: true }, '旁聊'),
+                sideChats.map(t => h('option', { key: t.id, value: t.id },
+                  (runningChats.includes(t) ? '● ' : '') + '旁聊 · ' + t.title))) :
+                h('button', { type: 'button', onClick: () => action('side'), disabled: blocked }, '旁聊'),
+              dotButton('plus', '新建旁聊', () => action('side'), { disabled: blocked })) : null,
             dotButton('run', '运行方式', () => open('运行')),
             !showPanel ? dotButton('panel', '活动与设置', () => open('活动')) : null),
           h('div', { className: 'dcnb-dot-person' }, h(DonAvatar),
@@ -8179,8 +8772,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('div', { className: 'dcnb-assist-scroll', ref: scroller,
             onScroll: ({ currentTarget: el }) => { followReply.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 } },
             h('div', { className: 'dcnb-dot-conversation' },
+              selected && !thread?.turns.length && !posting ? h('p', { className: 'dcnb-dot-compose-note' }, '新旁聊 · 独立对话，共用云端记忆') : null,
               [...(thread?.turns || []), ...(posting ? [posting] : [])].map(turn => {
                 const pending = ['running', 'queued'].includes(turn.status)
+                const images = replyImages(turn, space)
+                const reply = images.length ? (turn.reply || '').split('\n').filter(line => {
+                  const path = line.trim().replace(/^\x60|\x60$/g, '').replace(/^!\[[^\]]*\]\(([^)]+)\)$/, '$1')
+                  return !images.includes(path)
+                }).join('\n').trim() : turn.reply
                 const sent = lastSent.current?.id === turn.taskId
                 const key = sentKeys.current.get(turn.taskId) || turn.taskId
                 return h(React.Fragment, { key },
@@ -8189,11 +8788,17 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
                       source: posting === turn ? files.find(f => f.path === path)?.source : undefined,
                       onClick: () => open('文件', { kind: 'read', path, title: attachmentName(path) }) })),
                     turn.attachmentOnly ? null : turn.text),
-                  turn.reply ? h('div', { key: 'reply', className: 'dcnb-dot-bubble dcnb-dot-answer', 'data-new': sent || pending },
-                    renderNpcMarkdown(turn.reply)) : null,
+                  online && turn.browser && turn.sn === space.sn ? pending && !viewing
+                    ? h(CloudBrowser, { key: 'browser', data, expand, desktop })
+                    : h('button', { type: 'button', className: 'dcnb-cloud-link', onClick: expand },
+                      h(DotIcon, { name: 'browser' }), '打开云浏览器') : null,
+                  reply ? h('div', { key: 'reply', className: 'dcnb-dot-bubble dcnb-dot-answer', 'data-new': sent || pending },
+                    renderNpcMarkdown(reply)) : null,
+                  images.map(path => h(DonAttachment, { key: path, path, data, output: true, loaded: followImage })),
+                  turn.imageError && !images.length ? h('div', { className: 'dcnb-dot-bubble' }, '图片未能保存，请在输出文件中检查。') : null,
                   pending && !turn.reply ? h('div', { key: 'loading', className: 'dcnb-dot-bubble dcnb-dot-typing',
                     'data-new': sent, role: 'status', 'aria-label': identity.name + ' 正在回复' }, h('i'), h('i'), h('i')) : null,
-                  !pending && (!turn.reply || turn.error) ? h('div', { className: 'dcnb-dot-bubble' }, turn.error || dotStates[turn.status]) : null)
+                  !pending && ((!turn.reply && !images.length) || turn.error) ? h('div', { className: 'dcnb-dot-bubble' }, turn.error || dotStates[turn.status]) : null)
               }),
               !showPanel ? notice : null)),
           space?.configured ? h('div', { className: 'dcnb-dot-compose' },
@@ -8201,10 +8806,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               files.map(f => h(DonAttachment, { key: f.path, ...f, data, remove: true,
                 onClick: () => setFiles(last => last.filter(item => item.path !== f.path)) }))) : null,
             uploading ? h('div', { className: 'dcnb-dot-compose-note', role: 'status', style: { overflowWrap: 'anywhere' } }, '上传中 · ' + uploading) : null,
-            active?.id === thread?.id && active?.turns.at(-1)?.channel === 'cloud' ? h('div', { className: 'dcnb-dot-compose-note' },
-              h('button', { type: 'button', disabled: blocked, onClick: () => action('cancel', { taskId: active.turns.at(-1).taskId }) }, '停止本轮')) : null,
-            active && active.id !== thread?.id ? h('div', { className: 'dcnb-dot-compose-note' },
-              h('button', { onClick: () => selectThread(active.id) }, '查看进行中的任务')) : null,
+            currentActive && thread.turns.at(-1)?.channel === 'cloud' ? h('div', { className: 'dcnb-dot-compose-note' },
+              h('button', { type: 'button', disabled: blocked, onClick: () => action('cancel', { taskId: thread.turns.at(-1).taskId }) }, '停止本轮')) : null,
+            otherActive ? h('div', { className: 'dcnb-dot-compose-note' },
+              h('button', { onClick: () => selectThread(otherActive.id) },
+                (otherActive.id === main ? '主聊' : '旁聊') + '正在运行' + (!space.parallelChats ? '，请等它结束后再发送' : ' · 查看'))) : null,
             h('input', { type: 'file', multiple: true, hidden: true, ref: picker, onChange: e => {
               const list = Array.from(e.target.files)
               e.target.value = ''
@@ -8215,15 +8821,15 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               h('textarea', { ref: compose, rows: 1, maxLength: 6000, placeholder: '发送消息', value: posting ? '' : draft,
                 disabled: busy, 'aria-label': '发送消息', onChange: e => setDraft(e.target.value),
                 onKeyDown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } } }),
-              ready ? dotButton('send', '发送', send, { className: 'dcnb-dot-icon dcnb-dot-send', disabled: locked || (!draft.trim() && !files.length) })
+              ready ? dotButton('send', '发送', send, { className: 'dcnb-dot-icon dcnb-dot-send', disabled: sendLocked || (!draft.trim() && !files.length) })
                 : dotButton('settings', '配置工作区', workspace))) : null),
         showPanel ? h(PanelResizer, {
           width: panelWidth || 425,
           onChange: width => setPanelWidth(width),
           onCommit: persistWidth,
         }) : null,
-        showPanel ? h('aside', { className: 'dcnb-dot-panel', 'data-octop': drawer, 'aria-label': identity.name + ' 详情' },
-          h('div', { className: 'dcnb-dot-panel-header' },
+        showPanel ? h('aside', { className: 'dcnb-dot-panel', 'data-octop': drawer, 'data-remote': !!surface, 'aria-label': identity.name + ' 详情' },
+          surface ? null : h('div', { className: 'dcnb-dot-panel-header' },
             page && space?.configured ? dotButton('back', '返回', back) : null,
             drawer ? h('div', { className: 'dcnb-ot-breadcrumb' }, '自定义', h('span', null, '/'),
               h('strong', null, page.title || '工作区设置')) : null,
