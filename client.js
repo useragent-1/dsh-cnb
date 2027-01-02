@@ -47,18 +47,21 @@ window.__ModuleLoader__.load({
 .dcnb-assist-main{display:flex;flex-direction:column;flex:1;min-width:0;position:relative}
 .dcnb-dot-toolbar{display:flex;gap:4px;justify-content:flex-end;align-items:center;padding:10px 14px;position:absolute;inset:0 0 auto;z-index:2;pointer-events:none;background:linear-gradient(var(--paper),transparent)}
 .dcnb-dot-toolbar>*{pointer-events:auto}
-.dcnb-chat-switch{display:flex;min-width:0;align-items:center;gap:2px;margin-right:auto;padding:3px;border-radius:24px;background:var(--soft);font-size:13px}
-.dcnb-chat-switch :is(button,select){font:inherit;color:var(--muted);background:none;border:none;cursor:pointer;border-radius:18px;min-width:0;padding:5px 12px;line-height:20px}
-.dcnb-chat-switch button{flex:none;white-space:nowrap}
-.dcnb-chat-switch select{max-width:155px;flex:1;text-overflow:ellipsis;padding-right:4px}
-.dcnb-chat-switch option{background:var(--paper);color:var(--dsw-alias-label-primary)}
-.dcnb-chat-switch [data-current=true]{color:inherit;background:var(--paper);box-shadow:0 1px 4px #0001}
-.dcnb-chat-switch button:last-child{width:30px;display:grid;place-items:center;padding:5px}
-.dcnb-chat-switch button:hover{color:inherit}
-.dcnb-chat-switch :disabled{opacity:.55}
-.dcnb-assist-main:has(.dcnb-chat-switch)>.dcnb-dot-person{padding-top:50px}
+.dcnb-history-list{display:grid;gap:5px}
+.dcnb-history-summary{margin:0 0 9px;padding:4px 9px 10px;color:var(--muted);font-size:13px}
+.dcnb-history-row{display:flex;align-items:center;gap:11px;width:100%;min-width:0;border:1px solid var(--line);border-radius:13px;padding:11px;text-align:left;font:inherit;color:inherit;background:transparent}
+.dcnb-history-row:hover,.dcnb-history-row[aria-current=true]{background:var(--soft)}
+.dcnb-history-row[aria-current=true]{border-color:color-mix(in srgb,#5378f4 55%,var(--line))}
+.dcnb-history-row>svg{width:18px;height:18px;color:var(--muted);flex:none}
+.dcnb-history-row>span{min-width:0;flex:1}
+.dcnb-history-row strong,.dcnb-history-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcnb-history-row strong{font-size:14px;font-weight:550;line-height:1.5}
+.dcnb-history-row small{font-size:12px;color:var(--muted);margin-top:3px}
+.dcnb-history-title{font-size:16px;font-weight:650;margin-left:9px}
+.dcnb-history-empty{margin:26px 10px;text-align:center;color:var(--muted);font-size:14px}
+.dcnb-assist-main:has(.dcnb-history-trigger)>.dcnb-dot-person{padding-top:50px}
 .dcnb-memory-path{overflow-wrap:anywhere}
-@container(max-width:480px){.dcnb-dot-toolbar{padding:6px;gap:1px}.dcnb-chat-switch :is(button,select){padding-inline:7px}}
+@container(max-width:480px){.dcnb-dot-toolbar{padding:6px;gap:1px}}
 .dcnb-dot-icon,.dcnb-dot-pill,.dcnb-dot-line,.dcnb-dot-tab,.dcnb-dot-activity{appearance:none;border:0;font:inherit;color:inherit;background:transparent;padding:0}
 .dcnb-dot-icon{width:34px;height:34px;display:inline-grid;place-items:center;border-radius:50%;flex:none}
 .dcnb-dot-icon svg,.dcnb-dot-line svg{width:18px;height:18px;flex:none}
@@ -7161,7 +7164,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           ),
         h('div', { className: 'dcnb-muted', style: { fontSize: 12, lineHeight: 1.75 } },
           'DSH 在线且当前账号已登录时，每 5 分钟巡检一次。运行环境、构建和调用模型会消耗所选组织的额度。切换组织后，已启动的工作区会继续运行。'),
-        changed ? h(Banner, { tone: 'warn' }, '云环境配置在下一次启动时生效。需要立即生效时，请先保存、停止工作区，再启动。') : null,
+        changed ? h(Banner, { tone: 'warn' }, '云环境配置在下一次启动时生效。需要立即生效时，请先保存，再选择重启该环境。') : null,
         h('div', { className: 'dcnb-row' },
           h('button', { className: 'dcnb-assist-start', type: 'submit', disabled: busy || !org || (vpnOnly && !proxyChanged) },
             busy ? '处理中…' : !org ? '请先选择组织' : !space?.created ? '创建并启动' : space.status === 'running' ? '保存设置' : '保存并启动'),
@@ -7187,6 +7190,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         brain: 'M12 5C10 1 5 3 5 7 1 8 2 14 4 15c-2 5 6 8 8 4 2 4 10 1 8-4 3-2 3-7-1-8 0-4-5-6-7-2zM12 5v14M5 7l3 3M19 7l-3 3M4 15h3m13 0h-3',
         box: 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
         clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
+        history: 'M3 12a9 9 0 1 1 2.6 6.4M3 6v6h6M12 7v5l3 2',
+        chat: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2zM7 9h10M7 13h7',
         team: 'M13 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M3 20a7 6 0 0 1 14 0M17 5a3 3 0 0 1 0 6M18 14q4 1 4 6',
         settings: 'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
         link: 'M10 14l4-4M9 8l3-3a5 5 0 0 1 7 7l-3 3M15 16l-3 3a5 5 0 0 1-7-7l3-3',
@@ -7318,7 +7323,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('small', { role: 'status' }, status || (changed ? '尚未保存' : !space.memoryReady ? '未同步' :
             base.revision ? '已从仓库读取' : '尚未创建'))),
         h('p', { className: 'dcnb-memory-path' }, space.repo, ' · main', h('br'), h('code', null, 'DSH-MEMORY.md')),
-        h('p', null, '环境重建后自动从仓库读取。主聊和旁聊共用，每轮都会提供给所选模型。保存会触发一次 CNB 构建，使用组织额度。'),
+        h('p', null, '环境重建后自动从仓库读取。所有对话共用，每轮都会提供给所选模型。保存会触发一次 CNB 构建，使用组织额度。'),
         h('p', null, '仓库成员可查看 Git 历史。请勿存入密码、密钥或隐私信息。'),
         space.memoryError ? h('p', { role: 'alert' }, space.memoryError) : null,
         space.memoryDraft ? h('button', { className: 'dcnb-btn', type: 'button', disabled: busy || draft.includes(space.memoryDraft),
@@ -8437,7 +8442,6 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const identity = useAssistantName(data?.owner, data?.org)
       const threads = space?.threads ?? []
       const main = space?.mainThread === undefined ? threads[0]?.id : space.mainThread
-      const sideChats = threads.filter(t => t.id !== main)
       const thread = threads.find(row => row.id === (selected ?? main))
       const checkedAt = useRef()
       checkedAt.current = space?.checkedAt
@@ -8448,10 +8452,11 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       const live = space?.status === 'running'
       const ready = live && space.enabled && (!space.octop || !!space.octopUrl)
       const channel = space?.octop ? space.channel ?? 'npc' : 'npc'
+      const directNpc = live && space.enabled && space.octop && !space.octopUrl && channel === 'npc' && !!space.octopIssue
       const cloudModel = space?.cloudModel ?? data?.defaults.model ?? 'deepseek-v4.1-flash'
       const blocked = busy || space?.busy || !!uploading
       const locked = blocked || !!active
-      const sendLocked = blocked || currentActive || runningChats.length >= 2 || (!!active && !space.parallelChats)
+      const sendLocked = blocked || !!active
       const syncLabel = { synced: '已同步', edited: '有本地修改，已暂停同步', pending: '同步待重试', starting: '正在同步' }
       const stateLabel = { running: '运行中', stopped: '已停止', starting: '启动中', stopping: '停止中', waiting: '等待启动' }
 
@@ -8484,7 +8489,6 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           }
           setData(result)
           if (op === 'configure') { setFiles([]); open('运行') }
-          if (op === 'side') selectThread(result.space.threads[0].id)
           if (op === 'state' || op === 'send') {
             if (op === 'state') { setSelected(null); drafts.current.clear() }
             // A send can finish after the user has navigated to a different panel.
@@ -8576,15 +8580,36 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         if (taskId) open(null)
         if (taskId) window.requestAnimationFrame(() => document.getElementById('dot-turn-' + taskId)?.scrollIntoView({ block: 'center' }))
       }
+      const history = () => {
+        const rows = threads.filter(row => row.turns.length).slice().sort((a, b) =>
+          Date.parse(b.turns.at(-1).createdAt || 0) - Date.parse(a.turns.at(-1).createdAt || 0))
+        return h('div', { className: 'dcnb-history-list', 'aria-label': '对话历史列表' },
+          h('p', { className: 'dcnb-history-summary' }, rows.length ? rows.length + ' 段对话 · 按最近时间排列' : '对话将在此保留'),
+          !rows.length ? h('p', { className: 'dcnb-history-empty' }, '暂无历史对话') : null,
+          rows.map(row => {
+            const current = thread?.id === row.id
+            const last = row.turns.at(-1)
+            const date = new Date(last.createdAt)
+            const when = Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : ''
+            const title = String(row.turns[0]?.text || row.title || '对话').trim().slice(0, 80) || '对话'
+            return h('button', { key: row.id, type: 'button', className: 'dcnb-history-row', 'aria-current': current ? 'true' : undefined,
+              disabled: !!posting || !!uploading, title, onClick: () => { selectThread(row.id); open(null) } },
+              h(DotIcon, { name: 'chat' }), h('span', null, h('strong', null, title),
+                h('small', null, [when, row.turns.length + ' 轮', runningChats.includes(row) ? '进行中' : current ? '当前对话' : ''].filter(Boolean).join(' · '))),
+              h(DotIcon, { name: current ? 'check' : 'forward' }))
+          }))
+      }
       const openActivity = turn => open('活动', { kind: 'activity', taskId: turn.taskId })
       const send = () => {
-        if (sendLocked || !ready || running.current || (!draft.trim() && !files.length)) return
+        if (sendLocked || !(ready || directNpc) || running.current || (!draft.trim() && !files.length)) return
+        if (directNpc && files.length) { setError('独立 NPC 不支持附件，请等待 Octop 上线'); return }
+        if (directNpc && !window.confirm('Octop 尚未就绪。使用独立 NPC 处理这条纯文本消息并消耗组织额度？')) return
         const paths = files.map(f => f.path)
         const local = { taskId: 'sending-' + Date.now(), text: draft.trim(), files: paths, status: 'queued' }
         lastSent.current = { key: local.taskId, id: local.taskId }
         setPosting(local)
         void action('send', { text: draft, thread: thread?.id, lane: selected === null ? 'main' : 'side', channel, model: cloudModel, files: paths,
-          surface: surface ? page.kind : undefined })
+          surface: surface ? page.kind : undefined, directNpc })
       }
       async function addFiles(list) {
         if (!list.length || uploading || running.current) return
@@ -8654,6 +8679,14 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             group.map(({ turn }) => h('button', { className: 'dcnb-dot-activity', key: turn.taskId, onClick: () => openActivity(turn) },
               dotTick(turn.status), h('div', null, h('strong', null, turn.text), h('small', null, dotSummary(turn)))))) : null
         }))
+      const restart = () => {
+        if (locked || !live || !space?.enabled || space.restartPending) return
+        if (!window.confirm('重启将先停止当前云环境，再按原配置启动同一仓库。未提交文件及环境内临时数据可能丢失，并消耗新的开发核时。请确认已备份且没有运行中的任务。继续重启？')) return
+        void action('restart', { sn: space.sn, confirm: true })
+        open('运行')
+      }
+      const restartLine = () => live && space?.enabled && !space.restartPending
+        ? dotLine('run', '重启该环境', '停止后重新启动', restart, locked) : null
       const runtime = () => h(React.Fragment, null,
         dotSection('运行方式'),
         [['cloud', '本地网关', '使用云环境自带的 CNB 模型网关'], ['npc', 'NPC', '通过 WorkBuddyCode 构建运行，使用组织额度']].map(([id, name, detail]) =>
@@ -8673,6 +8706,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         dotSection('云环境'),
         h(WorkspaceStatus, { space, pollError }),
         proxyButton(),
+        restartLine(),
         dotLine('screen', data.org, '工作区设置', workspace),
         dotLine('clock', cpuValue(space.cpus) + ' 核 · ' + (cpuValue(space.cpus) * 2) + ' GB', space.keepAlive ? '自动保活 ' + space.hours + ' 小时' : '未保活', workspace),
         space.sn ? dotLine('file', '环境日志', '', () => navigate({ kind: 'logs', title: '环境日志' })) : null,
@@ -8703,7 +8737,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           organizations.map(org => h('option', { key: org, value: org }, org))),
         h(AssistantSettings, { key: data.org + '/' + page?.kind, vpnOnly, data, busy: locked, submit: values => action('configure', values), close: () => open(null) }),
         space?.created ? h('p', { className: 'dcnb-muted' }, syncLabel[space.sync] || '') : null,
-        space?.enabled || live ? dotLine('close', '停止工作区', '', () => void action('stop'), locked) : null)
+        restartLine(),
+        space?.enabled || live ? dotLine('close', '停止工作区', '', () => void action('stop'), locked || !!space.restartPending) : null)
       const panelContents = () => {
         if (showSettings) return settingsView()
         if (page?.kind === 'memory') return h(AssistantMemory, {
@@ -8733,6 +8768,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               compose.current?.focus()
             } })
         }
+        if (panel === '历史') return history()
         if (panel === '活动') return activityList()
         if (panel === '运行') return runtime()
         return custom()
@@ -8754,16 +8790,8 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
         h('div', { className: 'dcnb-assist-main', ...dropProps },
           dragging ? h('div', { className: 'dcnb-don-drop' }, h(DotIcon, { name: 'upload' }), '松开以上传文件或图片') : null,
           h('div', { className: 'dcnb-dot-toolbar' },
-            space?.configured ? h('div', { className: 'dcnb-chat-switch', role: 'group', 'aria-label': '切换对话' },
-              h('button', { type: 'button', 'data-current': selected === null, 'aria-pressed': selected === null,
-                onClick: () => selectThread(null), disabled: busy || !!uploading }, '主聊'),
-              sideChats.length ? h('select', { 'aria-label': '选择旁聊', 'data-current': selected !== null,
-                value: selected ?? '', disabled: busy || !!uploading, onChange: e => selectThread(e.target.value) },
-                h('option', { value: '', disabled: true }, '旁聊'),
-                sideChats.map(t => h('option', { key: t.id, value: t.id },
-                  (runningChats.includes(t) ? '● ' : '') + '旁聊 · ' + t.title))) :
-                h('button', { type: 'button', onClick: () => action('side'), disabled: blocked }, '旁聊'),
-              dotButton('plus', '新建旁聊', () => action('side'), { disabled: blocked })) : null,
+            space?.configured ? dotButton('history', '对话历史记录', () => open(panel === '历史' ? null : '历史'),
+              { className: 'dcnb-dot-icon dcnb-history-trigger', 'aria-expanded': panel === '历史' }) : null,
             dotButton('run', '运行方式', () => open('运行')),
             !showPanel ? dotButton('panel', '活动与设置', () => open('活动')) : null),
           h('div', { className: 'dcnb-dot-person' }, h(DonAvatar),
@@ -8772,7 +8800,6 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
           h('div', { className: 'dcnb-assist-scroll', ref: scroller,
             onScroll: ({ currentTarget: el }) => { followReply.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 } },
             h('div', { className: 'dcnb-dot-conversation' },
-              selected && !thread?.turns.length && !posting ? h('p', { className: 'dcnb-dot-compose-note' }, '新旁聊 · 独立对话，共用云端记忆') : null,
               [...(thread?.turns || []), ...(posting ? [posting] : [])].map(turn => {
                 const pending = ['running', 'queued'].includes(turn.status)
                 const images = replyImages(turn, space)
@@ -8810,7 +8837,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               h('button', { type: 'button', disabled: blocked, onClick: () => action('cancel', { taskId: thread.turns.at(-1).taskId }) }, '停止本轮')) : null,
             otherActive ? h('div', { className: 'dcnb-dot-compose-note' },
               h('button', { onClick: () => selectThread(otherActive.id) },
-                (otherActive.id === main ? '主聊' : '旁聊') + '正在运行' + (!space.parallelChats ? '，请等它结束后再发送' : ' · 查看'))) : null,
+                '另一段对话正在运行 · 查看进度')) : null,
             h('input', { type: 'file', multiple: true, hidden: true, ref: picker, onChange: e => {
               const list = Array.from(e.target.files)
               e.target.value = ''
@@ -8821,23 +8848,24 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               h('textarea', { ref: compose, rows: 1, maxLength: 6000, placeholder: '发送消息', value: posting ? '' : draft,
                 disabled: busy, 'aria-label': '发送消息', onChange: e => setDraft(e.target.value),
                 onKeyDown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } } }),
-              ready ? dotButton('send', '发送', send, { className: 'dcnb-dot-icon dcnb-dot-send', disabled: sendLocked || (!draft.trim() && !files.length) })
+              ready || directNpc ? dotButton('send', directNpc ? '使用独立 NPC 发送' : '发送', send, { className: 'dcnb-dot-icon dcnb-dot-send', disabled: sendLocked || (!draft.trim() && !files.length) })
                 : dotButton('settings', '配置工作区', workspace))) : null),
         showPanel ? h(PanelResizer, {
           width: panelWidth || 425,
           onChange: width => setPanelWidth(width),
           onCommit: persistWidth,
         }) : null,
-        showPanel ? h('aside', { className: 'dcnb-dot-panel', 'data-octop': drawer, 'data-remote': !!surface, 'aria-label': identity.name + ' 详情' },
+        showPanel ? h('aside', { className: 'dcnb-dot-panel', 'data-octop': drawer, 'data-remote': !!surface, 'aria-label': panel === '历史' ? '对话历史记录' : identity.name + ' 详情' },
           surface ? null : h('div', { className: 'dcnb-dot-panel-header' },
             page && space?.configured ? dotButton('back', '返回', back) : null,
+            panel === '历史' ? h('strong', { className: 'dcnb-history-title' }, '对话历史记录') : null,
             drawer ? h('div', { className: 'dcnb-ot-breadcrumb' }, '自定义', h('span', null, '/'),
               h('strong', null, page.title || '工作区设置')) : null,
             h('span', { className: 'dcnb-spacer' }),
             activity ? dotButton('more', '查看对话', () => selectThread(activity.thread.id, activity.turn.taskId)) : null,
-            space?.configured ? dotButton('panel', '关闭详情', () => open(null), { 'aria-expanded': true }) : null),
-          !page || !space?.configured ? h('div', { className: 'dcnb-dot-person' }, h(DonAvatar), h(AssistantName, identity)) : null,
-          !page && space?.configured ? h(React.Fragment, null,
+            space?.configured ? dotButton(panel === '历史' ? 'close' : 'panel', panel === '历史' ? '关闭历史记录' : '关闭详情', () => open(null), { 'aria-expanded': true }) : null),
+          panel !== '历史' && (!page || !space?.configured) ? h('div', { className: 'dcnb-dot-person' }, h(DonAvatar), h(AssistantName, identity)) : null,
+          panel !== '历史' && !page && space?.configured ? h(React.Fragment, null,
             h('div', { className: 'dcnb-dot-tabs', role: 'tablist' },
               ['活动', '文件', '运行', '自定义'].map(tab => h('button', { key: tab, className: 'dcnb-dot-tab', role: 'tab',
                 'aria-selected': showPanel === tab, onClick: () => open(tab) }, tab)))) : null,

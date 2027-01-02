@@ -2,7 +2,7 @@
  "name": "我的插件目录",
  "url": "https://github.com/useragent-1/dsh-cnb",
  "source": "https://github.com/useragent-1/dsh-cnb",
- "updated": "2027-01-01",
+ "updated": "2027-01-02",
  "count": 1,
  "categories": {
   "model": {
@@ -22,7 +22,7 @@
     "zh": "在 DSH 中管理 CNB 多账号、仓库和云开发环境。支持模板部署与自动修复、环境地址自愈、云模型网关接入和组织 AI 用量查询。Octop 助理可通过本地模型网关或 NPC 运行。支持为 DSH 主机、仓库和助理工作区配置 OpenRung 代理。"
    },
    "npm": "dsh-cnb",
-   "version": "0.35.12",
+   "version": "0.35.13",
    "stars": 3,
    "starsCheckedAt": "2027-01-01T10:59:54.136Z",
    "downloads": 5800,
