@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import urllib.error
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -263,27 +264,115 @@ def jpeg_viewport(jpeg):
     return None
 
 
-def watch_browser(view, install):
-    from websockets.sync.client import connect
+# Run installs on loopback, independently of the DSH client's HTTP connection.
+# Both installers may run apt/dpkg. Only one may modify the container at a time.
+install_lock = Lock()
+desktop_lock = Lock()
+desktop_job = {}
+
+
+class SetupFailure(Exception):
+    pass
+
+
+def install_component(component, job):
+    name = "远程桌面" if component == "desktop" else "Chromium"
+    job["line"] = "等待另一个组件安装完成"
+    with install_lock:
+        job["line"] = "正在准备" + name
+        req = urllib.request.Request("http://127.0.0.1:8088/api/" + component + "/install",
+            data=b"", headers={"Authorization": "Bearer " + login("admin"), "Accept-Language": "zh-CN"})
+        deadline = time.monotonic() + 900
+        cause = None
+        with urllib.request.urlopen(req, timeout=900) as res:
+            for line in res:
+                if time.monotonic() > deadline:
+                    raise TimeoutError()
+                if not line.startswith(b"data:"):
+                    continue
+                event = json.loads(line[5:])
+                # Never forward raw package-manager output, URLs or credentials.
+                log = str(event.get("log", "")) + " " + str(event.get("error", ""))
+                for pattern, stage in (
+                    ("No space left|空间不足", "云环境磁盘空间不足"),
+                    ("Could not resolve|Failed to fetch|apt-get update failed|无法解析", "云环境无法访问软件源"),
+                    ("dpkg.*lock|Could not get lock", "云端软件包管理器被占用"),
+                    ("timed out|timeout|超时", "云端下载或启动超时"),
+                    ("apt|依赖|packages|dependencies", "正在安装系统依赖"),
+                    ("Chromium|download|下载", "正在准备 Chromium"),
+                    ("start|启动", "正在启动" + name),
+                    ("install|安装", "正在安装" + name),
+                ):
+                    if re.search(pattern, log, re.I):
+                        if stage.startswith("正在"):
+                            job["line"] = stage
+                        else:
+                            cause = stage
+                        break
+                if event.get("done"):
+                    if not event.get("success"):
+                        detail = cause or ("上一步：" + job["line"] + "，请检查工作区日志")
+                        raise SetupFailure(name + "安装失败 · " + detail)
+                    job["line"] = "正在验证" + name
+                    return
+            raise SetupFailure(name + "安装连接中断，请检查云端状态")
+
+
+def setup_error(error):
+    if isinstance(error, SetupFailure):
+        return str(error)
+    if isinstance(error, urllib.error.HTTPError):
+        return "Octop 返回 HTTP " + str(error.code) + ("，请检查账号权限" if error.code in (401, 403) else "")
+    if isinstance(error, TimeoutError):
+        return "云端安装或启动超时，请检查网络和可用资源"
+    return "Octop 服务连接异常，请检查云端日志"
+
+
+def start_desktop(job):
     try:
+        install_component("desktop", job)
+        status = api("desktop/status", token=login("admin"))
+        if not status.get("ok") or status.get("setup_state") != "ready" or not status.get("display"):
+            raise SetupFailure("桌面安装后未检测到可用显示器，请检查云端日志")
+        job.update(line="远程桌面已就绪", failed=False)
+    except Exception as error:
+        job.update(line=setup_error(error), failed=True)
+    finally:
+        job["busy"] = False
+
+
+def desktop_install(data):
+    global desktop_job
+    if phase != "ready" or data.get("action") not in ("status", "start"):
+        return 400, {}
+    with desktop_lock:
+        if data["action"] == "start" and not desktop_job.get("busy"):
+            desktop_job = dict(busy=True, line="正在准备远程桌面", started=time.monotonic())
+            Thread(target=start_desktop, args=(desktop_job,), daemon=True).start()
+        result = {k: desktop_job[k] for k in ("busy", "line", "failed") if k in desktop_job}
+        if result.get("busy"):
+            result["elapsed"] = int(time.monotonic() - desktop_job["started"])
+        return 200, result
+
+
+def watch_browser(view, install):
+    try:
+        from websockets.sync.client import connect
         if install:
-            req = urllib.request.Request("http://127.0.0.1:8088/api/browser/install", data=b"",
-                headers={"Authorization": "Bearer " + login("admin")})
-            with urllib.request.urlopen(req, timeout=180) as res:
-                for line in res:
-                    if line.startswith(b"data:"):
-                        event = json.loads(line[5:])
-                        if event.get("done"):
-                            if not event.get("success"):
-                                raise ValueError()
-                            break
+            install_component("browser", view)
         token = login("dsh")
         passive = view["passive"]
         env = None if passive else api("browser/env-status", token=token)
         if env is not None and not env.get("browsers_ok"):
+            if install:
+                if env.get("needs_enable"):
+                    raise SetupFailure("Chromium 已安装，但 Octop 未确认启用，请检查工作区写入权限")
+                raise SetupFailure("安装后未检测到可用的 Chromium，请检查云端软件源和磁盘空间")
             with browser_lock:
                 view["state"] = "disabled" if env.get("needs_enable") else "missing"
             return
+        with browser_lock:
+            view.update(state="starting", line="正在连接浏览器画面")
         url = "ws://127.0.0.1:8088/api/browser-stream/ws?token=" + token
         if passive:
             # Desktop ownership works even when Chromium isn't installed.
@@ -341,9 +430,9 @@ def watch_browser(view, install):
                             view.update(nextResize=view["received"] + 0.5, retries=view.get("retries", 0) + 1)
                         if view.get("frame") != jpeg:
                             view.update(frame=jpeg, seq=view["seq"] + 1, state="live")
-    except Exception:
+    except Exception as error:
         with browser_lock:
-            view["state"] = "error"
+            view.update(state="error", line=setup_error(error), installFailed=install)
     finally:
         with browser_lock:
             for key in ("frame", "socket", "token", "lease", "tabs", "host"):
@@ -433,7 +522,8 @@ def browser_action(data):
     with browser_lock:
         now = time.monotonic()
         state = browser and browser["state"]
-        install = action == "enable" and state in ("missing", "disabled")
+        install = action == "enable" and (not browser or browser["passive"] or
+                                          state in ("idle", "disabled", "missing", "error"))
         passive = action == "observe"
         width, height = data.get("width", 1280), data.get("height", 800)
         if type(width) is not int or type(height) is not int or not (320 <= width <= 1600 and 240 <= height <= 1600):
@@ -441,10 +531,10 @@ def browser_action(data):
         switch = browser and ((browser["passive"] and not passive) or
                               (passive and (state in ("missing", "disabled") or
                                (not browser["passive"] and now - browser["watching"] > 15 and state != "installing"))))
-        if not state or switch or state == "idle" or (state in ("missing", "disabled", "error") and
-                                           (install or action == "retry" or now - browser["seen"] > 15)):
+        if install or not state or switch or state == "idle" or (state in ("missing", "disabled", "error") and
+                                           (action == "retry" or now - browser["seen"] > 15)):
             browser = dict(state="installing" if install else "starting", seen=now, seq=secrets.randbits(42),
-                           passive=passive, width=width, height=height, watching=now)
+                           passive=passive, width=width, height=height, watching=now, started=now)
             Thread(target=watch_browser, args=(browser, install), daemon=True).start()
         browser["seen"] = now
         if passive:
@@ -453,6 +543,9 @@ def browser_action(data):
         if "width" in data and (width, height) != (browser["width"], browser["height"]):
             browser.update(width=width, height=height, retries=0, nextResize=0)
         result = {k: browser[k] for k in ("state", "seq", "host", "lease", "control", "headless", "tabs") if k in browser}
+        if browser["state"] in ("installing", "error", "starting"):
+            result.update(line=browser.get("line"), installFailed=browser.get("installFailed", False),
+                          elapsed=int(now - browser["started"]))
         if browser["state"] == "live" and browser["seq"] != data.get("seq"):
             result["frame"] = browser["frame"]
         return 200, result
@@ -700,6 +793,8 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path != "/v1/chat/completions":
                     return self.respond(404, {})
                 return self.chat(data)
+            if self.path == "/desktop-install":
+                return self.respond(*desktop_install(data))
             if self.path == "/browser":
                 return self.respond(*browser_action(data))
             if self.path in ("/turn", "/progress", "/cancel"):

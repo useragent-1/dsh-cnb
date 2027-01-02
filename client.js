@@ -7479,6 +7479,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       useEffect(() => {
         let stopped = false, timer, seq, failures = 0
         let action = attempt.action
+        let enabling = action === 'enable'
         setView({ state: action === 'enable' ? 'installing' : 'starting' })
         const poll = async () => {
           if (document.hidden) { timer = window.setTimeout(poll, 1000); return }
@@ -7489,7 +7490,16 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
             action = 'watch'
             seq = next.seq
             const image = next.frame && 'data:image/jpeg;base64,' + next.frame
-            setView(last => next.state !== 'live' ? { state: next.state }
+            // Older relays can drop back to "missing" after a completed install.
+            // Stop here instead of silently showing the same install prompt again.
+            if (next.state === 'installing') enabling = true
+            if (enabling && ['missing', 'disabled'].includes(next.state)) {
+              setView({ state: 'error', error: '启用后仍未检测到 Chromium。请保存助理工作区设置并重启工作区，使用预装镜像。' })
+              return
+            }
+            if (next.state === 'live') enabling = false
+            const progress = next.line && (next.line + (next.elapsed > 0 && next.state !== 'error' ? ' · ' + next.elapsed + ' 秒' : ''))
+            setView(last => next.state !== 'live' ? { state: next.state, progress, installFailed: next.installFailed }
               : { state: 'live', image: image || last.image, host: next.host,
                   control: next.control, lease: next.lease, tabs: next.tabs, headless: next.headless })
             if (['starting', 'live', 'installing'].includes(next.state)) {
@@ -7617,10 +7627,12 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               const text = event.clipboardData.getData('text')
               if (text) input({ type: 'type', text })
             } : undefined }) :
-            h('div', { role: 'status' }, h(DotIcon, { name: 'browser' }), h('span', null, view.error || labels[view.state]),
+            h('div', { role: 'status' }, h(DotIcon, { name: 'browser' }), h('span', null, view.error || view.progress || labels[view.state]),
               enable ? h('button', { type: 'button', onClick: () => setAttempt({ action: 'enable' }) },
                 view.state === 'missing' ? '安装并启用 Chromium' : '启用 Chromium') : null,
-              view.state === 'error' ? h('button', { type: 'button', onClick: () => setAttempt({ action: 'retry' }) }, '重新连接') : null,
+              view.state === 'error' ? h('button', { type: 'button',
+                onClick: () => setAttempt({ action: view.installFailed ? 'enable' : 'retry' }) },
+                view.installFailed ? '重试启用' : '重新连接') : null,
               view.state === 'legacy' ? h('button', { type: 'button', onClick: desktop }, '查看远程桌面') : null)),
         manual ? h('form', { className: 'dcnb-cloud-bar', onSubmit: sendText },
           h('input', { name: 'entry', autoComplete: 'off', className: 'dcnb-input', 'aria-label': '发送文字到云浏览器',
@@ -7925,9 +7937,13 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
               (r.started_at ? new Date(r.started_at * 1000).toLocaleString() : '等待执行'), r.error || r.summary)) : hint('暂无运行记录')
           case 'desktop':
             return h(React.Fragment, null,
-              hint(value.ready ? '已就绪 · ' + value.geometry : value.line || '云环境尚未安装桌面'),
+              value.ready ? hint('已就绪 · ' + value.geometry)
+                : value.busy ? h(Spinner, { label: (value.line || '正在准备桌面') + (value.elapsed ? ' · ' + value.elapsed + ' 秒' : '') })
+                  : value.failed ? h(Banner, { tone: 'error' }, value.line) : hint(value.line || '云环境尚未安装桌面'),
               value.ready ? button('返回桌面', () => setConnected(true), true)
-                : button('安装并启动桌面', () => update('desktopInstall', {}, '已提交安装'), true, !value.supported || value.busy),
+                : !value.busy && button(value.failed ? '重试启动桌面' : '安装并启动桌面', () => perform(async () => {
+                  setValue(await request('desktopInstall'))
+                }), true, !value.supported),
               dotSection('助理访问权限'),
               hint('NPC 和本地网关共用 Octop 的 dsh 账号。授权后可读取云桌面内容、操作键盘和鼠标。仅限当前工作区，不连接你的 Windows 桌面。'),
               value.admin ? row('access', 'dsh · 管理员', '管理员自带云桌面访问权限。') :
@@ -8084,7 +8100,7 @@ button.dcnb-btn[data-tone=primary],button.dcnb-btn[data-tone=danger]{border:none
       return h('div', { className: remote ? 'dcnb-remote-options dcnb-orbit' : 'dcnb-dot-detail dcnb-orbit', ref: entryTop },
         remote ? h(RemoteHeader, { nav, title: '远程桌面' }) : null,
         h('div', { className: 'dcnb-row' }, h('h3', null, remote ? '桌面设置与权限' : title), h('span', { className: 'dcnb-spacer' }), button('刷新', () => perform(refresh))),
-        busy ? h(Spinner, { label: '正在连接 Octop…' }) : null,
+        busy && !value?.busy ? h(Spinner, { label: '正在连接 Octop…' }) : null,
         error ? h(Banner, { tone: 'error' }, error) : note ? h('div', { role: 'status' }, note) : null,
         error.includes('重新连接') ? h('form', { onSubmit: e => {
           e.preventDefault(); void perform(async () => { await request('connect', { password: pass }); setPass(''); await refresh() })

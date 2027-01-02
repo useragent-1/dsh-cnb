@@ -69,6 +69,7 @@ const suites = [
   ['octop', 'octop.test.mjs', false],
   ['octop-workspace', 'octop-workspace.test.mjs', false],
   ['octop-panel', 'octop-panel.test.mjs', false],
+  ['octop-install', 'octop-install.test.mjs', false],
   ['scaffold-imports', 'scaffold-imports.test.mjs', false],
   ['provider-input', 'provider-input.test.mjs', false],
   ['onboarding', 'onboarding.test.mjs', false],
